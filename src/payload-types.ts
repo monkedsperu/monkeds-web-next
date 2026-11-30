@@ -178,6 +178,10 @@ export interface Pieza {
    * En soles enteros. Vacio = "consultar precio".
    */
   precio?: number | null;
+  /**
+   * Rellénalo solo si está en oferta: la web tacha este precio y calcula el % de descuento.
+   */
+  precioAntes?: number | null;
   stock?: number | null;
   plazoSemanas?: number | null;
   destacada?: boolean | null;
@@ -612,6 +616,7 @@ export interface PiezasSelect<T extends boolean = true> {
   descripcion?: T;
   modoVenta?: T;
   precio?: T;
+  precioAntes?: T;
   stock?: T;
   plazoSemanas?: T;
   destacada?: T;
@@ -980,6 +985,54 @@ export interface Precio {
   modelado?: {
     minimo?: number | null;
   };
+  /**
+   * 0.8 = cada personaje adicional cuesta el 80%, porque comparten montaje.
+   */
+  factorPersonajeExtra: number;
+  /**
+   * Cabezas, manos o armas de repuesto.
+   */
+  piezaIntercambiable: number;
+  bases?:
+    | {
+        clave: string;
+        nombre: string;
+        detalle?: string | null;
+        recargo: number;
+        id?: string | null;
+      }[]
+    | null;
+  acabados?:
+    | {
+        clave: string;
+        nombre: string;
+        detalle?: string | null;
+        factor: number;
+        id?: string | null;
+      }[]
+    | null;
+  extras?:
+    | {
+        clave: string;
+        nombre: string;
+        precio: number;
+        id?: string | null;
+      }[]
+    | null;
+  envios?:
+    | {
+        clave: string;
+        nombre: string;
+        detalle?: string | null;
+        precio: number;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * El cotizador muestra un rango de ± este porcentaje.
+   */
+  margenEstimado: number;
+  umbralAdelanto30: number;
   nota?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -1047,6 +1100,45 @@ export interface PreciosSelect<T extends boolean = true> {
     | {
         minimo?: T;
       };
+  factorPersonajeExtra?: T;
+  piezaIntercambiable?: T;
+  bases?:
+    | T
+    | {
+        clave?: T;
+        nombre?: T;
+        detalle?: T;
+        recargo?: T;
+        id?: T;
+      };
+  acabados?:
+    | T
+    | {
+        clave?: T;
+        nombre?: T;
+        detalle?: T;
+        factor?: T;
+        id?: T;
+      };
+  extras?:
+    | T
+    | {
+        clave?: T;
+        nombre?: T;
+        precio?: T;
+        id?: T;
+      };
+  envios?:
+    | T
+    | {
+        clave?: T;
+        nombre?: T;
+        detalle?: T;
+        precio?: T;
+        id?: T;
+      };
+  margenEstimado?: T;
+  umbralAdelanto30?: T;
   nota?: T;
   updatedAt?: T;
   createdAt?: T;

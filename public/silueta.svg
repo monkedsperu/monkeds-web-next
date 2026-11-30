@@ -1,0 +1,30 @@
+<!--
+  Silueta de referencia del comparador de escalas (public/silueta.svg).
+  Cámbiala por lo que quieras: el contorno de una de tus piezas queda mucho
+  mejor que un maniquí. Reglas para que siga funcionando:
+    · Mantén el viewBox con la figura apoyada en el borde inferior (y=200).
+    · Usa fill/stroke "currentColor": así se adapta al modo claro y oscuro.
+    · Proporción alta y estrecha (ancho ~90, alto 200).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 200" fill="none">
+  <!-- Pose de exhibición: contorno técnico, no un muñeco macizo. -->
+  <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- cabeza -->
+    <circle cx="45" cy="22" r="11"/>
+    <!-- torso -->
+    <path d="M45 33v12M31 52c0-4 3-7 7-7h14c4 0 7 3 7 7l3 26c.3 3-2 5.6-5 5.6H33c-3 0-5.3-2.6-5-5.6l3-26z"/>
+    <!-- brazo derecho, levantado -->
+    <path d="M31.5 54 19 64l-8 17"/>
+    <!-- brazo izquierdo, apoyado -->
+    <path d="M58.5 54 72 62l5 20"/>
+    <!-- caderas y piernas en contrapposto -->
+    <path d="M36 84v14l-4 44v38M54 84v14l6 42v40"/>
+    <!-- base / peana -->
+    <path d="M18 182h54l6 12H12l6-12z"/>
+    <path d="M12 194h66"/>
+  </g>
+  <!-- marcas de altura, el lenguaje de plano que usa toda la página -->
+  <g stroke="currentColor" stroke-width="1.6" opacity=".35">
+    <path d="M84 11h-6M84 194h-6M84 11v183"/>
+  </g>
+</svg>

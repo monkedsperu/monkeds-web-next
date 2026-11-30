@@ -1,0 +1,101 @@
+import 'server-only'
+import { getPayload, type Where } from 'payload'
+import config from '@payload-config'
+import type { Configuracion, Pieza, Precio } from '@/payload-types'
+
+export const payloadCliente = () => getPayload({ config })
+
+/** Config del sitio con valores por defecto, para que la web no se caiga si falta algo. */
+export async function getConfiguracion(): Promise<Configuracion> {
+  const payload = await payloadCliente()
+  return payload.findGlobal({ slug: 'configuracion', depth: 1 })
+}
+
+export async function getPrecios(): Promise<Precio> {
+  const payload = await payloadCliente()
+  return payload.findGlobal({ slug: 'precios', depth: 0 })
+}
+
+type FiltroCatalogo = {
+  tipo?: string
+  escala?: string
+  disponibilidad?: 'stock' | 'encargo'
+  oferta?: boolean
+  limite?: number
+  pagina?: number
+}
+
+export async function getPiezas(filtro: FiltroCatalogo = {}) {
+  const payload = await payloadCliente()
+  const where: Where = { _status: { equals: 'published' } }
+
+  if (filtro.tipo) where.tipo = { equals: filtro.tipo }
+  if (filtro.escala) where.escala = { equals: filtro.escala }
+  if (filtro.disponibilidad === 'stock') where.modoVenta = { equals: 'stock' }
+  if (filtro.disponibilidad === 'encargo') where.modoVenta = { not_equals: 'stock' }
+  if (filtro.oferta) where.precioAntes = { greater_than: 0 }
+
+  return payload.find({
+    collection: 'piezas',
+    where,
+    depth: 1,
+    limit: filtro.limite ?? 12,
+    page: filtro.pagina ?? 1,
+    sort: '-destacada',
+  })
+}
+
+export async function getPieza(slug: string): Promise<Pieza | null> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'piezas',
+    where: { slug: { equals: slug }, _status: { equals: 'published' } },
+    depth: 2,
+    limit: 1,
+  })
+  return res.docs[0] ?? null
+}
+
+export async function getDestacadas(limite = 8) {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'piezas',
+    where: { _status: { equals: 'published' } },
+    depth: 1,
+    limit: limite,
+    sort: '-destacada',
+  })
+  return res.docs
+}
+
+/** Cuántas piezas hay de cada filtro, para los contadores de los chips. */
+export async function getConteos() {
+  const payload = await payloadCliente()
+  const base = { _status: { equals: 'published' } }
+  const contar = async (extra: Record<string, unknown> = {}) =>
+    (await payload.count({ collection: 'piezas', where: { ...base, ...extra } })).totalDocs
+
+  const [todas, stock, encargo, oferta, figura, busto, diorama] = await Promise.all([
+    contar(),
+    contar({ modoVenta: { equals: 'stock' } }),
+    contar({ modoVenta: { not_equals: 'stock' } }),
+    contar({ precioAntes: { greater_than: 0 } }),
+    contar({ tipo: { equals: 'figura' } }),
+    contar({ tipo: { equals: 'busto' } }),
+    contar({ tipo: { equals: 'diorama' } }),
+  ])
+  return { todas, stock, encargo, oferta, figura, busto, diorama }
+}
+
+/** Pedido por token, para la página pública de seguimiento. */
+export async function getPedidoPorToken(token: string) {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'pedidos',
+    where: { token: { equals: token } },
+    depth: 2,
+    limit: 1,
+    overrideAccess: true, // la colección está cerrada; el token es la credencial
+  })
+  return res.docs[0] ?? null
+}

@@ -120,12 +120,167 @@ export const Precios: GlobalConfig = {
       type: 'group',
       name: 'modelado',
       label: 'Modelado 3D',
+      fields: [{ name: 'minimo', type: 'number', defaultValue: 250, label: 'Desde (S/)' }],
+    },
+    {
+      type: 'collapsible',
+      label: 'Cotizador de la web',
+      admin: {
+        description:
+          'Lo que calcula el formulario "Arma tu pedido". Cambia estos numeros y la web se actualiza sola.',
+      },
       fields: [
         {
-          name: 'minimo',
+          name: 'factorPersonajeExtra',
           type: 'number',
-          defaultValue: 250,
-          label: 'Desde (S/)',
+          required: true,
+          defaultValue: 0.8,
+          min: 0.1,
+          max: 1,
+          label: 'Factor por personaje extra',
+          admin: { description: '0.8 = cada personaje adicional cuesta el 80%, porque comparten montaje.' },
+        },
+        {
+          name: 'piezaIntercambiable',
+          type: 'number',
+          required: true,
+          defaultValue: 60,
+          min: 0,
+          label: 'Pieza intercambiable (S/ c/u)',
+          admin: { description: 'Cabezas, manos o armas de repuesto.' },
+        },
+        {
+          name: 'bases',
+          type: 'array',
+          label: 'Tipos de base',
+          defaultValue: [
+            { clave: 'peana', nombre: 'Peana simple', detalle: 'Disco o cuadrado liso', recargo: 0 },
+            { clave: 'tematica', nombre: 'Peana tematica', detalle: 'Suelo, roca, textura', recargo: 18 },
+            { clave: 'escenario', nombre: 'Escenario', detalle: 'Entorno con elementos', recargo: 45 },
+            { clave: 'diorama', nombre: 'Diorama', detalle: 'Escena completa', recargo: 90 },
+          ],
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'clave', type: 'text', required: true, admin: { width: '20%' } },
+                { name: 'nombre', type: 'text', required: true, admin: { width: '30%' } },
+                { name: 'detalle', type: 'text', admin: { width: '30%' } },
+                {
+                  name: 'recargo',
+                  type: 'number',
+                  required: true,
+                  defaultValue: 0,
+                  label: 'Recargo (%)',
+                  admin: { width: '20%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'acabados',
+          type: 'array',
+          label: 'Niveles de acabado',
+          defaultValue: [
+            { clave: 'basico', nombre: 'Basico', detalle: 'Colores planos, sombras simples y sellado mate.', factor: 1 },
+            { clave: 'medio', nombre: 'Medio', detalle: 'Degradados con aerografo, luces y sombras trabajadas.', factor: 1.35 },
+            { clave: 'premium', nombre: 'Premium', detalle: 'Capas translucidas, textura de piel, ojos al detalle y desgastes.', factor: 1.8 },
+          ],
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'clave', type: 'text', required: true, admin: { width: '20%' } },
+                { name: 'nombre', type: 'text', required: true, admin: { width: '25%' } },
+                { name: 'detalle', type: 'text', admin: { width: '40%' } },
+                {
+                  name: 'factor',
+                  type: 'number',
+                  required: true,
+                  defaultValue: 1,
+                  label: 'Multiplica',
+                  admin: { width: '15%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'extras',
+          type: 'array',
+          label: 'Extras',
+          defaultValue: [
+            { clave: 'led', nombre: 'Luces LED', precio: 200 },
+            { clave: 'placa', nombre: 'Placa grabada', precio: 45 },
+          ],
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'clave', type: 'text', required: true, admin: { width: '30%' } },
+                { name: 'nombre', type: 'text', required: true, admin: { width: '40%' } },
+                {
+                  name: 'precio',
+                  type: 'number',
+                  required: true,
+                  label: 'S/',
+                  admin: { width: '30%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'envios',
+          type: 'array',
+          label: 'Envios (tarifa plana)',
+          defaultValue: [
+            { clave: 'lima', nombre: 'Lima', detalle: 'Tarifa plana', precio: 20 },
+            { clave: 'provincia', nombre: 'Provincia', detalle: 'Olva a agencia', precio: 40 },
+            { clave: 'recojo', nombre: 'Recojo o feria', detalle: 'En el taller o nos vemos', precio: 0 },
+          ],
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'clave', type: 'text', required: true, admin: { width: '20%' } },
+                { name: 'nombre', type: 'text', required: true, admin: { width: '30%' } },
+                { name: 'detalle', type: 'text', admin: { width: '30%' } },
+                {
+                  name: 'precio',
+                  type: 'number',
+                  required: true,
+                  defaultValue: 0,
+                  label: 'S/',
+                  admin: { width: '20%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'margenEstimado',
+              type: 'number',
+              required: true,
+              defaultValue: 8,
+              min: 0,
+              max: 40,
+              label: 'Margen del rango (%)',
+              admin: { width: '50%', description: 'El cotizador muestra un rango de ± este porcentaje.' },
+            },
+            {
+              name: 'umbralAdelanto30',
+              type: 'number',
+              required: true,
+              defaultValue: 1000,
+              label: 'Adelanto baja a 30% sobre (S/)',
+              admin: { width: '50%' },
+            },
+          ],
         },
       ],
     },

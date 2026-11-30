@@ -1,0 +1,133 @@
+import { notFound } from 'next/navigation'
+import type { Metadata } from 'next'
+import { getConfiguracion, getPedidoPorToken } from '@/lib/datos'
+import { imagen, soles } from '@/lib/formato'
+import { waLink } from '@/lib/whatsapp'
+import { ESTADOS_PEDIDO } from '@/collections/Pedidos'
+import { Icono } from '@/components/Iconos'
+
+export const metadata: Metadata = { title: 'Seguimiento de tu pedido', robots: { index: false } }
+
+type Props = { params: Promise<{ token: string }> }
+
+/* Las etapas que ve el cliente. "cotizado" y "cancelado" quedan fuera de la línea. */
+const VISIBLES = ESTADOS_PEDIDO.filter(
+  (e) => e.value !== 'cotizado' && e.value !== 'cancelado',
+).map((e) => ({ valor: e.value, texto: e.label.replace(/^\d+\.\s*/, '') }))
+
+const fecha = (v?: string | null) =>
+  v ? new Date(v).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }) : null
+
+export default async function Seguimiento({ params }: Props) {
+  const { token } = await params
+  const [pedido, config] = await Promise.all([getPedidoPorToken(token), getConfiguracion()])
+  if (!pedido) notFound()
+
+  const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
+  const indiceActual = VISIBLES.findIndex((e) => e.valor === pedido.estado)
+  const cancelado = pedido.estado === 'cancelado'
+
+  const avancesPorEtapa = new Map<string, typeof pedido.avances>()
+  for (const a of pedido.avances ?? []) {
+    const lista = avancesPorEtapa.get(a.etapa) ?? []
+    lista.push(a)
+    avancesPorEtapa.set(a.etapa, lista)
+  }
+
+  const wa = waLink(
+    config.whatsapp,
+    `Hola Monkeds, consulto por mi pedido ${codigo}.`,
+  )
+
+  return (
+    <section className="seccion">
+      <div className="contenedor" style={{ maxWidth: '860px' }}>
+        <span className="ojo">Seguimiento</span>
+        <h1 style={{ fontSize: 'var(--paso-3)', marginTop: '1rem' }}>
+          Pedido {codigo}
+        </h1>
+        <p style={{ color: 'var(--texto-suave)', marginTop: '.5rem' }}>
+          Hola {pedido.clienteNombre}. Aquí ves en qué anda tu pieza. Vamos subiendo fotos
+          desde el taller conforme avanzamos.
+        </p>
+
+        <div className="resumen" style={{ marginTop: '2rem' }}>
+          <div>
+            <div className="spec__k">Total</div>
+            <div className="spec__v">{soles(pedido.total ?? 0)}</div>
+          </div>
+          <div>
+            <div className="spec__k">Adelanto ({pedido.adelantoPct}%)</div>
+            <div className="spec__v">{soles(pedido.adelantoMonto ?? 0)}</div>
+          </div>
+          <div>
+            <div className="spec__k">Saldo</div>
+            <div className="spec__v">{soles(pedido.saldo ?? 0)}</div>
+          </div>
+          <div>
+            <div className="spec__k">Entrega</div>
+            <div className="spec__v" style={{ textTransform: 'capitalize' }}>
+              {pedido.entrega}
+            </div>
+          </div>
+          {pedido.tracking && (
+            <div>
+              <div className="spec__k">Tracking</div>
+              <div className="spec__v">{pedido.tracking}</div>
+            </div>
+          )}
+        </div>
+
+        {cancelado ? (
+          <p className="nota" style={{ marginTop: '2rem' }}>
+            Este pedido figura como cancelado. Si crees que es un error, escríbenos.
+          </p>
+        ) : (
+          <div className="linea-tiempo">
+            {VISIBLES.map((etapa, i) => {
+              const hecha = i < indiceActual
+              const ahora = i === indiceActual
+              const avances = avancesPorEtapa.get(etapa.valor) ?? []
+              return (
+                <div
+                  className={`etapa${hecha ? ' etapa--hecha' : ''}${ahora ? ' etapa--ahora' : ''}`}
+                  key={etapa.valor}
+                >
+                  <div className="etapa__punto">{hecha && <Icono nombre="check" grosor={3} />}</div>
+                  <div className="etapa__cuerpo">
+                    <span className="etapa__t">{etapa.texto}</span>
+                    {avances.map((a, k) => {
+                      const img = imagen(a.foto, 'card')
+                      return (
+                        <div key={k}>
+                          {a.nota && <span className="etapa__f">{a.nota}</span>}
+                          {a.fecha && <span className="etapa__f"> · {fecha(a.fecha)}</span>}
+                          {img && (
+                            <div className="etapa__fotos">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={img.src} alt={img.alt || etapa.texto} loading="lazy" />
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                    {ahora && avances.length === 0 && (
+                      <span className="etapa__f">En eso estamos ahora mismo.</span>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        <div className="hero__acciones" style={{ marginTop: '2rem' }}>
+          <a className="btn btn--wa" href={wa} target="_blank" rel="noopener noreferrer">
+            <Icono nombre="whatsapp" grosor={1.8} />
+            Preguntar por este pedido
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}

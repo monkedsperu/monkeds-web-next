@@ -118,6 +118,25 @@ export const Piezas: CollectionConfig = {
               },
             },
             {
+              name: 'precioAntes',
+              type: 'number',
+              min: 0,
+              label: 'Precio anterior (S/) — para ofertas',
+              admin: {
+                description:
+                  'Rellénalo solo si está en oferta: la web tacha este precio y calcula el % de descuento.',
+                condition: (data) => data?.modoVenta !== 'cotizar',
+              },
+              validate: (valor: unknown, { siblingData }: { siblingData: unknown }) => {
+                const antes = typeof valor === 'number' ? valor : null
+                const precio = (siblingData as { precio?: number | null })?.precio
+                if (antes && precio && antes <= precio) {
+                  return 'El precio anterior tiene que ser mayor que el precio actual.'
+                }
+                return true
+              },
+            },
+            {
               name: 'stock',
               type: 'number',
               min: 0,
