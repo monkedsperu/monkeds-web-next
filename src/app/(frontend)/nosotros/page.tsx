@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getConfiguracion, getDestacadas } from '@/lib/datos'
+import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { PiezaCard } from '@/components/PiezaCard'
 import { Cabecera, CierreWhatsapp, Datos, Proceso } from '@/components/Secciones'
@@ -12,12 +13,19 @@ export const metadata: Metadata = {
 
 export default async function Nosotros() {
   const [config, piezas] = await Promise.all([getConfiguracion(), getDestacadas(4)])
+  const taller = imagen(config.fotoTaller, 'full')
 
   return (
     <>
       <section className="seccion">
         <div className="contenedor">
           <Cabecera titulo="Quiénes somos" ojo="El taller" />
+          {taller && (
+            <figure className="taller">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={taller.src} alt={taller.alt || 'El taller de Monkeds'} width={taller.width} height={taller.height} />
+            </figure>
+          )}
           <div className="prosa">
             <p style={{ fontSize: 'var(--paso-1)' }}>
               Monkeds es un taller peruano que hace figuras de colección por encargo. No fabricamos

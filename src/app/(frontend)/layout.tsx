@@ -4,15 +4,23 @@ import './styles.css'
 import { Barra } from '@/components/Barra'
 import { Pie } from '@/components/Pie'
 import { getConfiguracion } from '@/lib/datos'
+import { imagen } from '@/lib/formato'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
   const titulo = `${c.marca} — ${c.tagline}`
+  const og = imagen(c.ogImagen, 'full')
   return {
     title: { default: titulo, template: `%s · ${c.marca}` },
     description: c.descripcionCorta ?? undefined,
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
-    openGraph: { title: titulo, description: c.descripcionCorta ?? undefined, locale: 'es_PE', type: 'website' },
+    openGraph: {
+      title: titulo,
+      description: c.descripcionCorta ?? undefined,
+      locale: 'es_PE',
+      type: 'website',
+      images: og ? [{ url: og.src, width: og.width, height: og.height }] : undefined,
+    },
   }
 }
 

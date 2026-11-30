@@ -30,6 +30,26 @@ export const Configuracion: GlobalConfig = {
                 'Figuras de colección en resina, impresión 3D de alta definición y pintado artesanal. Hechas a pedido en Perú.',
             },
             { name: 'logo', type: 'upload', relationTo: 'media', label: 'Logo (SVG)' },
+            {
+              name: 'ogImagen',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Imagen para compartir (1200 × 630)',
+              admin: {
+                description:
+                  'La miniatura que sale cuando pegas el link de monkeds.com en WhatsApp o Instagram. Horizontal, con una pieza bien iluminada. Las piezas usan su propia foto.',
+              },
+            },
+            {
+              name: 'fotoTaller',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Foto del taller (horizontal)',
+              admin: {
+                description:
+                  'Sale en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.',
+              },
+            },
           ],
         },
         {

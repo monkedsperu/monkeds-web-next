@@ -447,17 +447,15 @@
   .modal__foto { position: relative; background: #000; aspect-ratio: 3 / 4; overflow: hidden; }
   .modal__foto img { width: 100%; height: 100%; object-fit: cover; }
 
-  /* Revelado por barrido: la foto entra tras una línea que baja, como la
-     plataforma de una impresora de resina saliendo de la cuba. */
-  .barrido .modal__foto img { clip-path: inset(0 0 100% 0); filter: blur(8px); opacity: .25; }
-  .barrido.is-revelando .modal__foto img {
-    clip-path: inset(0 0 0% 0); filter: blur(0); opacity: 1;
-    transition: clip-path 900ms var(--ease-smooth-out), filter 900ms var(--ease-smooth-out),
-                opacity 500ms var(--ease-smooth-out); }
-  .barra-luz { position: absolute; inset-inline: 0; top: 0; height: 2px; background: var(--cat);
-    box-shadow: 0 0 18px 3px var(--cat); opacity: 0; z-index: 2; }
-  .barrido.is-revelando .barra-luz { animation: bajar 900ms var(--ease-smooth-out) forwards; }
-  @keyframes bajar { 0% { opacity: 1; transform: translateY(0); } 92% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--alto-foto, 400px) - 2px)); } }
+  /* Revelado: la foto se asienta desde el desenfoque, sin barrido ni destellos.
+     Entra un pelin mas grande y se posa en su sitio. */
+  .revelado img { opacity: 0; filter: blur(14px); transform: scale(1.035); }
+  .revelado.is-dentro img {
+    opacity: 1; filter: blur(0); transform: scale(1);
+    transition: opacity 320ms var(--ease-smooth-out),
+                filter 620ms var(--ease-smooth-out),
+                transform 900ms var(--ease-smooth-out);
+  }
 
   .modal__cuerpo { padding: clamp(1.5rem, 4vw, 2.5rem); display: flex; flex-direction: column;
     gap: 1rem; align-items: flex-start; min-width: 0; }
@@ -476,7 +474,7 @@
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important;
       transition-duration: .01ms !important; scroll-behavior: auto !important; }
     .t-tilt-card { transform: none !important; }
-    .barrido .modal__foto img { clip-path: none; filter: none; opacity: 1; }
+    .revelado img, .revelado.is-dentro img { opacity: 1; filter: none; transform: none; }
   }
 
 /* ── Ficha de pieza (página propia, no modal) ── */
@@ -559,3 +557,8 @@
   background: color-mix(in srgb, var(--cat) 9%, transparent); border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
   font-size: var(--paso--1); color: var(--texto-suave); }
 .nota b { color: var(--texto); }
+
+/* ── Foto del taller ── */
+.taller { margin: 0 0 2.5rem; border-radius: var(--radio); overflow: hidden; background: #000;
+  box-shadow: var(--sombra); aspect-ratio: 16 / 9; }
+.taller img { width: 100%; height: 100%; object-fit: cover; }

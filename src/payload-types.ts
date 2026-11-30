@@ -921,6 +921,14 @@ export interface Configuracion {
   descripcionCorta?: string | null;
   logo?: (number | null) | Media;
   /**
+   * La miniatura que sale cuando pegas el link de monkeds.com en WhatsApp o Instagram. Horizontal, con una pieza bien iluminada. Las piezas usan su propia foto.
+   */
+  ogImagen?: (number | null) | Media;
+  /**
+   * Sale en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
+   */
+  fotoTaller?: (number | null) | Media;
+  /**
    * Formato internacional sin + ni espacios.
    */
   whatsapp: string;
@@ -1046,6 +1054,8 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   tagline?: T;
   descripcionCorta?: T;
   logo?: T;
+  ogImagen?: T;
+  fotoTaller?: T;
   whatsapp?: T;
   horarioNota?: T;
   email?: T;

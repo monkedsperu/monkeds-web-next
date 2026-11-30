@@ -1,29 +1,38 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 type Foto = { img: { src: string; alt: string; width: number; height: number }; etiqueta: string }
 
-/** Galería con barrido: la foto entra tras una línea de luz, como la
-    plataforma de la impresora saliendo de la cuba. Se repite al cambiar. */
+/**
+ * Galería de la pieza. Al cambiar de foto, la nueva se asienta desde el
+ * desenfoque en vez de entrar tras un barrido: el ojo va a la figura, no al efecto.
+ */
 export function GaleriaPieza({ fotos, titulo }: { fotos: Foto[]; titulo: string }) {
   const [activa, setActiva] = useState(0)
-  const [clave, setClave] = useState(0)
+  const [dentro, setDentro] = useState(false)
+
+  // Arranca fuera y entra en el frame siguiente, para que la transición corra.
+  useEffect(() => {
+    setDentro(false)
+    const id = requestAnimationFrame(() => setDentro(true))
+    return () => cancelAnimationFrame(id)
+  }, [activa])
 
   if (fotos.length === 0) return null
   const foto = fotos[activa]
 
-  function elegir(i: number) {
-    setActiva(i)
-    setClave((k) => k + 1) // remonta la imagen para que el barrido vuelva a correr
-  }
-
   return (
     <div>
-      <div className="modal__foto barrido is-revelando" key={clave}>
-        <span className="barra-luz" />
+      <div className={`modal__foto revelado${dentro ? ' is-dentro' : ''}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={foto.img.src} alt={foto.img.alt || `${titulo}, ${foto.etiqueta}`} width={foto.img.width} height={foto.img.height} />
+        <img
+          key={foto.img.src}
+          src={foto.img.src}
+          alt={foto.img.alt || `${titulo}, ${foto.etiqueta}`}
+          width={foto.img.width}
+          height={foto.img.height}
+        />
       </div>
 
       {fotos.length > 1 && (
@@ -36,7 +45,7 @@ export function GaleriaPieza({ fotos, titulo }: { fotos: Foto[]; titulo: string 
                 type="button"
                 aria-pressed={i === activa}
                 aria-label={`Ver ${f.etiqueta}`}
-                onClick={() => elegir(i)}
+                onClick={() => setActiva(i)}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={f.img.src} alt="" loading="lazy" />
