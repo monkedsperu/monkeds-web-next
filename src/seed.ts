@@ -96,7 +96,7 @@ export async function seed() {
       marca: 'Monkeds',
       tagline: 'Detalle de museo, hecho a pedido',
       descripcionCorta:
-        'Figuras de coleccion en resina, impresion 3D de alta definicion y pintado artesanal. Hechas a pedido en Peru.',
+        'Figuras de colección en resina, impresión 3D de alta definición y pintado artesanal. Hechas a pedido en Perú.',
       whatsapp: '51933005573',
       horarioNota: 'Te respondemos en cuanto podamos.',
       instagram: 'https://www.instagram.com/monkeds.pe/',
@@ -135,10 +135,10 @@ export async function seed() {
         escala: escala as 'otra',
         alturaCm,
         descripcion: parrafo(
-          `${tipoTxt} de ${obra}, impresa en resina de alta definicion y pintada a mano con aerografo y pincel. ` +
+          `${tipoTxt} de ${obra}, impresa en resina de alta definición y pintada a mano con aerógrafo y pincel. ` +
             `Mide ${alturaCm} cm con la base puesta${escala !== 'otra' ? `, escala ${escala}` : ''}. ` +
             (enStock
-              ? 'Esta terminada y lista para enviar.'
+              ? 'Está terminada y lista para enviar.'
               : 'Se hace por encargo: la producimos para ti desde cero.'),
         ),
         modoVenta: enStock ? 'stock' : 'encargo',

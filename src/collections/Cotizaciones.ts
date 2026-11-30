@@ -38,8 +38,8 @@ export const Cotizaciones: CollectionConfig = {
       required: true,
       label: 'Servicio pedido',
       options: [
-        { label: 'Figura de coleccion (proceso completo)', value: 'figura' },
-        { label: 'Servicio de impresion 3D', value: 'impresion' },
+        { label: 'Figura de colección (proceso completo)', value: 'figura' },
+        { label: 'Servicio de impresión 3D', value: 'impresion' },
         { label: 'Pintado profesional', value: 'pintado' },
         { label: 'Modelado / diseno 3D', value: 'modelado' },
         { label: 'Clases y mentoria', value: 'clase' },

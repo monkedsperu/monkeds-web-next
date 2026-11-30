@@ -6,7 +6,7 @@ export const ESTADOS_PEDIDO = [
   { label: '1. Cotizado', value: 'cotizado' },
   { label: '2. Esperando adelanto', value: 'adelanto_pendiente' },
   { label: '3. En modelado', value: 'modelado' },
-  { label: '4. En impresion', value: 'impresion' },
+  { label: '4. En impresión', value: 'impresion' },
   { label: '5. Imprimado', value: 'imprimado' },
   { label: '6. En pintado', value: 'pintado' },
   { label: '7. Listo - esperando saldo', value: 'listo' },

@@ -3,7 +3,7 @@ import { soloStaff } from '@/access'
 import { slugField } from '@/fields/slug'
 
 /**
- * Archivos STL a la venta. El archivo vive en una coleccion aparte con
+ * Archivos STL a la venta. El archivo vive en una colección aparte con
  * `read` cerrado: la descarga pasa siempre por /api/descargar, que comprueba
  * que el usuario logueado haya comprado el modelo.
  */

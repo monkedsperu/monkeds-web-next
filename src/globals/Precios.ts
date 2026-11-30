@@ -3,7 +3,7 @@ import { publico, soloStaff } from '@/access'
 
 /**
  * Tabla de precios de referencia. La leen la pagina de servicios y el
- * estimador de STL, para que no haya numeros escritos a mano en el codigo.
+ * estimador de STL, para que no haya números escritos a mano en el codigo.
  */
 export const Precios: GlobalConfig = {
   slug: 'precios',
@@ -17,7 +17,7 @@ export const Precios: GlobalConfig = {
       label: 'Figura completa por escala',
       admin: {
         description:
-          'Precio "desde" con base basica. 1/6 y 1/10 son tus numeros reales; 1/8 y 1/4 son estimados, corrigelos.',
+          'Precio "desde" con base básica. 1/6 y 1/10 son tus números reales; 1/8 y 1/4 son estimados, corrigelos.',
       },
       defaultValue: [
         { escala: '1/10', alturaAprox: 18, precioBase: 250, confirmado: true },
@@ -57,7 +57,7 @@ export const Precios: GlobalConfig = {
     {
       type: 'group',
       name: 'impresion',
-      label: 'Servicio de impresion 3D',
+      label: 'Servicio de impresión 3D',
       fields: [
         {
           type: 'row',
@@ -85,12 +85,12 @@ export const Precios: GlobalConfig = {
     {
       name: 'pintado',
       type: 'array',
-      label: 'Pintado profesional por tamano',
+      label: 'Pintado profesional por tamaño',
       defaultValue: [
         { nombre: 'Hasta 12 cm', hastaCm: 12, precio: 120 },
         { nombre: '12 a 20 cm', hastaCm: 20, precio: 220 },
         { nombre: '20 a 32 cm', hastaCm: 32, precio: 400 },
-        { nombre: 'Mas de 32 cm', hastaCm: 300, precio: 700 },
+        { nombre: 'Más de 32 cm', hastaCm: 300, precio: 700 },
       ],
       admin: { description: 'Estimados de arranque: ajustalos a lo que cobras.' },
       fields: [
@@ -127,7 +127,7 @@ export const Precios: GlobalConfig = {
       label: 'Cotizador de la web',
       admin: {
         description:
-          'Lo que calcula el formulario "Arma tu pedido". Cambia estos numeros y la web se actualiza sola.',
+          'Lo que calcula el formulario "Arma tu pedido". Cambia estos números y la web se actualiza sola.',
       },
       fields: [
         {
@@ -155,7 +155,7 @@ export const Precios: GlobalConfig = {
           label: 'Tipos de base',
           defaultValue: [
             { clave: 'peana', nombre: 'Peana simple', detalle: 'Disco o cuadrado liso', recargo: 0 },
-            { clave: 'tematica', nombre: 'Peana tematica', detalle: 'Suelo, roca, textura', recargo: 18 },
+            { clave: 'tematica', nombre: 'Peana temática', detalle: 'Suelo, roca, textura', recargo: 18 },
             { clave: 'escenario', nombre: 'Escenario', detalle: 'Entorno con elementos', recargo: 45 },
             { clave: 'diorama', nombre: 'Diorama', detalle: 'Escena completa', recargo: 90 },
           ],
@@ -183,9 +183,9 @@ export const Precios: GlobalConfig = {
           type: 'array',
           label: 'Niveles de acabado',
           defaultValue: [
-            { clave: 'basico', nombre: 'Basico', detalle: 'Colores planos, sombras simples y sellado mate.', factor: 1 },
-            { clave: 'medio', nombre: 'Medio', detalle: 'Degradados con aerografo, luces y sombras trabajadas.', factor: 1.35 },
-            { clave: 'premium', nombre: 'Premium', detalle: 'Capas translucidas, textura de piel, ojos al detalle y desgastes.', factor: 1.8 },
+            { clave: 'basico', nombre: 'Básico', detalle: 'Colores planos, sombras simples y sellado mate.', factor: 1 },
+            { clave: 'medio', nombre: 'Medio', detalle: 'Degradados con aerógrafo, luces y sombras trabajadas.', factor: 1.35 },
+            { clave: 'premium', nombre: 'Premium', detalle: 'Capas translúcidas, textura de piel, ojos al detalle y desgastes.', factor: 1.8 },
           ],
           fields: [
             {
@@ -234,7 +234,7 @@ export const Precios: GlobalConfig = {
         {
           name: 'envios',
           type: 'array',
-          label: 'Envios (tarifa plana)',
+          label: 'Envíos (tarifa plana)',
           defaultValue: [
             { clave: 'lima', nombre: 'Lima', detalle: 'Tarifa plana', precio: 20 },
             { clave: 'provincia', nombre: 'Provincia', detalle: 'Olva a agencia', precio: 40 },
@@ -289,7 +289,7 @@ export const Precios: GlobalConfig = {
       type: 'textarea',
       label: 'Nota legal de los precios',
       defaultValue:
-        'Precios de referencia en soles. El precio final depende del modelo, el tamano, la complejidad del pintado y la base. Te confirmamos por WhatsApp antes de empezar.',
+        'Precios de referencia en soles. El precio final depende del modelo, el tamaño, la complejidad del pintado y la base. Te confirmamos por WhatsApp antes de empezar.',
     },
   ],
 }

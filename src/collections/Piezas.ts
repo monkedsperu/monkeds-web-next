@@ -203,11 +203,11 @@ export const Piezas: CollectionConfig = {
                   name: 'etapa',
                   type: 'select',
                   required: true,
-                  defaultValue: 'impresion',
+                  defaultValue: 'impresión',
                   label: 'Etapa',
                   options: [
                     { label: 'Modelado 3D', value: 'modelado' },
-                    { label: 'Impresion en resina', value: 'impresion' },
+                    { label: 'Impresión en resina', value: 'impresion' },
                     { label: 'Limpieza y curado', value: 'curado' },
                     { label: 'Imprimado', value: 'imprimado' },
                     { label: 'Pintado', value: 'pintado' },

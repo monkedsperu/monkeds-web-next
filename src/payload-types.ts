@@ -953,7 +953,7 @@ export interface Configuracion {
 export interface Precio {
   id: number;
   /**
-   * Precio "desde" con base basica. 1/6 y 1/10 son tus numeros reales; 1/8 y 1/4 son estimados, corrigelos.
+   * Precio "desde" con base básica. 1/6 y 1/10 son tus números reales; 1/8 y 1/4 son estimados, corrigelos.
    */
   escalas?:
     | {

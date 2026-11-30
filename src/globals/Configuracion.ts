@@ -27,7 +27,7 @@ export const Configuracion: GlobalConfig = {
               maxLength: 160,
               label: 'Descripcion para Google',
               defaultValue:
-                'Figuras de coleccion en resina, impresion 3D de alta definicion y pintado artesanal. Hechas a pedido en Peru.',
+                'Figuras de colección en resina, impresión 3D de alta definición y pintado artesanal. Hechas a pedido en Perú.',
             },
             { name: 'logo', type: 'upload', relationTo: 'media', label: 'Logo (SVG)' },
           ],

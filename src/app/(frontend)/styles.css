@@ -539,3 +539,23 @@
   color: var(--texto); max-width: 620px; }
 .form-ok svg { width: 1.6rem; height: 1.6rem; flex: none; color: var(--exito); margin-top: .1rem; }
 .form-ok p { color: var(--texto-suave); font-size: var(--paso--1); margin-top: .2rem; }
+
+/* ── Tabla de escalas y de pintado ── */
+.escalas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px;
+  background: var(--borde); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+.escala { background: var(--superficie); padding: 1.25rem; display: flex; flex-direction: column;
+  gap: .15rem; min-width: 0;
+  transition: background-color var(--duration-fast) var(--ease-smooth-out); }
+.escala:hover { background: var(--fondo-alt); }
+.escala__e { font-weight: 900; font-size: var(--paso-1); letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums; line-height: 1.2; }
+.escala__cm { font-size: var(--paso--1); color: var(--texto-suave); }
+.escala__p { font-weight: 800; font-variant-numeric: tabular-nums; margin-top: .6rem;
+  padding-top: .6rem; border-top: 1px solid var(--borde); }
+.escala__p small { font-weight: 500; font-size: var(--paso--1); color: var(--texto-suave); }
+
+/* ── Aviso destacado ── */
+.nota { margin-top: 1.25rem; padding: .9rem 1.1rem; border-inline-start: 3px solid var(--cat);
+  background: color-mix(in srgb, var(--cat) 9%, transparent); border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+  font-size: var(--paso--1); color: var(--texto-suave); }
+.nota b { color: var(--texto); }
