@@ -1,0 +1,219 @@
+import type { CollectionConfig } from 'payload'
+import { publico, soloStaff } from '@/access'
+import { slugField } from '@/fields/slug'
+
+export const Piezas: CollectionConfig = {
+  slug: 'piezas',
+  labels: { singular: 'Pieza', plural: 'Piezas' },
+  admin: {
+    useAsTitle: 'titulo',
+    defaultColumns: ['titulo', 'tipo', 'escala', 'modoVenta', 'precio', 'destacada'],
+    group: 'Catalogo',
+    description:
+      'El catalogo publico. Una pieza vendida se queda como portafolio y se puede volver a pedir.',
+  },
+  access: {
+    // El publico solo ve lo publicado; el staff ve borradores tambien.
+    read: ({ req }) => (req.user ? true : { _status: { equals: 'published' } }),
+    create: soloStaff,
+    update: soloStaff,
+    delete: soloStaff,
+  },
+  versions: { drafts: true },
+  fields: [
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Pieza',
+          fields: [
+            { name: 'titulo', type: 'text', required: true, label: 'Titulo' },
+            {
+              name: 'personaje',
+              type: 'text',
+              label: 'Personaje',
+              admin: { description: 'Ej. Goliath, Cammy White, Hellboy' },
+            },
+            {
+              name: 'obra',
+              type: 'text',
+              index: true,
+              label: 'Obra / franquicia',
+              admin: {
+                description:
+                  'Ej. Las Gargolas, Street Fighter. Texto libre por ahora; cuando tengas volumen lo pasamos a categorias.',
+              },
+            },
+            {
+              name: 'tipo',
+              type: 'select',
+              required: true,
+              defaultValue: 'figura',
+              label: 'Tipo',
+              options: [
+                { label: 'Figura', value: 'figura' },
+                { label: 'Busto', value: 'busto' },
+                { label: 'Diorama', value: 'diorama' },
+                { label: 'Prop / replica', value: 'prop' },
+                { label: 'Otro', value: 'otro' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'escala',
+                  type: 'select',
+                  label: 'Escala',
+                  admin: { width: '50%' },
+                  options: [
+                    { label: '1/4  (~45 cm)', value: '1/4' },
+                    { label: '1/6  (~30 cm)', value: '1/6' },
+                    { label: '1/8  (~22 cm)', value: '1/8' },
+                    { label: '1/10 (~18 cm)', value: '1/10' },
+                    { label: 'Otra', value: 'otra' },
+                  ],
+                },
+                {
+                  name: 'alturaCm',
+                  type: 'number',
+                  min: 1,
+                  max: 300,
+                  label: 'Altura real (cm)',
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+            { name: 'descripcion', type: 'richText', label: 'Descripcion' },
+          ],
+        },
+        {
+          label: 'Venta',
+          fields: [
+            {
+              name: 'modoVenta',
+              type: 'select',
+              required: true,
+              defaultValue: 'encargo',
+              label: 'Como se vende',
+              admin: {
+                description: 'Nunca mostramos "agotado": una pieza sin stock se vende por encargo.',
+              },
+              options: [
+                { label: 'En stock - compra directa', value: 'stock' },
+                { label: 'Por encargo - la hacemos para ti', value: 'encargo' },
+                { label: 'Solo a cotizar - sin precio publico', value: 'cotizar' },
+              ],
+            },
+            {
+              name: 'precio',
+              type: 'number',
+              min: 0,
+              label: 'Precio (S/)',
+              // ponytail: soles enteros, sin centimos. Todos los precios de Monkeds son redondos.
+              // Si alguna vez hace falta S/ 249.90, pasar a centimos y dividir solo en la vista.
+              admin: {
+                description: 'En soles enteros. Vacio = "consultar precio".',
+                condition: (data) => data?.modoVenta !== 'cotizar',
+              },
+            },
+            {
+              name: 'stock',
+              type: 'number',
+              min: 0,
+              defaultValue: 0,
+              label: 'Unidades en stock',
+              admin: { condition: (data) => data?.modoVenta === 'stock' },
+            },
+            {
+              name: 'plazoSemanas',
+              type: 'number',
+              min: 1,
+              max: 52,
+              defaultValue: 4,
+              label: 'Plazo de produccion (semanas)',
+              admin: { condition: (data) => data?.modoVenta === 'encargo' },
+            },
+            {
+              name: 'destacada',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Destacar en la portada',
+              admin: { position: 'sidebar' },
+            },
+            {
+              name: 'yaVendida',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Ya se vendio (queda como portafolio)',
+              admin: {
+                position: 'sidebar',
+                description: 'Se muestra con el sello "Hecho por encargo - pide la tuya".',
+              },
+            },
+          ],
+        },
+        {
+          label: 'Fotos',
+          fields: [
+            {
+              name: 'portada',
+              type: 'upload',
+              relationTo: 'media',
+              required: true,
+              label: 'Foto de portada',
+            },
+            {
+              name: 'galeria',
+              type: 'array',
+              label: 'Galeria',
+              labels: { singular: 'Foto', plural: 'Fotos' },
+              fields: [{ name: 'imagen', type: 'upload', relationTo: 'media', required: true }],
+            },
+            {
+              name: 'proceso',
+              type: 'array',
+              label: 'Fotos de proceso',
+              admin: {
+                description:
+                  'Impresa en gris, imprimada, pintada. Es lo que demuestra el acabado y lo que mas vende.',
+              },
+              fields: [
+                { name: 'imagen', type: 'upload', relationTo: 'media', required: true },
+                {
+                  name: 'etapa',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'impresion',
+                  label: 'Etapa',
+                  options: [
+                    { label: 'Modelado 3D', value: 'modelado' },
+                    { label: 'Impresion en resina', value: 'impresion' },
+                    { label: 'Limpieza y curado', value: 'curado' },
+                    { label: 'Imprimado', value: 'imprimado' },
+                    { label: 'Pintado', value: 'pintado' },
+                    { label: 'Acabado final', value: 'final' },
+                  ],
+                },
+                { name: 'nota', type: 'text', label: 'Nota' },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'SEO',
+          fields: [
+            { name: 'metaTitulo', type: 'text', label: 'Titulo para Google' },
+            {
+              name: 'metaDescripcion',
+              type: 'textarea',
+              maxLength: 160,
+              label: 'Descripcion para Google',
+            },
+          ],
+        },
+      ],
+    },
+    slugField('titulo'),
+  ],
+}

@@ -1,0 +1,132 @@
+import type { CollectionConfig } from 'payload'
+import { soloStaff } from '@/access'
+import { slugField } from '@/fields/slug'
+
+/**
+ * Archivos STL a la venta. El archivo vive en una coleccion aparte con
+ * `read` cerrado: la descarga pasa siempre por /api/descargar, que comprueba
+ * que el usuario logueado haya comprado el modelo.
+ */
+export const ArchivosModelo: CollectionConfig = {
+  slug: 'archivos-modelo',
+  labels: { singular: 'Archivo STL', plural: 'Archivos STL' },
+  admin: { group: 'Catalogo digital', hidden: ({ user }) => !user },
+  access: { read: soloStaff, create: soloStaff, update: soloStaff, delete: soloStaff },
+  upload: {
+    mimeTypes: ['model/stl', 'application/sla', 'application/octet-stream', 'application/zip'],
+    disableLocalStorage: false,
+  },
+  fields: [{ name: 'nota', type: 'text', label: 'Nota' }],
+}
+
+export const Modelos: CollectionConfig = {
+  slug: 'modelos',
+  labels: { singular: 'Modelo 3D', plural: 'Modelos 3D' },
+  admin: {
+    useAsTitle: 'titulo',
+    defaultColumns: ['titulo', 'precio', 'activo'],
+    group: 'Catalogo digital',
+    description: 'STL a la venta. Requieren cuenta para descargar.',
+  },
+  access: {
+    read: ({ req }) => (req.user ? true : { activo: { equals: true } }),
+    create: soloStaff,
+    update: soloStaff,
+    delete: soloStaff,
+  },
+  fields: [
+    { name: 'titulo', type: 'text', required: true, label: 'Titulo' },
+    { name: 'descripcion', type: 'richText', label: 'Descripcion' },
+    {
+      name: 'portada',
+      type: 'upload',
+      relationTo: 'media',
+      required: true,
+      label: 'Render / foto de portada',
+    },
+    {
+      name: 'galeria',
+      type: 'array',
+      label: 'Galeria',
+      fields: [{ name: 'imagen', type: 'upload', relationTo: 'media', required: true }],
+    },
+    {
+      name: 'archivos',
+      type: 'array',
+      required: true,
+      minRows: 1,
+      label: 'Archivos incluidos',
+      fields: [
+        { name: 'archivo', type: 'upload', relationTo: 'archivos-modelo', required: true },
+        { name: 'etiqueta', type: 'text', label: 'Etiqueta', admin: { description: 'Ej. Cuerpo, Base, Presupported' } },
+      ],
+    },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'precio',
+          type: 'number',
+          required: true,
+          min: 0,
+          label: 'Precio (S/)',
+          admin: { width: '50%' },
+        },
+        {
+          name: 'activo',
+          type: 'checkbox',
+          defaultValue: true,
+          label: 'Visible en la tienda',
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    {
+      name: 'licencia',
+      type: 'select',
+      required: true,
+      defaultValue: 'personal',
+      label: 'Licencia',
+      options: [
+        { label: 'Uso personal', value: 'personal' },
+        { label: 'Uso comercial', value: 'comercial' },
+      ],
+    },
+    slugField('titulo'),
+  ],
+}
+
+/** Compras de modelos: habilita la descarga permanente del comprador. */
+export const Licencias: CollectionConfig = {
+  slug: 'licencias',
+  labels: { singular: 'Licencia vendida', plural: 'Licencias vendidas' },
+  admin: {
+    useAsTitle: 'id',
+    defaultColumns: ['comprador', 'modelo', 'pagado', 'createdAt'],
+    group: 'Catalogo digital',
+  },
+  access: {
+    read: ({ req }) => {
+      if (!req.user) return false
+      const roles = (req.user as { roles?: string[] }).roles ?? []
+      if (roles.includes('admin') || roles.includes('superadmin')) return true
+      return { comprador: { equals: req.user.id } }
+    },
+    create: soloStaff,
+    update: soloStaff,
+    delete: soloStaff,
+  },
+  fields: [
+    { name: 'comprador', type: 'relationship', relationTo: 'users', required: true, label: 'Comprador' },
+    { name: 'modelo', type: 'relationship', relationTo: 'modelos', required: true, label: 'Modelo' },
+    {
+      name: 'pagado',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Pago confirmado',
+      admin: { description: 'Mientras este sin marcar, la descarga esta bloqueada.' },
+    },
+    { name: 'montoPagado', type: 'number', min: 0, label: 'Monto pagado (S/)' },
+    { name: 'descargas', type: 'number', defaultValue: 0, label: 'Veces descargado', admin: { readOnly: true } },
+  ],
+}

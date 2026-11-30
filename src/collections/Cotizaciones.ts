@@ -1,0 +1,133 @@
+import type { CollectionConfig } from 'payload'
+import { soloStaff, soloSuperadmin } from '@/access'
+
+export const Cotizaciones: CollectionConfig = {
+  slug: 'cotizaciones',
+  labels: { singular: 'Cotizacion', plural: 'Cotizaciones' },
+  admin: {
+    useAsTitle: 'contactoNombre',
+    defaultColumns: ['contactoNombre', 'servicio', 'estado', 'createdAt'],
+    group: 'Ventas',
+  },
+  access: {
+    // Nada de create publico: el formulario pasa por /api/cotizar, que valida
+    // Turnstile + honeypot antes de escribir. Es la raiz del problema de bots.
+    read: soloStaff,
+    create: soloStaff,
+    update: soloStaff,
+    delete: soloSuperadmin,
+  },
+  fields: [
+    {
+      name: 'estado',
+      type: 'select',
+      required: true,
+      defaultValue: 'nueva',
+      label: 'Estado',
+      admin: { position: 'sidebar' },
+      options: [
+        { label: 'Nueva', value: 'nueva' },
+        { label: 'Respondida', value: 'respondida' },
+        { label: 'Convertida en pedido', value: 'convertida' },
+        { label: 'Descartada', value: 'descartada' },
+      ],
+    },
+    {
+      name: 'servicio',
+      type: 'select',
+      required: true,
+      label: 'Servicio pedido',
+      options: [
+        { label: 'Figura de coleccion (proceso completo)', value: 'figura' },
+        { label: 'Servicio de impresion 3D', value: 'impresion' },
+        { label: 'Pintado profesional', value: 'pintado' },
+        { label: 'Modelado / diseno 3D', value: 'modelado' },
+        { label: 'Clases y mentoria', value: 'clase' },
+        { label: 'Pieza del catalogo', value: 'catalogo' },
+      ],
+    },
+    {
+      name: 'pieza',
+      type: 'relationship',
+      relationTo: 'piezas',
+      label: 'Pieza de referencia',
+      admin: { condition: (data) => data?.servicio === 'catalogo' },
+    },
+    { name: 'contactoNombre', type: 'text', required: true, label: 'Nombre' },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'contactoWhatsapp',
+          type: 'text',
+          required: true,
+          label: 'WhatsApp',
+          admin: { width: '50%' },
+        },
+        { name: 'contactoEmail', type: 'email', label: 'Email', admin: { width: '50%' } },
+      ],
+    },
+    { name: 'mensaje', type: 'textarea', label: 'Que necesita' },
+    {
+      type: 'row',
+      fields: [
+        {
+          name: 'escala',
+          type: 'select',
+          label: 'Escala deseada',
+          admin: { width: '50%' },
+          options: [
+            { label: '1/4  (~45 cm)', value: '1/4' },
+            { label: '1/6  (~30 cm)', value: '1/6' },
+            { label: '1/8  (~22 cm)', value: '1/8' },
+            { label: '1/10 (~18 cm)', value: '1/10' },
+            { label: 'No lo se', value: 'indeciso' },
+          ],
+        },
+        {
+          name: 'presupuesto',
+          type: 'number',
+          label: 'Presupuesto que tiene (S/)',
+          admin: { width: '50%' },
+        },
+      ],
+    },
+    {
+      name: 'referencias',
+      type: 'array',
+      label: 'Imagenes de referencia',
+      fields: [{ name: 'imagen', type: 'upload', relationTo: 'media', required: true }],
+    },
+    {
+      type: 'group',
+      name: 'estimado',
+      label: 'Estimado automatico del STL',
+      admin: {
+        description:
+          'Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.',
+      },
+      fields: [
+        { name: 'archivoNombre', type: 'text', label: 'Nombre del archivo' },
+        {
+          type: 'row',
+          fields: [
+            { name: 'volumenCm3', type: 'number', label: 'Volumen (cm3)', admin: { width: '33%' } },
+            { name: 'alturaCm', type: 'number', label: 'Altura (cm)', admin: { width: '33%' } },
+            {
+              name: 'precioEstimado',
+              type: 'number',
+              label: 'Estimado (S/)',
+              admin: { width: '34%' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'notasInternas',
+      type: 'textarea',
+      label: 'Notas internas',
+      admin: { description: 'El cliente nunca ve esto.' },
+    },
+  ],
+}

@@ -1,0 +1,388 @@
+import type { CollectionConfig } from 'payload'
+import { randomUUID } from 'crypto'
+import { soloStaff, soloSuperadmin } from '@/access'
+
+export const ESTADOS_PEDIDO = [
+  { label: '1. Cotizado', value: 'cotizado' },
+  { label: '2. Esperando adelanto', value: 'adelanto_pendiente' },
+  { label: '3. En modelado', value: 'modelado' },
+  { label: '4. En impresion', value: 'impresion' },
+  { label: '5. Imprimado', value: 'imprimado' },
+  { label: '6. En pintado', value: 'pintado' },
+  { label: '7. Listo - esperando saldo', value: 'listo' },
+  { label: '8. Enviado', value: 'enviado' },
+  { label: '9. Entregado', value: 'entregado' },
+  { label: 'Cancelado', value: 'cancelado' },
+] as const
+
+export const Pedidos: CollectionConfig = {
+  slug: 'pedidos',
+  labels: { singular: 'Pedido', plural: 'Pedidos' },
+  admin: {
+    // `codigo` es virtual (se arma con el id), y Payload no acepta virtuales como titulo.
+    useAsTitle: 'clienteNombre',
+    defaultColumns: ['codigo', 'clienteNombre', 'estado', 'total', 'createdAt'],
+    group: 'Ventas',
+    description:
+      'Cada pedido tiene un link de seguimiento con token que le mandas al cliente por WhatsApp.',
+  },
+  access: {
+    // Sin acceso publico: el checkout crea el pedido desde el servidor y el
+    // seguimiento se sirve por token en /api/seguimiento. Asi la API queda cerrada a bots.
+    read: soloStaff,
+    create: soloStaff,
+    update: soloStaff,
+    delete: soloSuperadmin,
+  },
+  hooks: {
+    beforeChange: [
+      ({ data }) => {
+        if (!data.token) data.token = randomUUID()
+
+        const items = (data.items ?? []) as { cantidad?: number; precioUnit?: number }[]
+        const subtotal = items.reduce(
+          (suma, it) => suma + (it.cantidad ?? 1) * (it.precioUnit ?? 0),
+          0,
+        )
+        data.subtotal = subtotal
+        data.total = subtotal + (data.costoEnvio ?? 0)
+        data.adelantoMonto = Math.round((data.total * (data.adelantoPct ?? 50)) / 100)
+        data.saldo = data.total - data.adelantoMonto
+        return data
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'codigo',
+      type: 'text',
+      virtual: true,
+      label: 'Codigo',
+      admin: { readOnly: true, position: 'sidebar' },
+      hooks: {
+        afterRead: [({ data }) => (data?.id ? `MK-${String(data.id).padStart(4, '0')}` : '')],
+      },
+    },
+    {
+      name: 'estado',
+      type: 'select',
+      required: true,
+      defaultValue: 'cotizado',
+      label: 'Estado',
+      options: [...ESTADOS_PEDIDO],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'token',
+      type: 'text',
+      unique: true,
+      index: true,
+      label: 'Token de seguimiento',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Se genera solo. El link publico es /seguimiento/<token>.',
+      },
+    },
+    {
+      type: 'tabs',
+      tabs: [
+        {
+          label: 'Cliente',
+          fields: [
+            { name: 'clienteNombre', type: 'text', required: true, label: 'Nombre' },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'clienteWhatsapp',
+                  type: 'text',
+                  required: true,
+                  label: 'WhatsApp',
+                  admin: { width: '50%', description: 'Ej. 51987654321' },
+                },
+                {
+                  name: 'clienteEmail',
+                  type: 'email',
+                  label: 'Email',
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+            {
+              name: 'comprobante',
+              type: 'select',
+              required: true,
+              defaultValue: 'boleta',
+              label: 'Comprobante a emitir',
+              options: [
+                { label: 'Boleta (DNI)', value: 'boleta' },
+                { label: 'Factura (RUC)', value: 'factura' },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'docNumero',
+                  type: 'text',
+                  label: 'DNI / RUC',
+                  admin: { width: '50%' },
+                  validate: (valor: unknown, { siblingData }: { siblingData: unknown }) => {
+                    const tipo = (siblingData as { comprobante?: string })?.comprobante
+                    const v = typeof valor === 'string' ? valor.trim() : ''
+                    if (!v) return true
+                    if (tipo === 'factura' && !/^\d{11}$/.test(v)) return 'El RUC debe tener 11 digitos.'
+                    if (tipo === 'boleta' && !/^\d{8}$/.test(v)) return 'El DNI debe tener 8 digitos.'
+                    return true
+                  },
+                },
+                {
+                  name: 'razonSocial',
+                  type: 'text',
+                  label: 'Razon social',
+                  admin: { width: '50%', condition: (data) => data?.comprobante === 'factura' },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Pedido',
+          fields: [
+            {
+              name: 'items',
+              type: 'array',
+              required: true,
+              minRows: 1,
+              label: 'Lineas del pedido',
+              fields: [
+                {
+                  name: 'pieza',
+                  type: 'relationship',
+                  relationTo: 'piezas',
+                  label: 'Pieza del catalogo',
+                  admin: { description: 'Opcional: dejalo vacio si es un encargo a medida.' },
+                },
+                { name: 'descripcion', type: 'text', required: true, label: 'Descripcion' },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'cantidad',
+                      type: 'number',
+                      required: true,
+                      defaultValue: 1,
+                      min: 1,
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'precioUnit',
+                      type: 'number',
+                      required: true,
+                      min: 0,
+                      label: 'Precio unitario (S/)',
+                      admin: { width: '50%' },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'entrega',
+              type: 'select',
+              required: true,
+              defaultValue: 'olva',
+              label: 'Entrega',
+              options: [
+                { label: 'Olva Courier', value: 'olva' },
+                { label: 'Recojo en taller', value: 'recojo' },
+                { label: 'Entrega en feria / punto acordado', value: 'feria' },
+                { label: 'Shalom', value: 'shalom' },
+              ],
+            },
+            {
+              name: 'direccion',
+              type: 'textarea',
+              label: 'Direccion o agencia',
+              admin: { condition: (data) => data?.entrega === 'olva' || data?.entrega === 'shalom' },
+            },
+            {
+              name: 'tracking',
+              type: 'text',
+              label: 'Numero de tracking',
+              admin: { condition: (data) => data?.entrega === 'olva' || data?.entrega === 'shalom' },
+            },
+            { name: 'notaCliente', type: 'textarea', label: 'Nota del cliente' },
+          ],
+        },
+        {
+          label: 'Dinero',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'costoEnvio',
+                  type: 'number',
+                  defaultValue: 0,
+                  min: 0,
+                  label: 'Costo de envio (S/)',
+                  admin: { width: '50%' },
+                },
+                {
+                  name: 'adelantoPct',
+                  type: 'select',
+                  defaultValue: '50',
+                  label: 'Adelanto',
+                  admin: { width: '50%' },
+                  options: [
+                    { label: '30% (piezas sobre S/ 1000)', value: '30' },
+                    { label: '50% (estandar)', value: '50' },
+                    { label: '100% (pago completo)', value: '100' },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'subtotal',
+                  type: 'number',
+                  label: 'Subtotal (S/)',
+                  admin: { width: '33%', readOnly: true },
+                },
+                {
+                  name: 'total',
+                  type: 'number',
+                  label: 'Total (S/)',
+                  admin: { width: '33%', readOnly: true },
+                },
+                {
+                  name: 'adelantoMonto',
+                  type: 'number',
+                  label: 'Adelanto (S/)',
+                  admin: { width: '34%', readOnly: true },
+                },
+              ],
+            },
+            {
+              name: 'saldo',
+              type: 'number',
+              label: 'Saldo pendiente (S/)',
+              admin: { readOnly: true },
+            },
+            {
+              name: 'pagos',
+              type: 'array',
+              label: 'Pagos recibidos',
+              admin: { description: 'Lo marcas tu cuando entra el Yape o la transferencia.' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'concepto',
+                      type: 'select',
+                      required: true,
+                      defaultValue: 'adelanto',
+                      admin: { width: '50%' },
+                      options: [
+                        { label: 'Adelanto', value: 'adelanto' },
+                        { label: 'Saldo', value: 'saldo' },
+                        { label: 'Pago completo', value: 'completo' },
+                      ],
+                    },
+                    {
+                      name: 'metodo',
+                      type: 'select',
+                      required: true,
+                      defaultValue: 'yape',
+                      admin: { width: '50%' },
+                      options: [
+                        { label: 'Yape', value: 'yape' },
+                        { label: 'Transferencia / interbancaria', value: 'transferencia' },
+                        { label: 'Efectivo', value: 'efectivo' },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'monto',
+                      type: 'number',
+                      required: true,
+                      min: 0,
+                      label: 'Monto (S/)',
+                      admin: { width: '50%' },
+                    },
+                    {
+                      name: 'fecha',
+                      type: 'date',
+                      required: true,
+                      label: 'Fecha',
+                      admin: { width: '50%' },
+                    },
+                  ],
+                },
+                { name: 'voucher', type: 'upload', relationTo: 'media', label: 'Voucher' },
+              ],
+            },
+            {
+              name: 'comprobanteEmitido',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Boleta/factura ya emitida en SUNAT',
+            },
+          ],
+        },
+        {
+          label: 'Seguimiento',
+          description:
+            'Cada foto que subas aqui la ve el cliente en su link. Sube desde el celular mientras trabajas.',
+          fields: [
+            {
+              name: 'avances',
+              type: 'array',
+              label: 'Avances',
+              fields: [
+                { name: 'foto', type: 'upload', relationTo: 'media', label: 'Foto' },
+                {
+                  name: 'etapa',
+                  type: 'select',
+                  required: true,
+                  label: 'Etapa',
+                  options: [...ESTADOS_PEDIDO].filter(
+                    (o) => o.value !== 'cotizado' && o.value !== 'cancelado',
+                  ),
+                },
+                { name: 'nota', type: 'text', label: 'Nota para el cliente' },
+                {
+                  name: 'fecha',
+                  type: 'date',
+                  required: true,
+                  defaultValue: () => new Date().toISOString(),
+                  label: 'Fecha',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          label: 'Interno',
+          fields: [
+            {
+              name: 'notasInternas',
+              type: 'textarea',
+              label: 'Notas internas',
+              admin: { description: 'El cliente nunca ve esto.' },
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}

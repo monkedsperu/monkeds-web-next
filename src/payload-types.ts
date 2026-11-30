@@ -67,8 +67,14 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
+    piezas: Pieza;
+    pedidos: Pedido;
+    cotizaciones: Cotizacione;
+    modelos: Modelo;
+    licencias: Licencia;
+    'archivos-modelo': ArchivosModelo;
     media: Media;
+    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -76,19 +82,31 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
+    piezas: PiezasSelect<false> | PiezasSelect<true>;
+    pedidos: PedidosSelect<false> | PedidosSelect<true>;
+    cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
+    modelos: ModelosSelect<false> | ModelosSelect<true>;
+    licencias: LicenciasSelect<false> | LicenciasSelect<true>;
+    'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
   };
   db: {
-    defaultIDType: string;
+    defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    configuracion: Configuracion;
+    precios: Precio;
+  };
+  globalsSelect: {
+    configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
+    precios: PreciosSelect<false> | PreciosSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -118,11 +136,350 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * El catalogo publico. Una pieza vendida se queda como portafolio y se puede volver a pedir.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "piezas".
+ */
+export interface Pieza {
+  id: number;
+  titulo: string;
+  /**
+   * Ej. Goliath, Cammy White, Hellboy
+   */
+  personaje?: string | null;
+  /**
+   * Ej. Las Gargolas, Street Fighter. Texto libre por ahora; cuando tengas volumen lo pasamos a categorias.
+   */
+  obra?: string | null;
+  tipo: 'figura' | 'busto' | 'diorama' | 'prop' | 'otro';
+  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'otra') | null;
+  alturaCm?: number | null;
+  descripcion?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Nunca mostramos "agotado": una pieza sin stock se vende por encargo.
+   */
+  modoVenta: 'stock' | 'encargo' | 'cotizar';
+  /**
+   * En soles enteros. Vacio = "consultar precio".
+   */
+  precio?: number | null;
+  stock?: number | null;
+  plazoSemanas?: number | null;
+  destacada?: boolean | null;
+  /**
+   * Se muestra con el sello "Hecho por encargo - pide la tuya".
+   */
+  yaVendida?: boolean | null;
+  portada: number | Media;
+  galeria?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Impresa en gris, imprimada, pintada. Es lo que demuestra el acabado y lo que mas vende.
+   */
+  proceso?:
+    | {
+        imagen: number | Media;
+        etapa: 'modelado' | 'impresion' | 'curado' | 'imprimado' | 'pintado' | 'final';
+        nota?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  metaTitulo?: string | null;
+  metaDescripcion?: string | null;
+  /**
+   * Se genera solo desde el titulo. Editalo solo si sabes lo que haces.
+   */
+  slug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Describe la imagen. Lo lee Google y los lectores de pantalla.
+   */
+  alt: string;
+  credito?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumb?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    full?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * Cada pedido tiene un link de seguimiento con token que le mandas al cliente por WhatsApp.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos".
+ */
+export interface Pedido {
+  id: number;
+  codigo?: string | null;
+  estado:
+    | 'cotizado'
+    | 'adelanto_pendiente'
+    | 'modelado'
+    | 'impresion'
+    | 'imprimado'
+    | 'pintado'
+    | 'listo'
+    | 'enviado'
+    | 'entregado'
+    | 'cancelado';
+  /**
+   * Se genera solo. El link publico es /seguimiento/<token>.
+   */
+  token?: string | null;
+  clienteNombre: string;
+  /**
+   * Ej. 51987654321
+   */
+  clienteWhatsapp: string;
+  clienteEmail?: string | null;
+  comprobante: 'boleta' | 'factura';
+  docNumero?: string | null;
+  razonSocial?: string | null;
+  items: {
+    /**
+     * Opcional: dejalo vacio si es un encargo a medida.
+     */
+    pieza?: (number | null) | Pieza;
+    descripcion: string;
+    cantidad: number;
+    precioUnit: number;
+    id?: string | null;
+  }[];
+  entrega: 'olva' | 'recojo' | 'feria' | 'shalom';
+  direccion?: string | null;
+  tracking?: string | null;
+  notaCliente?: string | null;
+  costoEnvio?: number | null;
+  adelantoPct?: ('30' | '50' | '100') | null;
+  subtotal?: number | null;
+  total?: number | null;
+  adelantoMonto?: number | null;
+  saldo?: number | null;
+  /**
+   * Lo marcas tu cuando entra el Yape o la transferencia.
+   */
+  pagos?:
+    | {
+        concepto: 'adelanto' | 'saldo' | 'completo';
+        metodo: 'yape' | 'transferencia' | 'efectivo';
+        monto: number;
+        fecha: string;
+        voucher?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  comprobanteEmitido?: boolean | null;
+  avances?:
+    | {
+        foto?: (number | null) | Media;
+        etapa:
+          'adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado';
+        nota?: string | null;
+        fecha: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * El cliente nunca ve esto.
+   */
+  notasInternas?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones".
+ */
+export interface Cotizacione {
+  id: number;
+  estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
+  servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
+  pieza?: (number | null) | Pieza;
+  contactoNombre: string;
+  contactoWhatsapp: string;
+  contactoEmail?: string | null;
+  mensaje?: string | null;
+  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
+  presupuesto?: number | null;
+  referencias?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
+   */
+  estimado?: {
+    archivoNombre?: string | null;
+    volumenCm3?: number | null;
+    alturaCm?: number | null;
+    precioEstimado?: number | null;
+  };
+  /**
+   * El cliente nunca ve esto.
+   */
+  notasInternas?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * STL a la venta. Requieren cuenta para descargar.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modelos".
+ */
+export interface Modelo {
+  id: number;
+  titulo: string;
+  descripcion?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  portada: number | Media;
+  galeria?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  archivos: {
+    archivo: number | ArchivosModelo;
+    /**
+     * Ej. Cuerpo, Base, Presupported
+     */
+    etiqueta?: string | null;
+    id?: string | null;
+  }[];
+  precio: number;
+  activo?: boolean | null;
+  licencia: 'personal' | 'comercial';
+  /**
+   * Se genera solo desde el titulo. Editalo solo si sabes lo que haces.
+   */
+  slug?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archivos-modelo".
+ */
+export interface ArchivosModelo {
+  id: number;
+  nota?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "licencias".
+ */
+export interface Licencia {
+  id: number;
+  comprador: number | User;
+  modelo: number | Modelo;
+  /**
+   * Mientras este sin marcar, la descarga esta bloqueada.
+   */
+  pagado?: boolean | null;
+  montoPagado?: number | null;
+  descargas?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
 export interface User {
-  id: string;
+  id: number;
+  nombre: string;
+  roles: ('superadmin' | 'admin' | 'cliente')[];
+  /**
+   * Formato internacional, ej. 51933005573
+   */
+  whatsapp?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -145,29 +502,10 @@ export interface User {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: string;
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
-  id: string;
+  id: number;
   key: string;
   data:
     | {
@@ -184,20 +522,44 @@ export interface PayloadKv {
  * via the `definition` "payload-locked-documents".
  */
 export interface PayloadLockedDocument {
-  id: string;
+  id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: string | User;
+        relationTo: 'piezas';
+        value: number | Pieza;
+      } | null)
+    | ({
+        relationTo: 'pedidos';
+        value: number | Pedido;
+      } | null)
+    | ({
+        relationTo: 'cotizaciones';
+        value: number | Cotizacione;
+      } | null)
+    | ({
+        relationTo: 'modelos';
+        value: number | Modelo;
+      } | null)
+    | ({
+        relationTo: 'licencias';
+        value: number | Licencia;
+      } | null)
+    | ({
+        relationTo: 'archivos-modelo';
+        value: number | ArchivosModelo;
       } | null)
     | ({
         relationTo: 'media';
-        value: string | Media;
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'users';
+        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   updatedAt: string;
   createdAt: string;
@@ -207,10 +569,10 @@ export interface PayloadLockedDocument {
  * via the `definition` "payload-preferences".
  */
 export interface PayloadPreference {
-  id: string;
+  id: number;
   user: {
     relationTo: 'users';
-    value: string | User;
+    value: number | User;
   };
   key?: string | null;
   value?:
@@ -230,7 +592,7 @@ export interface PayloadPreference {
  * via the `definition` "payload-migrations".
  */
 export interface PayloadMigration {
-  id: string;
+  id: number;
   name?: string | null;
   batch?: number | null;
   updatedAt: string;
@@ -238,9 +600,253 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "piezas_select".
+ */
+export interface PiezasSelect<T extends boolean = true> {
+  titulo?: T;
+  personaje?: T;
+  obra?: T;
+  tipo?: T;
+  escala?: T;
+  alturaCm?: T;
+  descripcion?: T;
+  modoVenta?: T;
+  precio?: T;
+  stock?: T;
+  plazoSemanas?: T;
+  destacada?: T;
+  yaVendida?: T;
+  portada?: T;
+  galeria?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  proceso?:
+    | T
+    | {
+        imagen?: T;
+        etapa?: T;
+        nota?: T;
+        id?: T;
+      };
+  metaTitulo?: T;
+  metaDescripcion?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos_select".
+ */
+export interface PedidosSelect<T extends boolean = true> {
+  codigo?: T;
+  estado?: T;
+  token?: T;
+  clienteNombre?: T;
+  clienteWhatsapp?: T;
+  clienteEmail?: T;
+  comprobante?: T;
+  docNumero?: T;
+  razonSocial?: T;
+  items?:
+    | T
+    | {
+        pieza?: T;
+        descripcion?: T;
+        cantidad?: T;
+        precioUnit?: T;
+        id?: T;
+      };
+  entrega?: T;
+  direccion?: T;
+  tracking?: T;
+  notaCliente?: T;
+  costoEnvio?: T;
+  adelantoPct?: T;
+  subtotal?: T;
+  total?: T;
+  adelantoMonto?: T;
+  saldo?: T;
+  pagos?:
+    | T
+    | {
+        concepto?: T;
+        metodo?: T;
+        monto?: T;
+        fecha?: T;
+        voucher?: T;
+        id?: T;
+      };
+  comprobanteEmitido?: T;
+  avances?:
+    | T
+    | {
+        foto?: T;
+        etapa?: T;
+        nota?: T;
+        fecha?: T;
+        id?: T;
+      };
+  notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones_select".
+ */
+export interface CotizacionesSelect<T extends boolean = true> {
+  estado?: T;
+  servicio?: T;
+  pieza?: T;
+  contactoNombre?: T;
+  contactoWhatsapp?: T;
+  contactoEmail?: T;
+  mensaje?: T;
+  escala?: T;
+  presupuesto?: T;
+  referencias?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  estimado?:
+    | T
+    | {
+        archivoNombre?: T;
+        volumenCm3?: T;
+        alturaCm?: T;
+        precioEstimado?: T;
+      };
+  notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "modelos_select".
+ */
+export interface ModelosSelect<T extends boolean = true> {
+  titulo?: T;
+  descripcion?: T;
+  portada?: T;
+  galeria?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  archivos?:
+    | T
+    | {
+        archivo?: T;
+        etiqueta?: T;
+        id?: T;
+      };
+  precio?: T;
+  activo?: T;
+  licencia?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "licencias_select".
+ */
+export interface LicenciasSelect<T extends boolean = true> {
+  comprador?: T;
+  modelo?: T;
+  pagado?: T;
+  montoPagado?: T;
+  descargas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "archivos-modelo_select".
+ */
+export interface ArchivosModeloSelect<T extends boolean = true> {
+  nota?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  credito?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumb?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        full?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  nombre?: T;
+  roles?: T;
+  whatsapp?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -258,24 +864,6 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -316,6 +904,153 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "configuracion".
+ */
+export interface Configuracion {
+  id: number;
+  marca: string;
+  tagline: string;
+  descripcionCorta?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * Formato internacional sin + ni espacios.
+   */
+  whatsapp: string;
+  /**
+   * Se muestra junto al boton de WhatsApp.
+   */
+  horarioNota?: string | null;
+  email?: string | null;
+  instagram?: string | null;
+  tiktok?: string | null;
+  facebook?: string | null;
+  cults3d?: string | null;
+  yapeNumero?: string | null;
+  yapeTitular?: string | null;
+  yapeQR?: (number | null) | Media;
+  banco?: string | null;
+  bancoTitular?: string | null;
+  cuenta?: string | null;
+  cci?: string | null;
+  razonSocial?: string | null;
+  ruc?: string | null;
+  direccionFiscal?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "precios".
+ */
+export interface Precio {
+  id: number;
+  /**
+   * Precio "desde" con base basica. 1/6 y 1/10 son tus numeros reales; 1/8 y 1/4 son estimados, corrigelos.
+   */
+  escalas?:
+    | {
+        escala: string;
+        alturaAprox: number;
+        precioBase: number;
+        confirmado?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  impresion: {
+    /**
+     * Lo usa el estimador automatico.
+     */
+    precioPorCm3: number;
+    minimo: number;
+  };
+  /**
+   * Estimados de arranque: ajustalos a lo que cobras.
+   */
+  pintado?:
+    | {
+        nombre: string;
+        hastaCm: number;
+        precio: number;
+        id?: string | null;
+      }[]
+    | null;
+  modelado?: {
+    minimo?: number | null;
+  };
+  nota?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "configuracion_select".
+ */
+export interface ConfiguracionSelect<T extends boolean = true> {
+  marca?: T;
+  tagline?: T;
+  descripcionCorta?: T;
+  logo?: T;
+  whatsapp?: T;
+  horarioNota?: T;
+  email?: T;
+  instagram?: T;
+  tiktok?: T;
+  facebook?: T;
+  cults3d?: T;
+  yapeNumero?: T;
+  yapeTitular?: T;
+  yapeQR?: T;
+  banco?: T;
+  bancoTitular?: T;
+  cuenta?: T;
+  cci?: T;
+  razonSocial?: T;
+  ruc?: T;
+  direccionFiscal?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "precios_select".
+ */
+export interface PreciosSelect<T extends boolean = true> {
+  escalas?:
+    | T
+    | {
+        escala?: T;
+        alturaAprox?: T;
+        precioBase?: T;
+        confirmado?: T;
+        id?: T;
+      };
+  impresion?:
+    | T
+    | {
+        precioPorCm3?: T;
+        minimo?: T;
+      };
+  pintado?:
+    | T
+    | {
+        nombre?: T;
+        hastaCm?: T;
+        precio?: T;
+        id?: T;
+      };
+  modelado?:
+    | T
+    | {
+        minimo?: T;
+      };
+  nota?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
