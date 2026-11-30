@@ -8,7 +8,7 @@ import { publico, soloStaff } from '@/access'
 export const Precios: GlobalConfig = {
   slug: 'precios',
   label: 'Precios de referencia',
-  admin: { group: 'Catalogo' },
+  admin: { group: 'Catálogo' },
   access: { read: publico, update: soloStaff },
   fields: [
     {

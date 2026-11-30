@@ -8,7 +8,7 @@ export const Piezas: CollectionConfig = {
   admin: {
     useAsTitle: 'titulo',
     defaultColumns: ['titulo', 'tipo', 'escala', 'modoVenta', 'precio', 'destacada'],
-    group: 'Catalogo',
+    group: 'Catálogo',
     description:
       'El catalogo publico. Una pieza vendida se queda como portafolio y se puede volver a pedir.',
   },
@@ -203,7 +203,8 @@ export const Piezas: CollectionConfig = {
                   name: 'etapa',
                   type: 'select',
                   required: true,
-                  defaultValue: 'impresión',
+                  // Sin tilde a proposito: es el valor del enum en la base, no una etiqueta.
+                  defaultValue: 'impresion',
                   label: 'Etapa',
                   options: [
                     { label: 'Modelado 3D', value: 'modelado' },

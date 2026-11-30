@@ -16,7 +16,7 @@
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed": "payload run src/seed.ts",
-    "check": "node tests/cotizacion.check.mjs && node tests/estilos.check.mjs"
+    "check": "node tests/esquema.check.mjs && node tests/cotizacion.check.mjs && node tests/estilos.check.mjs"
   },
   "dependencies": {
     "@payloadcms/next": "3.94.2",

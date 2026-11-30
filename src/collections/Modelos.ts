@@ -10,7 +10,7 @@ import { slugField } from '@/fields/slug'
 export const ArchivosModelo: CollectionConfig = {
   slug: 'archivos-modelo',
   labels: { singular: 'Archivo STL', plural: 'Archivos STL' },
-  admin: { group: 'Catalogo digital', hidden: ({ user }) => !user },
+  admin: { group: 'Catálogo digital', hidden: ({ user }) => !user },
   access: { read: soloStaff, create: soloStaff, update: soloStaff, delete: soloStaff },
   upload: {
     mimeTypes: ['model/stl', 'application/sla', 'application/octet-stream', 'application/zip'],
@@ -25,7 +25,7 @@ export const Modelos: CollectionConfig = {
   admin: {
     useAsTitle: 'titulo',
     defaultColumns: ['titulo', 'precio', 'activo'],
-    group: 'Catalogo digital',
+    group: 'Catálogo digital',
     description: 'STL a la venta. Requieren cuenta para descargar.',
   },
   access: {
@@ -103,7 +103,7 @@ export const Licencias: CollectionConfig = {
   admin: {
     useAsTitle: 'id',
     defaultColumns: ['comprador', 'modelo', 'pagado', 'createdAt'],
-    group: 'Catalogo digital',
+    group: 'Catálogo digital',
   },
   access: {
     read: ({ req }) => {
