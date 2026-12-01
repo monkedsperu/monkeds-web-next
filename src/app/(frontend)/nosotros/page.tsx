@@ -5,6 +5,7 @@ import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { PiezaCard } from '@/components/PiezaCard'
 import { Cabecera, CierreWhatsapp, Datos, Proceso } from '@/components/Secciones'
+import { Icono } from '@/components/Iconos'
 
 export const metadata: Metadata = {
   title: 'Quiénes somos',
@@ -14,17 +15,47 @@ export const metadata: Metadata = {
 export default async function Nosotros() {
   const [config, piezas] = await Promise.all([getConfiguracion(), getDestacadas(4)])
   const taller = imagen(config.fotoTaller, 'full')
+  const tira = (config.galeriaTaller ?? []).flatMap((f) => {
+    const img = imagen(f.imagen, 'card')
+    return img ? [{ img, pie: f.pie }] : []
+  })
 
   return (
     <>
       <section className="seccion">
         <div className="contenedor">
           <Cabecera titulo="Quiénes somos" ojo="El taller" />
-          {taller && (
+          {taller ? (
             <figure className="taller">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={taller.src} alt={taller.alt || 'El taller de Monkeds'} width={taller.width} height={taller.height} />
             </figure>
+          ) : (
+            <div className="vacio">
+              <Icono nombre="camara" grosor={1.4} />
+              <p>
+                Aquí va la foto del taller. Súbela en el panel, en{' '}
+                <b>Configuración del sitio → Marca → Foto del taller</b>.
+              </p>
+            </div>
+          )}
+
+          {tira.length > 0 && (
+            <div className="tira-taller">
+              {tira.map((f, i) => (
+                <figure key={i}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={f.img.src}
+                    alt={f.img.alt || f.pie || 'El taller de Monkeds'}
+                    width={f.img.width}
+                    height={f.img.height}
+                    loading="lazy"
+                  />
+                  {f.pie && <figcaption>{f.pie}</figcaption>}
+                </figure>
+              ))}
+            </div>
           )}
           <div className="prosa">
             <p style={{ fontSize: 'var(--paso-1)' }}>

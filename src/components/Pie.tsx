@@ -8,8 +8,9 @@ const COLUMNAS = [
     titulo: 'Tienda',
     enlaces: [
       { href: '/catalogo', t: 'Catálogo' },
-      { href: '/catalogo?disponibilidad=stock', t: 'Listo para enviar' },
-      { href: '/catalogo?oferta=1', t: 'En oferta' },
+      { href: '/catalogo?filtro=stock', t: 'Listo para enviar' },
+      { href: '/catalogo?filtro=oferta', t: 'En oferta' },
+      { href: '/modelos', t: 'Modelos 3D (STL)' },
       { href: '/cotizar', t: 'Arma tu pedido' },
     ],
   },

@@ -158,6 +158,73 @@ export async function seed() {
   }
 
   payload.logger.info(`catalogo: ${creadas} piezas nuevas, ${CATALOGO.length - creadas} ya estaban`)
+
+  // ── Modelo 3D de ejemplo ──────────────────────────────────
+  // Muestra el flujo completo de un STL a la venta. El STL adjunto es un cubo
+  // de 20 mm de verdad (valido, abre en cualquier laminador) puesto como
+  // marcador: reemplazalo por el archivo real antes de cobrarlo.
+  const slugModelo = 'robot-scooter-kit'
+  const yaEsta = await payload.find({
+    collection: 'modelos',
+    where: { slug: { equals: slugModelo } },
+    limit: 1,
+  })
+
+  if (yaEsta.docs[0]) {
+    payload.logger.info('modelo de ejemplo ya estaba')
+  } else {
+    const render = await payload.create({
+      collection: 'media',
+      data: { alt: 'Render del robot en scooter con todas sus piezas sobre la cama de impresion' },
+      filePath: path.join(RAIZ, 'public', 'muestras', 'modelo_scooter_bed.png'),
+    })
+    const stl = await payload.create({
+      collection: 'archivos-modelo',
+      data: { nota: 'Marcador: cubo de calibracion de 20 mm. Reemplazar por el STL real.' },
+      filePath: path.join(RAIZ, 'public', 'muestras', 'monkeds-ejemplo.stl'),
+    })
+    await payload.create({
+      collection: 'modelos',
+      data: {
+        titulo: 'Robot en scooter — kit multipieza',
+        slug: slugModelo,
+        descripcion: parrafo(
+          'Kit de 30 piezas para imprimir y armar: carrocería, ruedas con llantas separadas, ' +
+            'casco, manubrio y la base de exhibición. Las piezas van sueltas en la cama y ' +
+            'encajan a presión, sin pegamento y sin soportes en las caras vistas. ' +
+            'Pensado para resina, pero sale bien en filamento a 0.12 mm.',
+        ),
+        portada: render.id,
+        archivos: [{ archivo: stl.id, etiqueta: 'Kit completo (STL)' }],
+        precio: 45,
+        activo: true,
+        licencia: 'personal',
+      },
+    })
+    payload.logger.info('modelo de ejemplo creado')
+  }
+
+  // ── Aviso emergente ───────────────────────────────────────
+  // Apagado a proposito: queda listo para que el admin solo marque la casilla.
+  await payload.updateGlobal({
+    slug: 'aviso',
+    data: {
+      activo: false,
+      version: 'aviso-1',
+      etiqueta: 'Oferta',
+      titulo: 'Piezas en oferta este mes',
+      mensaje: [
+        'Tenemos algunas figuras terminadas con descuento, listas para enviar.',
+        'Escribe el texto que quieras: esto se edita en el panel.',
+      ].join('\n'),
+      donde: 'portada',
+      retrasoSeg: 3,
+      botonTexto: 'Ver las ofertas',
+      botonEnlace: '/catalogo?filtro=oferta',
+    },
+  })
+  payload.logger.info('aviso emergente listo (apagado)')
+
   payload.logger.info('seed terminado')
 }
 

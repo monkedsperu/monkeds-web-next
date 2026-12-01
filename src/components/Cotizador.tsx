@@ -5,6 +5,7 @@ import { soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
 import type { Precio } from '@/payload-types'
 import { ALTO_MAX, calcular, MARCAS, type EstadoCotizacion } from '@/lib/cotizacion'
+import { Escena } from './Escena'
 
 export function Cotizador({
   precios,
@@ -80,7 +81,7 @@ export function Cotizador({
             2. ¿Qué tamaño? <i>~{altoCm} cm de alto</i>
           </span>
           <span className="campo__d">
-            Mira la silueta de al lado: crece contra la regla con lo que elijas.
+            Mira la maqueta de al lado: se arma con lo que vas eligiendo.
           </span>
           <div className="tarjetas">
             {escalas.map((e, i) => (
@@ -209,10 +210,13 @@ export function Cotizador({
             <div className="cota" style={{ bottom: `${(altoCm / ALTO_MAX) * 100}%` }}>
               <span>{altoCm} cm</span>
             </div>
-            <div
-              className="silueta"
-              style={{ height: `${(altoCm / ALTO_MAX) * 100}%` }}
-              dangerouslySetInnerHTML={{ __html: silueta }}
+            <Escena
+              silueta={silueta}
+              personajes={c.personajes}
+              altoPct={(altoCm / ALTO_MAX) * 100}
+              recargoBase={r.base.recargo ?? 0}
+              acabado={c.acabado}
+              led={c.extras.includes('led')}
             />
           </div>
         </div>

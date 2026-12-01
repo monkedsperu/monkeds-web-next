@@ -8,6 +8,7 @@ import { Icono } from './Iconos'
 const ENLACES = [
   { href: '/servicios', t: 'Servicios' },
   { href: '/catalogo', t: 'Catálogo' },
+  { href: '/modelos', t: 'Modelos 3D' },
   { href: '/cotizar', t: 'Arma tu pedido' },
   { href: '/nosotros', t: 'Nosotros' },
 ]

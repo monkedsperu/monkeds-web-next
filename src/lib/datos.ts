@@ -1,7 +1,7 @@
 import 'server-only'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
-import type { Configuracion, Pieza, Precio } from '@/payload-types'
+import type { Aviso, Configuracion, Modelo, Pieza, Precio } from '@/payload-types'
 
 export const payloadCliente = () => getPayload({ config })
 
@@ -9,6 +9,11 @@ export const payloadCliente = () => getPayload({ config })
 export async function getConfiguracion(): Promise<Configuracion> {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'configuracion', depth: 1 })
+}
+
+export async function getAviso(): Promise<Aviso> {
+  const payload = await payloadCliente()
+  return payload.findGlobal({ slug: 'aviso', depth: 1 })
 }
 
 export async function getPrecios(): Promise<Precio> {
@@ -85,6 +90,30 @@ export async function getConteos() {
     contar({ tipo: { equals: 'diorama' } }),
   ])
   return { todas, stock, encargo, oferta, figura, busto, diorama }
+}
+
+/** Modelos 3D a la venta. El público solo ve los activos. */
+export async function getModelos(limite = 24): Promise<Modelo[]> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'modelos',
+    where: { activo: { equals: true } },
+    depth: 1,
+    limit: limite,
+    sort: '-createdAt',
+  })
+  return res.docs
+}
+
+export async function getModelo(slug: string): Promise<Modelo | null> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'modelos',
+    where: { slug: { equals: slug }, activo: { equals: true } },
+    depth: 2,
+    limit: 1,
+  })
+  return res.docs[0] ?? null
 }
 
 /** Pedido por token, para la página pública de seguimiento. */

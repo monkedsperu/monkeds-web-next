@@ -1,0 +1,83 @@
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import { getConfiguracion, getModelos } from '@/lib/datos'
+import { imagen, soles } from '@/lib/formato'
+import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
+import { Cabecera, CierreWhatsapp } from '@/components/Secciones'
+import { Icono } from '@/components/Iconos'
+
+export const metadata: Metadata = {
+  title: 'Modelos 3D',
+  description:
+    'Archivos STL listos para imprimir, hechos por Monkeds. Se descargan desde tu cuenta, las veces que quieras.',
+}
+
+export default async function Modelos() {
+  const [config, modelos] = await Promise.all([getConfiguracion(), getModelos()])
+
+  return (
+    <>
+      <section className="seccion">
+        <div className="contenedor">
+          <Cabecera titulo="Modelos 3D" ojo="Archivos STL para imprimir tú mismo" />
+
+          <p className="prosa" style={{ fontSize: 'var(--paso-1)', maxWidth: '58ch' }}>
+            Si tienes tu propia impresora, puedes llevarte el archivo. Lo compras una vez y queda
+            en tu cuenta: lo vuelves a descargar cuando quieras, sin pedirnos nada.
+          </p>
+
+          {modelos.length === 0 ? (
+            <div className="vacio">
+              <Icono nombre="cubo" grosor={1.4} />
+              <p>
+                Todavía no hay modelos publicados. Si buscas un archivo en concreto, escríbenos y
+                te decimos si lo tenemos.
+              </p>
+            </div>
+          ) : (
+            <div className="rejilla" style={{ marginTop: '2.5rem' }}>
+              {modelos.map((m) => {
+                const foto = imagen(m.portada, 'card')
+                return (
+                  <Link className="pieza" key={m.id} href={`/modelo/${m.slug}`}>
+                    <span className="t-tilt-card modelo__foto">
+                      {foto && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={foto.src}
+                          alt={foto.alt || m.titulo}
+                          width={foto.width}
+                          height={foto.height}
+                          loading="lazy"
+                        />
+                      )}
+                      <span className="pieza__sellos">
+                        <span className="sello sello--negro">
+                          <Icono nombre="cubo" grosor={1.8} />
+                          STL
+                        </span>
+                      </span>
+                    </span>
+                    <span className="pieza__cuerpo">
+                      <span className="pieza__titulo">{m.titulo}</span>
+                      <span className="pieza__meta">
+                        {m.licencia === 'comercial' ? 'Licencia comercial' : 'Uso personal'} ·{' '}
+                        {m.archivos?.length ?? 1}{' '}
+                        {(m.archivos?.length ?? 1) === 1 ? 'archivo' : 'archivos'}
+                      </span>
+                      <span className="pieza__fila">
+                        <span className="pieza__precio">{soles(m.precio)}</span>
+                      </span>
+                    </span>
+                  </Link>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <CierreWhatsapp href={waLink(config.whatsapp, SALUDO_GENERAL)} />
+    </>
+  )
+}

@@ -102,10 +102,12 @@ export interface Config {
   globals: {
     configuracion: Configuracion;
     precios: Precio;
+    aviso: Aviso;
   };
   globalsSelect: {
     configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
     precios: PreciosSelect<false> | PreciosSelect<true>;
+    aviso: AvisoSelect<false> | AvisoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -925,9 +927,19 @@ export interface Configuracion {
    */
   ogImagen?: (number | null) | Media;
   /**
-   * Sale en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
+   * Sale grande en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
    */
   fotoTaller?: (number | null) | Media;
+  /**
+   * Salen en una tira debajo de la foto grande, en "Quiénes somos". Manos pintando, la impresora abierta, piezas en gris, la feria. Vertical u horizontal, da igual.
+   */
+  galeriaTaller?:
+    | {
+        imagen: number | Media;
+        pie?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Formato internacional sin + ni espacios.
    */
@@ -1046,6 +1058,48 @@ export interface Precio {
   createdAt?: string | null;
 }
 /**
+ * El cartel que aparece al entrar a la web. Si lo apagas, no sale nada.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aviso".
+ */
+export interface Aviso {
+  id: number;
+  /**
+   * Apagado no sale nada. Es lo primero que ve el cliente: usalo poco.
+   */
+  activo?: boolean | null;
+  /**
+   * Cambialo (aviso-2, navidad-2026...) cuando pongas un aviso nuevo: a quien ya cerro el anterior le volvera a salir este.
+   */
+  version: string;
+  titulo: string;
+  /**
+   * Ej. Oferta, Feria, Aviso. Opcional.
+   */
+  etiqueta?: string | null;
+  mensaje: string;
+  /**
+   * Horizontal, 1200 x 630. Sale arriba del texto.
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Vacio = solo el boton de cerrar.
+   */
+  botonTexto?: string | null;
+  /**
+   * Ej. /catalogo?filtro=oferta
+   */
+  botonEnlace?: string | null;
+  donde: 'portada' | 'todas';
+  /**
+   * Cuanto espera antes de salir. Tres segundos deja leer la portada primero.
+   */
+  retrasoSeg: number;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "configuracion_select".
  */
@@ -1056,6 +1110,13 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   logo?: T;
   ogImagen?: T;
   fotoTaller?: T;
+  galeriaTaller?:
+    | T
+    | {
+        imagen?: T;
+        pie?: T;
+        id?: T;
+      };
   whatsapp?: T;
   horarioNota?: T;
   email?: T;
@@ -1150,6 +1211,25 @@ export interface PreciosSelect<T extends boolean = true> {
   margenEstimado?: T;
   umbralAdelanto30?: T;
   nota?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aviso_select".
+ */
+export interface AvisoSelect<T extends boolean = true> {
+  activo?: T;
+  version?: T;
+  titulo?: T;
+  etiqueta?: T;
+  mensaje?: T;
+  imagen?: T;
+  botonTexto?: T;
+  botonEnlace?: T;
+  donde?: T;
+  retrasoSeg?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

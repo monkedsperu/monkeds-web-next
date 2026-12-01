@@ -3,10 +3,11 @@ import type { Metadata } from 'next'
 import './styles.css'
 import { Barra } from '@/components/Barra'
 import { Pie } from '@/components/Pie'
-import { getConfiguracion } from '@/lib/datos'
+import { getAviso, getConfiguracion } from '@/lib/datos'
 import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Icono } from '@/components/Iconos'
+import { AvisoEmergente } from '@/components/AvisoEmergente'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
@@ -36,7 +37,7 @@ try {
 `
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const config = await getConfiguracion()
+  const [config, aviso] = await Promise.all([getConfiguracion(), getAviso()])
   // El SVG vive en /public: pasarlo por el procesador de imagenes lo rasterizaria.
   const logo = (typeof config.logo === 'object' && config.logo?.url) || '/logo.svg'
   const wa = waLink(config.whatsapp, SALUDO_GENERAL)
@@ -59,6 +60,21 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Barra logo={logo} wa={wa} />
         <main id="principal">{children}</main>
         <Pie config={config} />
+        {aviso.activo && (
+          <AvisoEmergente
+            aviso={{
+              version: aviso.version,
+              titulo: aviso.titulo,
+              etiqueta: aviso.etiqueta,
+              mensaje: aviso.mensaje,
+              donde: aviso.donde,
+              retrasoSeg: aviso.retrasoSeg,
+              botonTexto: aviso.botonTexto,
+              botonEnlace: aviso.botonEnlace,
+              imagen: imagen(aviso.imagen, 'card'),
+            }}
+          />
+        )}
         <a
           className="flota"
           href={wa}

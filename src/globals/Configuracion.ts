@@ -47,8 +47,23 @@ export const Configuracion: GlobalConfig = {
               label: 'Foto del taller (horizontal)',
               admin: {
                 description:
-                  'Sale en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.',
+                  'Sale grande en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.',
               },
+            },
+            {
+              name: 'galeriaTaller',
+              type: 'array',
+              label: 'Más fotos del taller',
+              maxRows: 8,
+              labels: { singular: 'Foto', plural: 'Fotos' },
+              admin: {
+                description:
+                  'Salen en una tira debajo de la foto grande, en "Quiénes somos". Manos pintando, la impresora abierta, piezas en gris, la feria. Vertical u horizontal, da igual.',
+              },
+              fields: [
+                { name: 'imagen', type: 'upload', relationTo: 'media', required: true },
+                { name: 'pie', type: 'text', label: 'Pie de foto' },
+              ],
             },
           ],
         },

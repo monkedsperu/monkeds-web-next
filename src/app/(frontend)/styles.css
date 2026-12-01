@@ -155,6 +155,35 @@
   .menuM__nav a[aria-current="page"] { color: var(--cat-hondo); }
   .menuM .btn { width: 100%; }
 
+  /* ── Aviso emergente ──
+     Es un <dialog> nativo: el navegador pone el foco atrapado, el fondo
+     inerte y el cierre con Escape sin que escribamos nada de eso. */
+  .aviso { width: min(440px, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem);
+    padding: 0; border: 0; background: transparent; overflow: visible; color: var(--texto); }
+  .aviso::backdrop { background: var(--velo); backdrop-filter: blur(4px); }
+  .aviso__caja { position: relative; display: flex; flex-direction: column;
+    border-radius: var(--radio); background: var(--superficie);
+    box-shadow: var(--sombra-alta); overflow: hidden; }
+  .aviso[open] .aviso__caja { animation: avisoEntra var(--modal-open-dur) var(--ease-smooth-out); }
+  @keyframes avisoEntra { from { opacity: 0; transform: translateY(14px) scale(var(--modal-scale)); } }
+  .aviso__x { position: absolute; top: .6rem; inset-inline-end: .6rem; z-index: 2;
+    display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 0; cursor: pointer;
+    border-radius: 999px; background: rgb(0 0 0 / .45); backdrop-filter: blur(10px); color: #fff; }
+  .aviso__x svg { width: 1rem; height: 1rem; }
+  .aviso__foto { margin: 0; aspect-ratio: 1200 / 630; background: #000; }
+  .aviso__foto img { width: 100%; height: 100%; object-fit: cover; }
+  .aviso__cuerpo { display: flex; flex-direction: column; gap: .8rem;
+    padding: clamp(1.25rem, 4vw, 1.75rem); }
+  .aviso__et { align-self: flex-start; padding: .25em .7em; border-radius: 999px;
+    background: var(--cat); color: #0e0e10;
+    font-size: var(--paso--1); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+  /* Deja sitio al boton de cerrar, que flota sobre la esquina. */
+  .aviso__et, .aviso__cuerpo h2 { padding-inline-end: 2.2rem; }
+  .aviso__cuerpo h2 { font-size: var(--paso-2); }
+  .aviso__cuerpo p { color: var(--texto-suave); white-space: pre-line; }
+  .aviso__acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
+  .aviso__acciones .btn { flex: 1 1 auto; }
+
   /* ── Boton flotante de WhatsApp ──
      Todas las ventas se cierran por ahi; que nunca quede a mas de un toque. */
   .flota { position: fixed; z-index: 40;
@@ -371,7 +400,7 @@
     display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
   @media (max-width: 900px) { .lateral { position: static; } }
   .medidor { position: relative; display: grid; grid-template-columns: 50px 1fr; gap: .6rem;
-    height: 260px; padding: 1rem; overflow: hidden;
+    height: 320px; padding: 1rem; overflow: hidden;
     border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie);
     background-image: linear-gradient(var(--cuadricula) 1px, transparent 1px),
                       linear-gradient(90deg, var(--cuadricula) 1px, transparent 1px);
@@ -383,9 +412,54 @@
   .medidor__m::after { content: ''; position: absolute; inset-inline-end: 0; top: 50%;
     width: .4rem; height: 2px; background: var(--borde-fuerte); }
   .medidor__campo { position: relative; border-bottom: 2px solid var(--borde-fuerte); }
-  .silueta { position: absolute; bottom: 0; left: 50%; translate: -50% 0; width: auto;
-    color: var(--silueta); transition: height 550ms var(--ease-smooth-out); }
-  .silueta svg { height: 100%; width: auto; }
+  /* ── Maqueta del cotizador ──
+     Las figuras, el plinto y los brillos se mueven solos con lo que el
+     cliente elige. Todo en porcentajes del alto de la pieza, para que la
+     cota de la regla siga marcando lo mismo que dice el presupuesto. */
+  .escena { position: absolute; inset-inline: 0; bottom: 0; color: var(--silueta);
+    transition: height 550ms var(--ease-smooth-out); }
+  .escena__figuras { position: absolute; inset-inline: 0;
+    display: flex; align-items: flex-end; justify-content: center;
+    transition: bottom 450ms var(--ease-smooth-out), height 450ms var(--ease-smooth-out); }
+  .escena__fig { position: relative; flex: none;
+    transition: height 450ms var(--ease-smooth-out), opacity var(--duration-slow) var(--ease-smooth-out); }
+  .escena__fig + .escena__fig { margin-inline-start: -5%; }
+  .escena__fig svg { height: 100%; width: auto; display: block; }
+
+  .escena__base { position: absolute; bottom: 0; left: 50%; translate: -50% 0;
+    background: color-mix(in srgb, var(--silueta) 28%, transparent);
+    border: 1px solid color-mix(in srgb, var(--silueta) 55%, transparent);
+    border-radius: 3px 3px var(--radio-sm) var(--radio-sm);
+    transition: width 450ms var(--ease-smooth-out), height 450ms var(--ease-smooth-out); }
+  /* El escenario lleva relieve; el diorama, relieve y fondo. */
+  .escena__base[data-tipo="escenario"], .escena__base[data-tipo="diorama"] {
+    background-image: linear-gradient(135deg,
+      color-mix(in srgb, var(--silueta) 42%, transparent) 25%, transparent 25% 50%,
+      color-mix(in srgb, var(--silueta) 42%, transparent) 50% 75%, transparent 75%);
+    background-size: 10px 10px; }
+  .escena__base[data-tipo="diorama"] { border-width: 2px; }
+
+  .escena__halo { position: absolute; inset-inline: 10%; bottom: -6%; height: 42%;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--cat) 55%, transparent), transparent);
+    animation: latido 2.4s ease-in-out infinite; }
+  @keyframes latido { 50% { opacity: .45; } }
+
+  .escena__brillo { position: absolute; translate: -50% -50%; color: var(--cat);
+    fill: currentColor; stroke: none; pointer-events: none; z-index: 10;
+    animation: chispa 2.6s var(--ease-smooth-out) infinite; }
+  @keyframes chispa {
+    0%, 100% { opacity: 0; scale: .4; }
+    18%, 42% { opacity: 1; scale: 1; }
+    70% { opacity: 0; scale: .5; }
+  }
+  .escena__mas { position: absolute; inset-inline-end: 0; bottom: 0; z-index: 11;
+    padding: .15em .5em; border-radius: 999px; background: var(--texto); color: var(--fondo);
+    font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .escena__halo, .escena__brillo { animation: none; opacity: 1; scale: 1; }
+  }
   .cota { position: absolute; inset-inline: 0; height: 0; border-top: 2px dashed var(--cat);
     display: flex; justify-content: flex-end; align-items: center; z-index: 2;
     transition: bottom 550ms var(--ease-smooth-out); }
@@ -575,6 +649,32 @@
 .ficha .modal__desc p { margin: 0 0 .7rem; }
 .ficha .modal__desc p:last-child { margin-bottom: 0; }
 
+/* ── Modelos 3D (STL descargables) ── */
+/* Los renders de un STL son apaisados: 3/4 los deja flotando en el vacio. */
+.modelo__foto { aspect-ratio: 4 / 3; background: var(--fondo-alt); }
+.modelo__foto img { object-fit: contain; padding: 5%; }
+.ficha__precio { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem;
+  padding-top: 1rem; border-top: 1px solid var(--borde); width: 100%; }
+.ficha__p { font-size: var(--paso-2); font-weight: 900; letter-spacing: -.04em;
+  font-variant-numeric: tabular-nums; }
+.ficha__nota { font-size: var(--paso--1); color: var(--texto-suave); }
+.incluye { display: flex; flex-direction: column; gap: .4rem; margin: 0; padding: 0;
+  width: 100%; font-size: var(--paso--1); }
+.incluye li { display: flex; gap: .55em; align-items: flex-start; list-style: none; color: var(--texto-suave); }
+.incluye svg { width: 1.1em; height: 1.1em; flex: none; color: var(--exito); margin-top: .2em; }
+.archivos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; width: 100%; }
+.archivos li { display: inline-flex; align-items: center; gap: .45em; list-style: none;
+  padding: .4em .8em; border: 1px solid var(--borde-fuerte); border-radius: var(--radio-sm);
+  font-size: var(--paso--1); font-weight: 700; font-family: inherit; }
+.archivos svg { width: 1.05em; height: 1.05em; flex: none; color: var(--texto-suave); }
+
+/* Estado vacio: una coleccion sin nada todavia no es un error. */
+.vacio { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center;
+  margin-block: 2.5rem; padding: clamp(2rem, 6vw, 3.5rem); border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio); color: var(--texto-suave); }
+.vacio svg { width: 44px; height: 44px; color: var(--texto-tenue); }
+.vacio p { max-width: 44ch; }
+
 /* ── Páginas de texto ── */
 .prosa { max-width: 68ch; display: flex; flex-direction: column; gap: 1rem; color: var(--texto-suave); }
 .prosa h2 { font-size: var(--paso-2); color: var(--texto); margin-top: 1.5rem; }
@@ -643,6 +743,14 @@
   background: color-mix(in srgb, var(--cat) 9%, transparent); border-radius: var(--radio-sm);
   font-size: var(--paso--1); color: var(--texto-suave); }
 .nota b { color: var(--texto); }
+
+/* ── Tira de fotos del taller ── */
+.tira-taller { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem; margin-bottom: 2.5rem; }
+.tira-taller figure { margin: 0; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.tira-taller img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000;
+  border-radius: var(--radio-sm); }
+.tira-taller figcaption { font-size: var(--paso--1); color: var(--texto-suave); }
 
 /* ── Foto del taller ── */
 .taller { margin: 0 0 2.5rem; border-radius: var(--radio); overflow: hidden; background: #000;

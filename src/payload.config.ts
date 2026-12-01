@@ -12,6 +12,7 @@ import { Piezas } from './collections/Piezas'
 import { Pedidos } from './collections/Pedidos'
 import { Cotizaciones } from './collections/Cotizaciones'
 import { ArchivosModelo, Licencias, Modelos } from './collections/Modelos'
+import { Aviso } from './globals/Aviso'
 import { Configuracion } from './globals/Configuracion'
 import { Precios } from './globals/Precios'
 
@@ -26,7 +27,7 @@ export default buildConfig({
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Media, Users],
-  globals: [Configuracion, Precios],
+  globals: [Configuracion, Precios, Aviso],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
