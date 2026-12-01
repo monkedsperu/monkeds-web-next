@@ -42,7 +42,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const wa = waLink(config.whatsapp, SALUDO_GENERAL)
 
   return (
-    <html lang="es">
+    /* El script de abajo pone data-tema antes de que React hidrate, asi que el
+       atributo nunca va a coincidir con el HTML del servidor: es a proposito, y
+       suppressHydrationWarning es la forma oficial de decirselo a React. */
+    <html lang="es" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: SIN_PARPADEO }} />
       </head>
