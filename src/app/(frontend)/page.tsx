@@ -1,17 +1,27 @@
 import Link from 'next/link'
-import { getConfiguracion, getDestacadas, getPrecios } from '@/lib/datos'
+import { getConfiguracion, getConteos, getDestacadas, getPrecios } from '@/lib/datos'
 import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { PiezaCard } from '@/components/PiezaCard'
-import { Cabecera, Cinta, CierreWhatsapp, Datos, Proceso, Servicios } from '@/components/Secciones'
+import { Icono } from '@/components/Iconos'
+import {
+  Cabecera,
+  Cinta,
+  CierreWhatsapp,
+  Datos,
+  Garantias,
+  Proceso,
+  Servicios,
+} from '@/components/Secciones'
 
 const MARCAS_REGLA = ['45 cm', '40', '30', '20', '10', '0']
 
 export default async function Portada() {
-  const [config, precios, piezas] = await Promise.all([
+  const [config, precios, piezas, conteos] = await Promise.all([
     getConfiguracion(),
     getPrecios(),
     getDestacadas(8),
+    getConteos(),
   ])
 
   const heroe = piezas[0]
@@ -23,24 +33,26 @@ export default async function Portada() {
       <section className="hero">
         <div className="contenedor hero__fila">
           <div className="hero__texto t-stagger is-shown">
-            <span className="ojo">Figuras de colección · Impresión y pintado 3D · Perú</span>
             <h1>
               <span>Detalle</span>
               <span className="linea2">de museo</span>
             </h1>
             <p className="hero__sub">
-              Imprimimos en <b>resina de alta definición</b> y pintamos{' '}
+              <b>Figuras de colección</b> impresas en resina de alta definición y pintadas{' '}
               <b>a mano, con aerógrafo y pincel</b>. Tú eliges el personaje y la escala; nosotros
               hacemos el resto.
             </p>
             <div className="hero__acciones">
               <Link className="btn btn--cat" href="/catalogo">
                 Ver piezas
+                <Icono nombre="flecha" grosor={1.8} />
               </Link>
               <a className="btn btn--linea" href={wa} target="_blank" rel="noopener noreferrer">
+                <Icono nombre="whatsapp" grosor={1.8} />
                 Pedir la mía
               </a>
             </div>
+            <Garantias />
           </div>
 
           <div className="hero__pieza">
@@ -77,7 +89,7 @@ export default async function Portada() {
 
       <section className="seccion">
         <div className="contenedor">
-          <Cabecera titulo="Qué hacemos" ojo="Cuatro servicios" />
+          <Cabecera titulo="Qué hacemos" ojo="Del modelo a la vitrina" />
           <Servicios precios={precios} />
         </div>
       </section>
@@ -92,8 +104,16 @@ export default async function Portada() {
           </div>
           <div className="mas">
             <Link className="btn btn--linea" href="/catalogo">
-              Ver todo el catálogo
+              Ver las {conteos.todas} piezas
+              <Icono nombre="flecha" grosor={1.8} />
             </Link>
+            {conteos.oferta > 0 && (
+              <Link className="mas__oferta" href="/catalogo?filtro=oferta">
+                {conteos.oferta === 1
+                  ? 'Hay 1 pieza en oferta'
+                  : `Hay ${conteos.oferta} piezas en oferta`}
+              </Link>
+            )}
           </div>
         </div>
       </section>

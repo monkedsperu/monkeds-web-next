@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { Icono } from './Iconos'
 
 const ENLACES = [
@@ -11,9 +12,11 @@ const ENLACES = [
   { href: '/nosotros', t: 'Nosotros' },
 ]
 
-export function Barra({ logo }: { logo?: string | null }) {
+export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
   const [oscuro, setOscuro] = useState(false)
   const [listo, setListo] = useState(false)
+  const [abierto, setAbierto] = useState(false)
+  const ruta = usePathname()
 
   useEffect(() => {
     const guardado = (() => {
@@ -29,6 +32,19 @@ export function Barra({ logo }: { logo?: string | null }) {
     setOscuro(esOscuro)
     setListo(true)
   }, [])
+
+  // Al navegar se cierra solo; con el menu abierto no se desplaza el fondo.
+  useEffect(() => setAbierto(false), [ruta])
+  useEffect(() => {
+    if (!abierto) return
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(false)
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      document.body.style.overflow = ''
+      document.removeEventListener('keydown', alTeclear)
+    }
+  }, [abierto])
 
   function alternar() {
     const siguiente = !oscuro
@@ -57,7 +73,7 @@ export function Barra({ logo }: { logo?: string | null }) {
 
         <nav className="barra__nav">
           {ENLACES.map((e) => (
-            <Link key={e.href} href={e.href}>
+            <Link key={e.href} href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>
               {e.t}
             </Link>
           ))}
@@ -75,9 +91,40 @@ export function Barra({ logo }: { logo?: string | null }) {
             aria-label={oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
           >
             {/* Antes de leer la preferencia no pintamos icono, para no parpadear al revés. */}
-            {listo ? <Icono nombre={oscuro ? 'sol' : 'luna'} grosor={1.8} /> : <span style={{ width: '1.15em', height: '1.15em', display: 'block' }} />}
+            {listo ? (
+              <Icono nombre={oscuro ? 'sol' : 'luna'} grosor={1.8} />
+            ) : (
+              <span style={{ width: '1.15em', height: '1.15em', display: 'block' }} />
+            )}
+          </button>
+          <button
+            className="iconobtn iconobtn--solo iconobtn--menu"
+            type="button"
+            onClick={() => setAbierto((v) => !v)}
+            aria-expanded={abierto}
+            aria-controls="menu-movil"
+            aria-label={abierto ? 'Cerrar el menú' : 'Abrir el menú'}
+          >
+            <Icono nombre={abierto ? 'equis' : 'menu'} grosor={2} />
           </button>
         </div>
+      </div>
+
+      <div id="menu-movil" className="menuM" data-abierto={abierto}>
+        <nav className="menuM__nav">
+          {ENLACES.map((e) => (
+            <Link key={e.href} href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>
+              <span>{e.t}</span>
+              <Icono nombre="flecha" grosor={1.6} />
+            </Link>
+          ))}
+        </nav>
+        {wa && (
+          <a className="btn btn--wa" href={wa} target="_blank" rel="noopener noreferrer">
+            <Icono nombre="whatsapp" grosor={1.8} />
+            Escribir por WhatsApp
+          </a>
+        )}
       </div>
     </header>
   )

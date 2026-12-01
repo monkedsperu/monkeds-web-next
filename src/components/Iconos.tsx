@@ -138,6 +138,14 @@ const TRAZOS: Record<string, React.ReactNode> = {
   ),
   chevron: <path d="M8 12l8 8 8-8" />,
   flecha: <path d="M6 16h20M19 9l7 7-7 7" />,
+  menu: <path d="M5 10h22M5 16h22M5 22h22" />,
+  equis: <path d="M8 8l16 16M24 8L8 24" />,
+  camara: (
+    <>
+      <path d="M4 11.5h5l2.2-3h9.6l2.2 3h5v13H4v-13z" />
+      <circle cx="16" cy="17.5" r="4.5" />
+    </>
+  ),
 }
 
 export type NombreIcono = keyof typeof TRAZOS

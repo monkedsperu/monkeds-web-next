@@ -42,6 +42,30 @@ export function Cinta() {
   )
 }
 
+/* Lo que un cliente nuevo necesita saber antes de pagarle a un taller que no conoce.
+   Todo verificable: nada de sellos inventados ni de "+1000 clientes felices". */
+const GARANTIAS = [
+  { ico: 'pincel', t: 'Pintado a mano', d: 'en taller propio' },
+  { ico: 'recibo', t: 'Boleta y factura', d: 'empresa formal' },
+  { ico: 'camara', t: 'Fotos de cada etapa', d: 'mientras la hacemos' },
+  { ico: 'yape', t: 'Adelanto del 50%', d: 'saldo al terminar' },
+]
+
+export function Garantias() {
+  return (
+    <ul className="garantias">
+      {GARANTIAS.map((g) => (
+        <li className="garantia" key={g.t}>
+          <Icono nombre={g.ico} grosor={1.5} />
+          <span>
+            <b>{g.t}</b> {g.d}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 const SERVICIOS = [
   {
     id: 'figura',
@@ -69,42 +93,52 @@ const SERVICIOS = [
   },
 ]
 
-export function Servicios({ precios }: { precios: Precio }) {
+export function Servicios({
+  precios,
+  destino = (id: string) => `/servicios#${id}`,
+}: {
+  precios: Precio
+  destino?: (id: string) => string
+}) {
   const menorEscala = (precios.escalas ?? []).reduce(
     (m, e) => (e.precioBase < (m?.precioBase ?? Infinity) ? e : m),
     (precios.escalas ?? [])[0],
   )
   const menorPintado = (precios.pintado ?? [])[0]
 
-  const precioDe: Record<string, { p: string; n: string }> = {
+  // "desde" delante del numero: asi se lee como un precio, no como una nota al pie.
+  const precioDe: Record<string, { pre?: string; p: string; n: string }> = {
     figura: {
+      pre: 'desde',
       p: soles(menorEscala?.precioBase ?? 250),
-      n: `desde, escala ${menorEscala?.escala ?? '1/10'}`,
+      n: `escala ${menorEscala?.escala ?? '1/10'}`,
     },
     impresion: {
       p: soles(precios.impresion?.precioPorCm3 ?? 2),
       n: 'por cm³ de resina',
     },
     pintado: {
+      pre: 'desde',
       p: soles(menorPintado?.precio ?? 120),
-      n: `desde, ${menorPintado?.nombre?.toLowerCase() ?? 'piezas pequeñas'}`,
+      n: `piezas ${menorPintado?.nombre?.toLowerCase() ?? 'pequeñas'}`,
     },
-    modelado: { p: soles(precios.modelado?.minimo ?? 250), n: 'desde' },
+    modelado: { pre: 'desde', p: soles(precios.modelado?.minimo ?? 250), n: 'según complejidad' },
   }
 
   return (
     <div className="servicios">
       {SERVICIOS.map((s) => (
-        <article className="servicio" id={s.id} key={s.id}>
+        <Link className="servicio" id={s.id} key={s.id} href={destino(s.id)}>
           <span className="ico">
             <Icono nombre={s.ico} />
           </span>
           <span className="servicio__t">{s.t}</span>
           <span className="servicio__d">{s.d}</span>
           <span className="servicio__p">
-            {precioDe[s.id].p} <small>— {precioDe[s.id].n}</small>
+            {precioDe[s.id].pre && <small>{precioDe[s.id].pre} </small>}
+            {precioDe[s.id].p} <small>· {precioDe[s.id].n}</small>
           </span>
-        </article>
+        </Link>
       ))}
     </div>
   )

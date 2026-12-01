@@ -21,7 +21,7 @@ export default async function PaginaServicios() {
       <section className="seccion">
         <div className="contenedor">
           <Cabecera titulo="Qué hacemos" ojo="Cuatro servicios y las clases" />
-          <Servicios precios={precios} />
+          <Servicios precios={precios} destino={() => '/cotizar'} />
         </div>
       </section>
 

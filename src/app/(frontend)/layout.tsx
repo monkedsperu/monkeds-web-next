@@ -5,6 +5,8 @@ import { Barra } from '@/components/Barra'
 import { Pie } from '@/components/Pie'
 import { getConfiguracion } from '@/lib/datos'
 import { imagen } from '@/lib/formato'
+import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
+import { Icono } from '@/components/Iconos'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
@@ -37,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const config = await getConfiguracion()
   // El SVG vive en /public: pasarlo por el procesador de imagenes lo rasterizaria.
   const logo = (typeof config.logo === 'object' && config.logo?.url) || '/logo.svg'
+  const wa = waLink(config.whatsapp, SALUDO_GENERAL)
 
   return (
     <html lang="es">
@@ -44,9 +47,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: SIN_PARPADEO }} />
       </head>
       <body>
-        <Barra logo={logo} />
-        <main>{children}</main>
+        <a className="saltar" href="#principal">
+          Saltar al contenido
+        </a>
+        <Barra logo={logo} wa={wa} />
+        <main id="principal">{children}</main>
         <Pie config={config} />
+        <a
+          className="flota"
+          href={wa}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Escribir a Monkeds por WhatsApp"
+        >
+          <Icono nombre="whatsapp" grosor={1.8} />
+          <span className="flota__txt">Escríbenos</span>
+        </a>
       </body>
     </html>
   )
