@@ -1,7 +1,21 @@
 import type { Precio } from '@/payload-types'
 
-export const ALTO_MAX = 50 // cm que mide la regla del medidor
-export const MARCAS = [50, 40, 30, 20, 10, 0]
+// La regla llega a 60 porque la base se suma por encima del personaje:
+// una 1/4 con diorama pasa de los 50 cm.
+export const ALTO_MAX = 60
+export const MARCAS = [60, 50, 40, 30, 20, 10, 0]
+
+/**
+ * Alto del plinto, en cm.
+ *
+ * La escala mide SOLO el personaje, de la planta del pie a la cabeza: una
+ * 1/6 son ~30 cm de figura. La base va debajo y suma: del 4% de una peana
+ * lisa al 22% de un diorama, proporcional al tamano de la pieza.
+ */
+export function altoBaseCm(altoFiguraCm: number, recargo: number) {
+  const r = Math.min(Math.max(recargo, 0), 90)
+  return Math.round(altoFiguraCm * (0.04 + (r / 90) * 0.18))
+}
 
 export type EstadoCotizacion = {
   personajes: number
@@ -35,6 +49,9 @@ export function calcular(precios: Precio, c: EstadoCotizacion) {
   const costoEnvio = envio.precio ?? 0
   const total = trabajo + costoEnvio
 
+  const altoFigura = esc?.alturaAprox ?? 30
+  const altoBase = altoBaseCm(altoFigura, base.recargo ?? 0)
+
   const margen = (precios.margenEstimado ?? 8) / 100
   const pctAdelanto = total > (precios.umbralAdelanto30 ?? 1000) ? 30 : 50
   const semanas =
@@ -45,6 +62,9 @@ export function calcular(precios: Precio, c: EstadoCotizacion) {
 
   return {
     esc,
+    altoFigura,
+    altoBase,
+    altoTotal: altoFigura + altoBase,
     base,
     acabado,
     envio,

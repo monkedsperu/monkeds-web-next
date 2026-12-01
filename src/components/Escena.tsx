@@ -7,17 +7,13 @@
  * más, una base más compleja es un plinto más ancho y más alto, el acabado
  * saca brillos, las luces LED encienden el halo.
  *
- * El alto total (plinto + figura) es siempre el de la escala elegida, así que
- * la cota de la regla sigue diciendo la verdad: lo que gana la base se lo come
- * la figura, igual que en la pieza real.
+ * La escala mide solo al personaje, de la planta del pie a la cabeza. El
+ * plinto va debajo y suma: una 1/6 son 30 cm de figura, y con un diorama la
+ * pieza terminada mide 37. Por eso la figura nunca encoge y el total sube.
  */
 
 /* Más de cuatro siluetas se pisan entre ellas; el resto se cuenta. */
 const MAX_DIBUJADAS = 4
-
-/* Cuánto del alto total se lleva el plinto: del 3% de una peana lisa al 20%
-   de un diorama, que es un bloque con escenografía encima, no una tapa. */
-const altoBase = (recargo: number) => 3 + Math.min(Math.max(recargo, 0), 90) * (17 / 90)
 
 /* Los brillos del acabado, en % de la caja de las figuras. */
 const BRILLOS: Record<string, { x: number; y: number; px: number; d: number }[]> = {
@@ -36,25 +32,31 @@ const ESTRELLA = 'M12 0 Q13.6 10.4 24 12 Q13.6 13.6 12 24 Q10.4 13.6 0 12 Q10.4 
 export function Escena({
   silueta,
   personajes,
-  altoPct,
+  figuraPct,
+  basePct,
   recargoBase,
   acabado,
   led,
 }: {
   silueta: string
   personajes: number
-  altoPct: number
+  /** Alto del personaje, en % de la regla. */
+  figuraPct: number
+  /** Alto del plinto, en % de la regla. Se dibuja debajo, no descontando. */
+  basePct: number
   recargoBase: number
   acabado: string
   led: boolean
 }) {
-  const base = altoBase(recargoBase)
+  const total = figuraPct + basePct
+  // Dentro de la escena los porcentajes son del alto de la pieza entera.
+  const base = total > 0 ? (basePct / total) * 100 : 0
   const dibujadas = Math.min(personajes, MAX_DIBUJADAS)
   const sobran = personajes - dibujadas
   const brillos = BRILLOS[acabado] ?? []
 
   return (
-    <div className="escena" style={{ height: `${altoPct}%` }}>
+    <div className="escena" style={{ height: `${total}%` }}>
       {led && <span className="escena__halo" aria-hidden="true" />}
 
       <div className="escena__figuras" style={{ bottom: `${base}%`, height: `${100 - base}%` }}>

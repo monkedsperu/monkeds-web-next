@@ -465,6 +465,11 @@
     transition: bottom 550ms var(--ease-smooth-out); }
   .cota span { transform: translateY(-50%); background: var(--cat); color: #0e0e10; font-size: 10px;
     font-weight: 800; padding: .15em .5em; border-radius: 4px; font-variant-numeric: tabular-nums; }
+  /* Donde apoyan los pies: separa el plinto del personaje sin gritar. */
+  .cota--suave { border-top-style: dotted; border-top-color: var(--borde-fuerte); z-index: 1; }
+  .medidor__pie { font-size: var(--paso--1); color: var(--texto-suave);
+    font-variant-numeric: tabular-nums; }
+  .medidor__pie b { color: var(--texto); font-weight: 700; }
 
   .swap { display: inline-block;
     transition: opacity var(--duration-quick) ease-in-out, transform var(--duration-quick) ease-in-out,

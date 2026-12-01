@@ -45,8 +45,9 @@ export function Cotizador({
   const mensaje =
     'Hola Monkeds, armé esta cotización en la web:\n' +
     `• Personajes: ${c.personajes}\n` +
-    `• Escala: ${r.esc?.escala} (~${altoCm} cm)\n` +
-    `• Base: ${r.base.nombre}\n` +
+    `• Escala: ${r.esc?.escala} — personaje ~${altoCm} cm\n` +
+    `• Base: ${r.base.nombre}${r.altoBase ? ` (+${r.altoBase} cm de alto)` : ''}\n` +
+    `• Alto total: ~${r.altoTotal} cm\n` +
     `• Acabado: ${r.acabado.nombre}\n` +
     (c.piezasExtra ? `• Piezas intercambiables: ${c.piezasExtra}\n` : '') +
     (c.extras.length
@@ -78,10 +79,11 @@ export function Cotizador({
 
         <div className="campo">
           <span className="campo__t">
-            2. ¿Qué tamaño? <i>~{altoCm} cm de alto</i>
+            2. ¿Qué tamaño? <i>~{altoCm} cm el personaje</i>
           </span>
           <span className="campo__d">
-            Mira la maqueta de al lado: se arma con lo que vas eligiendo.
+            La escala mide al personaje, de la planta del pie a la cabeza. La base va debajo y
+            suma altura aparte.
           </span>
           <div className="tarjetas">
             {escalas.map((e, i) => (
@@ -202,24 +204,42 @@ export function Cotizador({
             {MARCAS.map((cm) => (
               <span key={cm} className="medidor__m" style={{ bottom: `${(cm / ALTO_MAX) * 100}%` }}>
                 {cm}
-                {cm === 50 ? ' cm' : ''}
+                {cm === ALTO_MAX ? ' cm' : ''}
               </span>
             ))}
           </div>
           <div className="medidor__campo">
-            <div className="cota" style={{ bottom: `${(altoCm / ALTO_MAX) * 100}%` }}>
-              <span>{altoCm} cm</span>
+            {/* La cota marca lo que llega a la casa: personaje mas base. */}
+            <div className="cota" style={{ bottom: `${(r.altoTotal / ALTO_MAX) * 100}%` }}>
+              <span>{r.altoTotal} cm</span>
             </div>
+            {r.altoBase > 0 && (
+              <div
+                className="cota cota--suave"
+                style={{ bottom: `${(r.altoBase / ALTO_MAX) * 100}%` }}
+              />
+            )}
             <Escena
               silueta={silueta}
               personajes={c.personajes}
-              altoPct={(altoCm / ALTO_MAX) * 100}
+              figuraPct={(r.altoFigura / ALTO_MAX) * 100}
+              basePct={(r.altoBase / ALTO_MAX) * 100}
               recargoBase={r.base.recargo ?? 0}
               acabado={c.acabado}
               led={c.extras.includes('led')}
             />
           </div>
         </div>
+
+        <p className="medidor__pie">
+          Personaje <b>{r.altoFigura} cm</b>
+          {r.altoBase > 0 && (
+            <>
+              {' · '}base <b>{r.altoBase} cm</b>
+            </>
+          )}
+          {' · '}alto total <b>{r.altoTotal} cm</b>
+        </p>
 
         <div className="boleta">
           <div>
