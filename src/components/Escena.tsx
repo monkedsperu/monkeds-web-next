@@ -15,8 +15,9 @@
 /* Más de cuatro siluetas se pisan entre ellas; el resto se cuenta. */
 const MAX_DIBUJADAS = 4
 
-/* Cuánto del alto total se lleva el plinto, del 2% al 10%. */
-const altoBase = (recargo: number) => 2 + Math.min(Math.max(recargo, 0), 90) * (8 / 90)
+/* Cuánto del alto total se lleva el plinto: del 3% de una peana lisa al 20%
+   de un diorama, que es un bloque con escenografía encima, no una tapa. */
+const altoBase = (recargo: number) => 3 + Math.min(Math.max(recargo, 0), 90) * (17 / 90)
 
 /* Los brillos del acabado, en % de la caja de las figuras. */
 const BRILLOS: Record<string, { x: number; y: number; px: number; d: number }[]> = {
