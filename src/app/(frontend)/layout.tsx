@@ -47,7 +47,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
        suppressHydrationWarning es la forma oficial de decirselo a React. */
     <html lang="es" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SIN_PARPADEO }} />
+        {/* Los antivirus (Kaspersky, entre otros) inyectan su propio <script> al
+            principio del <head>, y React termina comparando el nuestro contra el
+            suyo. El contenido es una constante: no hay nada que verificar aqui. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SIN_PARPADEO }} />
       </head>
       <body>
         <a className="saltar" href="#principal">
