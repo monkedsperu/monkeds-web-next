@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getConfiguracion, getModelo } from '@/lib/datos'
+import { getConfiguracion, getModelo, getUrlSitio } from '@/lib/datos'
 import { imagen, soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
@@ -37,7 +37,7 @@ export default async function FichaModelo({ params }: Props) {
     .filter((f): f is NonNullable<typeof f> => Boolean(f))
     .map((img) => ({ img, etiqueta: 'Render' }))
 
-  const sitio = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://monkeds.com'
+  const sitio = await getUrlSitio()
   const wa = waLink(
     config.whatsapp,
     `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}.\n${sitio}/modelo/${modelo.slug}`,

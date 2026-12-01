@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getConfiguracion, getPieza, getPiezas } from '@/lib/datos'
+import { getConfiguracion, getPieza, getPiezas, getUrlSitio } from '@/lib/datos'
 import { descuento, disponibilidad, galeriaDe, imagen, soles } from '@/lib/formato'
 import { mensajePieza, waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
@@ -34,7 +34,7 @@ export default async function FichaPieza({ params }: Props) {
   const fotos = galeriaDe(pieza)
   const estado = disponibilidad(pieza)
   const dto = descuento(pieza)
-  const sitio = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://monkeds.com'
+  const sitio = await getUrlSitio()
   const wa = waLink(config.whatsapp, mensajePieza(pieza, sitio))
 
   const relacionadas = (await getPiezas({ limite: 5 })).docs.filter((p) => p.id !== pieza.id).slice(0, 4)

@@ -128,3 +128,22 @@ export async function getPedidoPorToken(token: string) {
   })
   return res.docs[0] ?? null
 }
+
+/**
+ * La URL publica de esta visita, leida de la peticion.
+ *
+ * Los enlaces que viajan dentro de un mensaje de WhatsApp tienen que
+ * apuntar a donde el visitante esta mirando el sitio. Si fuera una variable
+ * de entorno, un tunel de demostracion mandaria al cliente enlaces a
+ * localhost. Aqui sale del Host de verdad, sea localhost, el tunel o
+ * monkeds.com, y no hay nada que configurar al desplegar.
+ */
+export async function getUrlSitio(): Promise<string> {
+  const { headers } = await import('next/headers')
+  const h = await headers()
+  const host = h.get('host')
+  if (!host) return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://monkeds.com'
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host)
+  const protocolo = h.get('x-forwarded-proto') ?? (local ? 'http' : 'https')
+  return `${protocolo}://${host}`
+}
