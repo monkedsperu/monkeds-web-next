@@ -222,26 +222,71 @@ free -h          # debe aparecer 4,0Gi en la fila Swap
 
 ## 7. Traer el proyecto
 
-Lo más cómodo es un **repositorio privado en GitHub**: después, publicar un
-cambio es un `git pull`.
+El proyecto vive en **https://github.com/monkedsperu/monkeds-web-next**,
+que es **privado**. Por eso el servidor necesita una llave propia para
+leerlo: no le vamos a poner tu usuario ni tu contraseña de GitHub.
+
+### 7.1 Una llave de solo lectura para el servidor
+
+En el servidor, crea una llave sin contraseña:
+
+```bash
+ssh-keygen -t ed25519 -C "monkeds-lightsail" -f ~/.ssh/github_monkeds -N ""
+cat ~/.ssh/github_monkeds.pub
+```
+
+Copia lo que imprime la última línea. En GitHub: **el repositorio →
+Settings → Deploy keys → Add deploy key**. Título `lightsail`, pega la
+llave, y **deja desmarcado "Allow write access"**: el servidor solo tiene
+que leer. Si algún día te entran a la máquina, con esa llave no pueden
+tocar tu código.
+
+Dile a ssh que use esa llave para GitHub:
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/github_monkeds
+    IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
+```
+
+Compruébalo:
+
+```bash
+ssh -T git@github.com
+```
+
+Tiene que responder `Hi monkedsperu/monkeds-web-next! You've successfully
+authenticated, but GitHub does not provide shell access.` Eso es correcto:
+la llave no da shell, da git.
+
+### 7.2 Clonar
 
 ```bash
 cd ~
-git clone https://github.com/TU-USUARIO/monkeds.git monkeds
+git clone git@github.com:monkedsperu/monkeds-web-next.git monkeds
 cd monkeds
 ```
 
-> Si todavía no tienes repositorio: créalo privado en GitHub y desde tu PC
-> haz `git remote add origin <url>` y `git push -u origin master`.
->
-> Si prefieres no usar git, desde tu PC con Git Bash:
+Fíjate en el `monkeds` del final: la carpeta se llama así, no
+`monkeds-web-next`. Todo el resto del manual, y el `cwd` de pm2, dan por
+hecho que el proyecto está en `/home/ubuntu/monkeds`.
+
+> **Alternativa sin git**, si prefieres no montar la llave. Desde tu PC con
+> Git Bash:
 > ```bash
 > cd /c/Users/Ryzen/Desktop/monkeds_web
 > tar --exclude=node_modules --exclude=.next --exclude=.git -czf monkeds.tgz .
 > scp monkeds.tgz ubuntu@34.225.2.242:~/
 > ```
 > y en el servidor: `mkdir monkeds && tar -xzf ~/monkeds.tgz -C monkeds`.
-> Pero entonces cada cambio futuro es repetir todo esto a mano.
+> Pero entonces cada cambio futuro es repetir todo esto a mano, y el paso 18
+> deja de servirte.
 
 ---
 
