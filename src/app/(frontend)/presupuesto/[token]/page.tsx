@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getConfiguracion } from '@/lib/datos'
-import { soles } from '@/lib/formato'
+import { solesExacto, telefono } from '@/lib/formato'
 import { BotonImprimir } from '@/components/BotonImprimir'
 
 /**
@@ -88,7 +88,7 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
           {p.descripcion && <p className="presu__desc">{p.descripcion}</p>}
           {(p.cantidad ?? 1) > 1 && (
             <p className="presu__desc">
-              <b>{p.cantidad} unidades.</b> Precio por unidad: {soles(p.precioUnitario ?? 0)}
+              <b>{p.cantidad} unidades.</b> Precio por unidad: {solesExacto(p.precioUnitario ?? 0)}
             </p>
           )}
         </div>
@@ -97,7 +97,7 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
       <section className="presu__precio">
         <div>
           <div className="presu__k">Total</div>
-          <div className="presu__v">{soles(p.precioFinal ?? 0)}</div>
+          <div className="presu__v">{solesExacto(p.precioFinal ?? 0)}</div>
           <div className="presu__k">IGV incluido</div>
         </div>
         <div className="presu__plazo">
@@ -127,7 +127,7 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
 
       <footer className="presu__pie">
         <p>
-          <b>Monkeds</b> · WhatsApp {cfg.whatsapp} · monkeds.com
+          <b>Monkeds</b> · WhatsApp {telefono(cfg.whatsapp)} · monkeds.com
         </p>
         <p className="presu__fino">
           Precio válido hasta la fecha indicada. Los colores y acabados pueden variar

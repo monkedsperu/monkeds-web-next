@@ -2,6 +2,22 @@ import type { Media, Pieza } from '@/payload-types'
 
 export const soles = (n: number) => 'S/ ' + Math.round(n).toLocaleString('es-PE')
 
+/**
+ * Con centimos. En el catalogo redondear esta bien, pero un presupuesto es
+ * un compromiso: si dice 251 y la boleta dice 251.16, el cliente pregunta.
+ */
+export const solesExacto = (n: number) =>
+  'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** +51 933 005 573 a partir de 51933005573. */
+export function telefono(n: string) {
+  const d = (n || '').replace(/\D/g, '')
+  const sinPais = d.startsWith('51') ? d.slice(2) : d
+  return sinPais.length === 9
+    ? `+51 ${sinPais.slice(0, 3)} ${sinPais.slice(3, 6)} ${sinPais.slice(6)}`
+    : n
+}
+
 export const descuento = (p: { precio?: number | null; precioAntes?: number | null }) =>
   p.precio && p.precioAntes && p.precioAntes > p.precio
     ? Math.round((1 - p.precio / p.precioAntes) * 100)
