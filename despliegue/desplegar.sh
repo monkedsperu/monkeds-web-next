@@ -62,7 +62,12 @@ if [ -f archivos.tgz ]; then
 fi
 
 paso "compilando"
-npm run build
+# El package.json compila con --max-old-space-size=8000, que esta bien en
+# una PC de 32 GB. Aqui hay 2 GB de RAM: con ese techo Node no libera
+# memoria hasta mucho despues de agotarla, se va a swap y se arrastra, o
+# el kernel lo mata. MEM_BUILD lo baja a algo que cabe.
+MEM_BUILD="${MEM_BUILD:-1536}"
+NODE_OPTIONS="--no-deprecation --max-old-space-size=${MEM_BUILD}" npx next build
 
 paso "arrancando"
 pm2 startOrReload despliegue/ecosystem.config.cjs
