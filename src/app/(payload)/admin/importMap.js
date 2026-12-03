@@ -25,6 +25,8 @@ import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VistaIconos as VistaIconos_ad2a19ebf5104f221b3204a2c62f826e } from '@/components/admin/VistaIconos'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
+import { IconoMonkeds as IconoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
+import { LogoMonkeds as LogoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -56,5 +58,7 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/VistaIconos#VistaIconos": VistaIconos_ad2a19ebf5104f221b3204a2c62f826e,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
+  "@/components/admin/Marca#IconoMonkeds": IconoMonkeds_0c4a7ff46395915b26af07d922c7b711,
+  "@/components/admin/Marca#LogoMonkeds": LogoMonkeds_0c4a7ff46395915b26af07d922c7b711,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

@@ -28,6 +28,14 @@ export default buildConfig({
     user: Users.slug,
     meta: { titleSuffix: ' - Monkeds' },
     importMap: { baseDir: path.resolve(dirname) },
+    // El logotipo de Payload fuera: el panel es de Monkeds. Tras tocar
+    // esto hay que correr `npm run payload generate:importmap`.
+    components: {
+      graphics: {
+        Logo: '@/components/admin/Marca#LogoMonkeds',
+        Icon: '@/components/admin/Marca#IconoMonkeds',
+      },
+    },
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
   collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Paginas, Media, Users, Intentos],
