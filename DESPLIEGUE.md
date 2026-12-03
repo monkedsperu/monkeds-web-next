@@ -1,0 +1,752 @@
+# Poner Monkeds en tu servidor de AWS
+
+Manual paso a paso, para un servidor **que ya está en uso**: tu instancia de Lightsail tiene
+tomcat, pm2 y el HTTPS de `nip.io` funcionando, y nada de eso se toca.
+
+Monkeds se añade al lado, en su propio puerto, igual que la app que ya
+tienes en `https://34-225-2-242.nip.io:4100`.
+
+Copia los comandos en el orden en que están. Si algo falla, salta al final:
+**[Cuando algo no funciona](#cuando-algo-no-funciona)**.
+
+> A lo largo del manual uso `34-225-2-242.nip.io` y el puerto **4200**.
+> Ésos son los tuyos de verdad: `34.225.2.242` es la IP estática
+> `monkeds-static-ip`, ya adjunta y fija. Lo único que podrías tener que
+> cambiar es el puerto, si el paso 1 dice que el 4200 está ocupado.
+
+---
+
+## 0. Qué vamos a montar
+
+```
+                          internet
+                              │
+      ┌───────────────────────┴───────────────────────┐
+      │                 N G I N X                     │
+      │   :80  :443   :4000  :4100  :9080             │
+      │                               :4200  ← nuevo  │
+      └────┬──────────────────────────────┬───────────┘
+           │                              │  127.0.0.1:3000
+           ▼                              ▼
+   ┌────────────────┐            ┌──────────────────┐
+   │  lo que ya     │            │     LA WEB       │
+   │  servías       │            │ Next.js + panel  │
+   │ (tomcat, etc.) │            │      (pm2)       │
+   └────────────────┘            └────────┬─────────┘
+                                          │  127.0.0.1:5433
+                                          ▼
+                                 ┌──────────────────┐
+                                 │     POSTGRES     │
+                                 │     (docker)     │
+                                 └──────────────────┘
+
+    Las fotos y los STL no van en la base: viven en el disco, en
+    media/  y  archivos-modelo/  dentro del proyecto.
+```
+
+Tres cosas que conviene entender antes de empezar:
+
+**La web no va en Docker.** Al compilar, Next lee la base de datos para
+dejar las páginas ya hechas (el catálogo, las legales, el sitemap). Desde
+dentro de una imagen no llega a la base, y resolverlo son tres rodeos.
+Fuera de Docker funciona y punto. Postgres sí va en Docker, que es donde
+Docker sí ayuda.
+
+**La web no se asoma a internet.** Escucha en `127.0.0.1:3000`, que solo se
+ve desde dentro de la máquina. Quien habla con internet es nginx, y es quien
+pone el HTTPS.
+
+**No tocamos nada de lo que ya sirve nginx.** El 80, el 443, el 4000, el
+4100 y el 9080 se quedan como están: Monkeds solo añade un bloque nuevo en
+el 4200, con el mismo certificado que ya tienes puesto.
+
+---
+
+## 1. Entrar y mirar qué hay
+
+Esto es el paso más importante del manual: en una máquina compartida, el
+80% de los problemas son dos cosas peleándose por el mismo puerto.
+
+```bash
+ssh ubuntu@34.225.2.242
+```
+
+Pega este bloque entero y guarda la salida:
+
+```bash
+echo '── quién escucha qué ──'
+sudo ss -ltnp | sort -t: -k2 -n
+echo '── versiones ──'
+node -v; pm2 --version; docker --version; nginx -v 2>&1 | head -1
+echo '── memoria y disco ──'
+free -h; df -h /
+echo '── certificados ──'
+sudo certbot certificates 2>/dev/null | grep -E 'Certificate Name|Certificate Path|Private Key Path'
+```
+
+**nginx ya está instalado** y es quien sirve el 80, el 443, el 4000, el
+4100 y el 9080. El 4200 está libre. Eso no hace falta que lo compruebes.
+
+> **Pero el certificado que trae esta máquina no sirve.** Salió del snapshot
+> de la máquina vieja y está emitido para `32-198-115-201.nip.io`, que ya no
+> es la IP de aquí. La IP de esta máquina es **34.225.2.242**, fija, y el
+> nombre que le corresponde es `34-225-2-242.nip.io`. Hay que pedir un
+> certificado nuevo: lo hace el **paso 15**, en un solo comando.
+>
+> Eso también significa que la renovación automática del certificado viejo
+> **va a fallar** a partir de ahora, y que tus bloques de nginx del 4000, el
+> 4100 y el 9080 están sirviendo un certificado que no corresponde al nombre
+> por el que ahora se llega a ellos. Es cosa de tus otras apps, no de
+> Monkeds, pero conviene arreglarlo el mismo día.
+
+Lo que sí tienes que buscar en la salida son estas tres:
+
+| Qué buscas | Si sale | Si no sale |
+|---|---|---|
+| **`node -v` ≥ `v22.23.5`** | Nada que hacer. | Paso 4. **No actualices a lo loco**: tus otras apps de pm2 corren con ese Node. |
+| **`docker --version`** | Nada que hacer. | Paso 5. |
+| **El `3000` y el `5433` libres** | Adelante con ésos. | Elige otros y cámbialos donde dice el paso 2. |
+
+Ese primer `ss -ltnp` es el que importa: tus bloques de nginx del 4000,
+4100 y 9080 apuntan a algo que corre dentro de la máquina, y **si una de
+esas apps es la que tiene el 3000, hay que mover la de Monkeds**:
+
+```bash
+sudo ss -ltnp | grep -E ':(3000|5433)\b'
+```
+
+Si no imprime nada, los dos están libres.
+
+Apunta también **RAM + swap sumados** (de `free -h`). Hace falta en el paso 13.
+
+---
+
+## 2. Los tres puertos
+
+Para que no te pierdas, de aquí en adelante:
+
+| Puerto | Quién | Se abre en el grupo de seguridad |
+|---|---|---|
+| **4200** | nginx sirviendo Monkeds por HTTPS | **sí** |
+| **3000** | la web (Next.js), solo dentro de la máquina | **no, nunca** |
+| **5433** | Postgres, solo dentro de la máquina | **no, nunca** |
+
+Si cambias alguno porque estaba ocupado, los sitios donde aparece son:
+
+- **3000** → `despliegue/ecosystem.config.cjs` (línea `args`) y el `proxy_pass` de `despliegue/nginx-monkeds.conf`.
+- **4200** → el grupo de seguridad, el `listen` de `despliegue/nginx-monkeds.conf` y `NEXT_PUBLIC_SITE_URL` del `.env`.
+- **5433** → `docker-compose.yml` y `DATABASE_URL` del `.env`.
+
+---
+
+## 3. Abrir el puerto 4200
+
+En la consola de Lightsail: **la instancia → Networking → IPv4 Firewall →
+Add rule**.
+
+| Aplicación | Protocolo | Puerto |
+|---|---|---|
+| Custom | TCP | 4200 |
+
+Comprueba de paso que el **80** y el **443** siguen abiertos: el 80 lo
+necesita Let's Encrypt en el paso 15 para verificar que la máquina es tuya.
+
+Y nada más. **El 3000 y el 5433 no se abren nunca**: la web y la base
+escuchan solo dentro de la máquina.
+
+---
+
+## 4. Node 22 (solo si el paso 1 dijo que falta)
+
+Monkeds necesita Node **22.23.5 o superior**. Con una versión más vieja
+falla al arrancar, y con errores que no se entienden.
+
+**Cuidado:** si instalas Node 22 "del sistema", se lo cambias también a tus
+otras apps de pm2. Si alguna no aguanta la 22, instálalo con nvm, que deja
+varias versiones conviviendo:
+
+```bash
+curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
+source ~/.bashrc
+nvm install 22
+nvm which 22        # apunta esta ruta, la necesitas abajo
+```
+
+Esa ruta (algo como `/home/ubuntu/.nvm/versions/node/v22.x.x/bin/node`) va
+en `despliegue/ecosystem.config.cjs`, en la línea `interpreter`. Así
+Monkeds usa la 22 y las demás apps siguen con la suya.
+
+Si no te importa cambiarla para todos, es más simple:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt install -y nodejs
+node -v
+pm2 restart all     # para que tus otras apps cojan la nueva
+```
+
+---
+
+## 5. Docker (solo si el paso 1 dijo que falta)
+
+```bash
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+```
+
+> Después de esto **cierra la sesión SSH y vuelve a entrar**, o Docker te
+> dirá `permission denied` en todos los comandos.
+
+```bash
+docker run --rm hello-world
+```
+
+---
+
+## 6. Swap (solo si el paso 1 mostró `Swap: 0B`)
+
+Es memoria prestada del disco. Hace falta porque compilar Monkeds es lo
+único pesado de todo esto, y **si la máquina se queda sin memoria el kernel
+mata un proceso al azar, que puede ser tomcat y no el compilado**.
+
+```bash
+sudo fallocate -l 4G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h          # debe aparecer 4,0Gi en la fila Swap
+```
+
+---
+
+## 7. Traer el proyecto
+
+Lo más cómodo es un **repositorio privado en GitHub**: después, publicar un
+cambio es un `git pull`.
+
+```bash
+cd ~
+git clone https://github.com/TU-USUARIO/monkeds.git monkeds
+cd monkeds
+```
+
+> Si todavía no tienes repositorio: créalo privado en GitHub y desde tu PC
+> haz `git remote add origin <url>` y `git push -u origin master`.
+>
+> Si prefieres no usar git, desde tu PC con Git Bash:
+> ```bash
+> cd /c/Users/Ryzen/Desktop/monkeds_web
+> tar --exclude=node_modules --exclude=.next --exclude=.git -czf monkeds.tgz .
+> scp monkeds.tgz ubuntu@34.225.2.242:~/
+> ```
+> y en el servidor: `mkdir monkeds && tar -xzf ~/monkeds.tgz -C monkeds`.
+> Pero entonces cada cambio futuro es repetir todo esto a mano.
+
+---
+
+## 8. El archivo `.env`
+
+**Este es el paso que más se falla.** Tómate cinco minutos.
+
+```bash
+cd ~/monkeds
+cp .env.example .env
+nano .env
+```
+
+Rellena así:
+
+```ini
+# La clave que inventes, la misma en las dos líneas.
+POSTGRES_PASSWORD=UNA-CLAVE-LARGA-QUE-INVENTES
+DATABASE_URL=postgres://monkeds:UNA-CLAVE-LARGA-QUE-INVENTES@localhost:5433/monkeds
+
+# Genera una con:  openssl rand -base64 48
+PAYLOAD_SECRET=...
+
+# Mientras pruebas. Ojo: CON el puerto.
+NEXT_PUBLIC_SITE_URL=https://34-225-2-242.nip.io:4200
+
+# Sin puerto: el panel compara solo el nombre de la máquina.
+ADMIN_HOSTS=34-225-2-242.nip.io
+
+# Las dos claves de Turnstile (paso 9)
+NEXT_PUBLIC_TURNSTILE_SITE_KEY=...
+TURNSTILE_SECRET_KEY=...
+```
+
+Guardar en nano: `Ctrl+O`, `Enter`, `Ctrl+X`.
+
+### Qué hace cada una, y qué pasa si la dejas mal
+
+| Variable | Si está mal |
+|---|---|
+| `POSTGRES_PASSWORD` | Si no coincide con la de `DATABASE_URL`, la web no conecta con la base. |
+| `PAYLOAD_SECRET` | Firma las sesiones del panel. Si algún día la cambias, todos quedan deslogueados. No la pierdas. |
+| `NEXT_PUBLIC_SITE_URL` | El sitemap, los enlaces canónicos y la imagen que sale al compartir por WhatsApp apuntarían a `localhost`. **Y aquí lleva puerto**: sin él, los enlaces apuntan al 443, que es otra cosa de tu servidor. |
+| `ADMIN_HOSTS` | **`/admin` devuelve 404.** El panel solo contesta en los nombres de esta lista. Va sin puerto a propósito: `nip.io:4200` y `nip.io:4100` son la misma máquina. |
+| `NEXT_PUBLIC_TURNSTILE_*` | **El formulario de cotización rechaza absolutamente todo.** Es a propósito: sin captcha en producción, se cierra. |
+
+### Lo que tienes que saber de las `NEXT_PUBLIC_`
+
+Las variables que empiezan por `NEXT_PUBLIC_` **se congelan dentro del
+código al compilar**. No se leen al arrancar.
+
+> Si cambias una de ésas, **no basta con reiniciar: hay que volver a
+> compilar** (`npm run build` y después `pm2 reload monkeds-web`).
+
+---
+
+## 9. Las claves de Turnstile
+
+Turnstile es el captcha de Cloudflare. Es **gratis**, y es lo que evita los
+cientos de registros de bots que te entraron la última vez.
+
+1. Entra a <https://dash.cloudflare.com/?to=/:account/turnstile>
+2. *Add widget*. Nombre: `monkeds`.
+3. En Hostnames pon **los dos**: `monkeds.com` y `34-225-2-242.nip.io`.
+4. Widget Mode: *Managed*.
+5. Te da dos claves. La **Site Key** va en `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+   y la **Secret Key** en `TURNSTILE_SECRET_KEY`.
+
+> **Si Cloudflare no te acepta el hostname de `nip.io`**, usa las claves de
+> prueba de Cloudflare mientras pruebas, y saca las de verdad el día que
+> muevas el dominio:
+> ```ini
+> NEXT_PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+> TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+> ```
+> Esas dos **aceptan cualquier cosa**: sirven para comprobar que el
+> formulario funciona, no para defenderte. No las dejes puestas el día que
+> el sitio sea público.
+
+---
+
+## 10. Arrancar la base de datos
+
+```bash
+cd ~/monkeds
+docker compose up -d
+docker compose ps        # postgres debe decir "healthy"
+```
+
+---
+
+## 11. Crear las tablas
+
+En tu PC, Payload crea y modifica las tablas solo. **En producción no lo
+hace, a propósito**: un cambio mal hecho podría borrarte datos. Allí las
+tablas se crean con *migraciones*, que son el esquema escrito en un archivo
+y guardado en el repositorio.
+
+```bash
+npm ci                       # instala las dependencias (tarda unos minutos)
+npm run payload migrate      # crea las 44 tablas
+npm run payload migrate:status
+```
+
+Tiene que decir `Ran: Yes`.
+
+> **Cada vez que cambies una colección o un campo** (en tu PC), antes de
+> subirlo al servidor:
+> ```bash
+> npm run payload migrate:create -- lo-que-cambiaste
+> ```
+> Eso genera un archivo en `src/migrations/`, que **va al repositorio**. En
+> el servidor, `npm run payload migrate` lo aplica. Si te lo saltas, el
+> servidor se queda con las tablas viejas y la web falla.
+
+---
+
+## 12. Llevar lo que ya tienes
+
+La base del servidor está vacía. Tu catálogo —las 27 piezas, las 166 fotos,
+las páginas— está en tu PC. Hay que mudarlo.
+
+### 12.1 Sacar la copia (en tu PC, con Git Bash)
+
+```bash
+cd /c/Users/Ryzen/Desktop/monkeds_web
+
+# Los datos, sin el esquema: las tablas ya las creó la migración.
+# Se excluye payload_migrations para no pisar el registro de migraciones.
+docker exec $(docker compose ps -q postgres) \
+  pg_dump -U monkeds -d monkeds --data-only --disable-triggers \
+  --exclude-table=payload_migrations \
+  | gzip > datos.sql.gz
+
+# Las fotos y los STL (unos 90 MB).
+tar -czf archivos.tgz media archivos-modelo
+```
+
+### 12.2 Subirlos
+
+```bash
+scp datos.sql.gz archivos.tgz ubuntu@34.225.2.242:~/monkeds/
+```
+
+### 12.3 Meterlos (en el servidor)
+
+```bash
+cd ~/monkeds
+gunzip -c datos.sql.gz | docker exec -i $(docker compose ps -q postgres) \
+  psql -U monkeds -d monkeds
+tar -xzf archivos.tgz
+rm datos.sql.gz archivos.tgz
+```
+
+Comprueba que llegó todo:
+
+```bash
+docker exec $(docker compose ps -q postgres) \
+  psql -U monkeds -d monkeds -tAc "select count(*) from piezas"
+ls media | wc -l
+```
+
+> **Si prefieres empezar de cero** en vez de mudar: `npm run seed` y
+> `npm run paginas:sembrar`. Pero perderías las fotos y los textos que ya
+> tienes cargados.
+
+---
+
+## 13. Compilar
+
+Esto lee la base de datos para dejar las páginas ya hechas. Por eso va
+**después** de cargar el contenido, no antes.
+
+Mira lo que apuntaste de `free -h`:
+
+**Si RAM + swap suman 6 GB o más:**
+
+```bash
+cd ~/monkeds
+npm run build
+```
+
+**Si suman menos** (y tienes tomcat y otras apps ocupando memoria), bájale
+el techo para que el compilado no se lleve nada por delante:
+
+```bash
+cd ~/monkeds
+NODE_OPTIONS="--no-deprecation --max-old-space-size=1536" npx next build
+```
+
+Al final tiene que decir `✓ Generating static pages`.
+
+| Si falla con | Qué hacer |
+|---|---|
+| `JavaScript heap out of memory` | Súbele el techo: `2048`, `3072`. |
+| `Killed` y nada más, o se te cae **otra** app | A la máquina le falta memoria. Más swap (paso 6), o para tomcat mientras compilas: `sudo systemctl stop tomcat9`, compilas, `sudo systemctl start tomcat9`. |
+
+---
+
+## 14. Arrancar con pm2
+
+```bash
+cd ~/monkeds
+nano despliegue/ecosystem.config.cjs
+```
+
+Revisa tres líneas: `cwd` (dónde está el proyecto), `args` (el puerto
+interno) e `interpreter` (la ruta de Node, si usaste nvm en el paso 4).
+
+```bash
+pm2 start despliegue/ecosystem.config.cjs
+pm2 save                      # sin esto, no vuelve sola al reiniciar
+pm2 list                      # monkeds-web debe decir "online"
+```
+
+Comprueba que contesta **desde dentro** de la máquina:
+
+```bash
+curl -I http://127.0.0.1:3000
+```
+
+Tiene que devolver `HTTP/1.1 200 OK`. Si no, mira el registro:
+
+```bash
+pm2 logs monkeds-web --lines 80
+```
+
+> Si nunca corriste `pm2 startup` en esta máquina, hazlo una vez ahora y
+> pega el comando que te imprima. Es lo que hace que pm2 resucite tus apps
+> al encender el servidor.
+
+---
+
+## 15. El HTTPS
+
+### 15.1 Pedir el certificado
+
+Esta máquina todavía no tiene un certificado válido para su nombre: el que
+heredó del snapshot es de la IP vieja. Pídelo ahora:
+
+```bash
+sudo certbot --nginx -d 34-225-2-242.nip.io
+```
+
+Te pedirá un correo y que aceptes las condiciones. Let's Encrypt comprueba
+que la máquina es tuya entrando por el **puerto 80**, así que tiene que
+estar abierto en el firewall de Lightsail (paso 3) y nginx tiene que estar
+corriendo. Al terminar, el certificado queda en
+`/etc/letsencrypt/live/34-225-2-242.nip.io/`.
+
+Si falla, lo más común es que el 80 esté cerrado. Compruébalo desde tu PC:
+
+```bash
+curl -I http://34-225-2-242.nip.io
+```
+
+### 15.2 Poner el bloque de nginx
+
+El archivo [despliegue/nginx-monkeds.conf](despliegue/nginx-monkeds.conf) ya
+viene relleno con lo tuyo: el puerto 4200, tu hostname y la ruta del
+certificado que acabas de sacar. **No hay nada que editar dentro.**
+
+```bash
+cd ~/monkeds
+sudo cp despliegue/nginx-monkeds.conf /etc/nginx/sites-available/monkeds
+sudo ln -s /etc/nginx/sites-available/monkeds /etc/nginx/sites-enabled/
+sudo nginx -t
+```
+
+`nginx -t` tiene que decir **`syntax is ok`** y **`test is successful`**.
+Esto no es opcional: si la configuración está mal y recargas a ciegas, te
+llevas por delante el 443, el 4100 y todo lo demás que sirve esta máquina.
+
+Solo si pasó el test:
+
+```bash
+sudo systemctl reload nginx
+```
+
+`reload` y no `restart`: recarga la configuración sin cortar las conexiones
+que tus otras apps tengan abiertas.
+
+Abre **https://34-225-2-242.nip.io:4200**. Debería cargar con el candado
+puesto y sin avisos.
+
+> **El certificado no hay que mantenerlo.** Lo renueva certbot y recarga
+> nginx él solo. Se emite por 90 días y se renueva cuando le quedan 30, sin
+> que hagas nada. Puedes ensayar la renovación sin gastar cuota:
+>
+> ```bash
+> sudo certbot renew --dry-run
+> ```
+>
+> Si ahí te sale un fallo para `32-198-115-201.nip.io`, es el certificado
+> viejo heredado del snapshot, no el tuyo. Se quita con
+> `sudo certbot delete --cert-name 32-198-115-201.nip.io` **después** de
+> haber cambiado los bloques del 4000, 4100 y 9080 para que usen el nuevo.
+
+---
+
+## 16. Tu usuario del panel
+
+**Desde que abriste el puerto 4200, `/admin` está en internet.** La
+contraseña que hay ahora es la de desarrollo. Cámbiala antes de seguir.
+
+1. Entra a `https://34-225-2-242.nip.io:4200/admin`
+2. Inicia sesión con `admin@monkeds.com`
+3. Arriba a la derecha, tu nombre → edita el usuario → contraseña nueva
+
+Y ya que estás, rellena lo que falta en **Configuración del sitio**: número
+de Yape, QR, banco, titular, cuenta, CCI y dirección fiscal.
+
+> **Si prefieres el panel cerrado al mundo mientras pruebas:** deja
+> `ADMIN_HOSTS=` vacío, `pm2 reload monkeds-web`, y entra por un túnel SSH desde
+> tu PC:
+> ```bash
+> ssh -L 3000:127.0.0.1:3000 ubuntu@34.225.2.242
+> ```
+> y abre `http://localhost:3000/admin`. El panel solo contesta desde dentro
+> de la máquina, y el túnel te mete dentro. La web pública sigue
+> funcionando igual.
+
+---
+
+## 17. Lista de comprobación
+
+Recórrela entera. Marca cada una.
+
+- [ ] `https://34-225-2-242.nip.io:4200` carga con candado
+- [ ] El catálogo muestra las piezas **con sus fotos**
+- [ ] Una ficha de pieza abre bien y el botón de WhatsApp lleva a tu número
+- [ ] El cotizador calcula y **el formulario envía** (esto prueba Turnstile)
+- [ ] Mandas el formulario 6 veces seguidas: la sexta debe ser rechazada
+- [ ] `/admin` entra, y con la contraseña **nueva**
+- [ ] Subes una foto de prueba desde el panel y se ve en la web
+- [ ] Cambias un texto en Contenido → Páginas y se ve al recargar
+- [ ] `/sitemap.xml` abre y las URLs **no** dicen `localhost`
+- [ ] **Tus otras apps siguen vivas**: el `:4100`, el `:4000`, el `:9080` y
+      lo que sirvas en el `:443`
+- [ ] `sudo reboot`, esperas dos minutos, y vuelve **todo** solo: Monkeds y
+      lo demás
+
+Esas dos últimas son las que importan en una máquina compartida. Las otras
+nueve prueban Monkeds; éstas prueban que no rompiste nada.
+
+---
+
+## 18. Publicar un cambio (el día a día)
+
+Esto es lo que harás de aquí en adelante, con el cambio ya probado en local
+y subido a GitHub:
+
+```bash
+ssh ubuntu@34.225.2.242
+cd ~/monkeds
+git pull
+npm ci                      # solo si cambiaron las dependencias
+npm run payload migrate     # solo si hay migraciones nuevas
+npm run build
+pm2 reload monkeds-web
+```
+
+Son unos dos minutos, y el sitio está caído los últimos cinco segundos.
+
+> **Los textos y las fotos no se despliegan.** Eso se edita en `/admin` y se
+> ve al instante. Lo de arriba es solo para cambios de código.
+
+---
+
+## 19. Respaldos
+
+Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el
+catálogo entero y las 166 fotos.
+
+```bash
+cd ~/monkeds
+chmod +x despliegue/respaldo.sh
+mkdir -p ~/respaldos
+./despliegue/respaldo.sh        # pruébalo a mano primero
+ls -lh ~/respaldos
+```
+
+Si funcionó, prográmalo todas las noches a las 4:15:
+
+```bash
+crontab -e
+```
+
+y pega al final, sin borrar lo que ya tengas ahí:
+
+```
+15 4 * * * /home/ubuntu/monkeds/despliegue/respaldo.sh >> /home/ubuntu/respaldos/registro.txt 2>&1
+```
+
+> **Un respaldo en el mismo disco que el original no es un respaldo.** En
+> cuanto esto funcione, llévalo fuera:
+> ```bash
+> sudo apt install -y awscli
+> aws configure          # un usuario IAM que solo pueda escribir en ese bucket
+> ```
+> y añade al final de `despliegue/respaldo.sh`:
+> ```bash
+> aws s3 sync "$DESTINO" s3://monkeds-respaldos/ --delete
+> ```
+
+### Restaurar
+
+```bash
+cd ~/monkeds
+gunzip -c ~/respaldos/base_FECHA.sql.gz \
+  | docker exec -i $(docker compose ps -q postgres) psql -U monkeds -d monkeds
+tar -xzf ~/respaldos/archivos_FECHA.tar.gz
+pm2 reload monkeds-web
+```
+
+---
+
+## 20. El día que muevas monkeds.com
+
+Hoy el dominio apunta a tu WordPress, y el 443 de esta máquina tiene dueño.
+Cuando quieras hacer el cambio, el orden es éste:
+
+1. **Un bloque nuevo en nginx, y el certificado del dominio.** Más fácil de
+   lo que parece, porque nginx ya manda en tu 443: no hay que mover nada,
+   solo añadir. Con el DNS ya apuntando aquí (punto 6 de esta lista),
+   certbot se encarga del resto:
+   ```bash
+   sudo cp /etc/nginx/sites-available/monkeds /etc/nginx/sites-available/monkeds.com
+   # dentro: listen 443 ssl;  y  server_name monkeds.com www.monkeds.com;
+   sudo nano /etc/nginx/sites-available/monkeds.com
+   sudo ln -s /etc/nginx/sites-available/monkeds.com /etc/nginx/sites-enabled/
+   sudo certbot --nginx -d monkeds.com -d www.monkeds.com
+   ```
+   Deja el bloque del 4200 un par de semanas, por si hay que volver atrás.
+2. **El `.env`:**
+   ```ini
+   NEXT_PUBLIC_SITE_URL=https://monkeds.com
+   ADMIN_HOSTS=monkeds.com,www.monkeds.com
+   ```
+3. **Vuelve a compilar** (acuérdate: las `NEXT_PUBLIC_` se congelan):
+   `npm run build && pm2 reload monkeds-web`
+4. **Las claves de Turnstile de verdad**, si estabas con las de prueba, y
+   añade `monkeds.com` a los Hostnames del widget.
+5. **Quita el `X-Robots-Tag noindex`** de la configuración del proxy, o
+   Google no te indexará nunca.
+6. **El DNS**: los registros A de `monkeds.com` y `www` a la IP elástica de
+   la instancia. Pon el TTL en 300 segundos **unas horas antes**, para que el
+   cambio se propague rápido.
+
+> **Para volver atrás**, si algo sale mal: devuelve el DNS a la IP de
+> WordPress. No se ha borrado nada, el sitio viejo sigue intacto.
+
+Esta instancia ya tiene **IP estática** (`monkeds-static-ip`, 34.225.2.242), o cada
+reinicio te cambia la dirección y el dominio deja de apuntar a ningún sitio.
+
+---
+
+## Cuando algo no funciona
+
+**Lo primero, siempre:**
+
+```bash
+pm2 logs monkeds-web --lines 80                    # el registro de la web
+docker compose logs --tail 40 postgres         # el de la base
+sudo journalctl -u nginx -n 40 --no-pager      # el del portero
+sudo ss -ltnp | sort -t: -k2 -n                # quién escucha qué
+```
+
+| Lo que ves | Qué pasa |
+|---|---|
+| `502 Bad Gateway` | La web no está corriendo. `pm2 list` y mira `pm2 logs monkeds-web`. |
+| `address already in use` | Dos cosas peleando por un puerto. El `ss -ltnp` te dice quién lo tiene. Cambia el de Monkeds (paso 2). |
+| `/admin` da **404** | Falta tu máquina en `ADMIN_HOSTS`. Edita `.env` y `pm2 reload monkeds-web`. **Va sin el puerto.** |
+| pm2 dice `errored` y reinicia en bucle | Casi siempre la versión de Node. Comprueba `node -v` y la línea `interpreter` del ecosystem. |
+| El formulario rechaza todo | Faltan las claves de Turnstile, o tu hostname no está en los Hostnames del widget en Cloudflare. |
+| El sitemap dice `localhost`, o los enlaces pierden el `:4200` | `NEXT_PUBLIC_SITE_URL` mal, **o** no recompilaste después de cambiarla. |
+| Las fotos no cargan | ¿Existe la carpeta `media/`? ¿Es tuya? `sudo chown -R $USER:$USER ~/monkeds/media` |
+| Al subir una foto: `413` | Falta `client_max_body_size 100M` en el bloque de nginx. |
+| El `build` muere sin decir nada | Se quedó sin memoria. Paso 13. |
+| `ECONNREFUSED ... 5433` | Postgres no está arriba: `docker compose up -d`. |
+| `relation "piezas" does not exist` | Faltan las migraciones: `npm run payload migrate`. |
+| `permission denied` con docker | No cerraste sesión después del `usermod -aG docker`. Sal y vuelve a entrar. |
+| **Otra de tus apps se cayó** | Vuelve atrás ya: `sudo rm /etc/nginx/sites-enabled/monkeds && sudo nginx -t && sudo systemctl reload nginx`. Y después mira `sudo ss -ltnp` para ver qué puerto se pisó. |
+
+**Reiniciar solo lo de Monkeds, sin tocar el resto:**
+
+```bash
+cd ~/monkeds
+docker compose restart
+pm2 reload monkeds-web
+```
+
+---
+
+## Lo que queda pendiente para más adelante
+
+Nada de esto hace falta para arrancar, pero conviene saberlo:
+
+- **Las fotos van en el disco de la instancia.** El día que quieras dos servidores,
+  o dormir más tranquilo, se mueven a S3 con el plugin
+  `@payloadcms/storage-s3`.
+- **La base vive en la misma máquina**, compartiéndola con tomcat. Si el
+  sitio crece, se muda a RDS y te despreocupas de respaldos y
+  actualizaciones.
+- **Correo.** Payload avisa de que no hay adaptador de correo configurado.
+  Hoy no se manda ninguno: todo va por WhatsApp. El día que quieras
+  recuperar contraseña por mail, o un aviso cuando entre una cotización,
+  hace falta SES.

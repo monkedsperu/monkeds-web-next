@@ -51,3 +51,6 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 .impeccable/
+
+# Fotos recuperadas de la web vieja: material de trabajo, no van al repo.
+/fotos-origen

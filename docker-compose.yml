@@ -1,14 +1,21 @@
-# Solo la base de datos. El dev server corre en el host (npm run dev).
+# Solo la base de datos. La aplicacion corre fuera de Docker: en tu PC con
+# `npm run dev`, y en el servidor con pm2. Este archivo sirve para los
+# dos sitios.
 services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: monkeds
-      POSTGRES_PASSWORD: monkeds
+      # En tu PC vale la clave de juguete. En el servidor se pone una de
+      # verdad en el .env y esta linea la toma de ahi.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-monkeds}
       POSTGRES_DB: monkeds
     ports:
-      - '5433:5432'
+      # Atado a 127.0.0.1: la base se ve desde la propia maquina y de ningun
+      # otro sitio. Sin esto, en un servidor con el puerto abierto, Postgres
+      # queda expuesto a internet entero.
+      - '127.0.0.1:5433:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

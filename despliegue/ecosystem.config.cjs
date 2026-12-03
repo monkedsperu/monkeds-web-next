@@ -1,0 +1,57 @@
+/**
+ * pm2: como arranca Monkeds en el servidor.
+ *
+ *   cd ~/monkeds
+ *   pm2 start despliegue/ecosystem.config.cjs
+ *   pm2 save        # para que vuelva sola cuando reinicies la maquina
+ *
+ * Despues de cada despliegue:  pm2 reload monkeds-web
+ *
+ * Es .cjs y no .js a proposito: el package.json del proyecto declara
+ * "type": "module" y pm2 lee este archivo con require().
+ */
+module.exports = {
+  apps: [
+    {
+      // monkeds-web y no monkeds: en el servidor ya hay una app de pm2
+      // llamada "monkeds". Dos apps con el mismo nombre se pisan.
+      name: 'monkeds-web',
+
+      // CAMBIAR si el proyecto no esta en /home/ubuntu/monkeds.
+      cwd: '/home/ubuntu/monkeds',
+
+      // Se llama al binario de Next directo y no a "npm run start": npm se
+      // queda en medio como proceso padre y se traga las senales, asi que
+      // pm2 no puede pararlo ni reiniciarlo limpio.
+      script: 'node_modules/next/dist/bin/next',
+
+      // --hostname 127.0.0.1: la aplicacion solo escucha dentro de la
+      // maquina. A internet se sale por nginx, nunca directo.
+      // Si el 3000 ya lo usa otra de tus apps, cambialo aqui y en la
+      // configuracion del proxy.
+      args: 'start --port 3000 --hostname 127.0.0.1',
+
+      // Si en el servidor hay varias versiones de Node (nvm) y la del
+      // sistema no llega a la 22, pon aqui la ruta absoluta de la buena:
+      //   interpreter: '/home/ubuntu/.nvm/versions/node/v22.23.5/bin/node',
+      interpreter: 'node',
+      node_args: '--no-deprecation',
+
+      // Next lee el .env del proyecto al arrancar, asi que aqui solo hace
+      // falta decirle que esto es produccion.
+      env: { NODE_ENV: 'production' },
+
+      instances: 1,
+      exec_mode: 'fork',
+      autorestart: true,
+
+      // La maquina es compartida con tomcat y tus otras apps: si Monkeds se
+      // desmadra, pm2 la reinicia antes de que el kernel mate algo al azar.
+      max_memory_restart: '1200M',
+
+      // Un solo sitio donde mirar cuando algo falla:  pm2 logs monkeds
+      merge_logs: true,
+      time: true,
+    },
+  ],
+}
