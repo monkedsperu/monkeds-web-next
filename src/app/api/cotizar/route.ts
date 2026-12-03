@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { esTrampa, ipDe, pasaCaptcha, pasaLimite } from '@/lib/puerta'
 
 /**
  * Única puerta de escritura pública del sitio.
@@ -11,46 +12,11 @@ import config from '@payload-config'
  * registros de bots en formularios sin validación.
  */
 
-const LIMITE_POR_HORA = 5
-const golpes = new Map<string, number[]>()
-// ponytail: contador en memoria, suficiente para un proceso. Si algún día la web
-// corre en varias instancias, esto pasa a Redis o a una tabla con TTL.
-
-function pasaLimite(ip: string) {
-  const ahora = Date.now()
-  const hace1h = ahora - 60 * 60 * 1000
-  const previos = (golpes.get(ip) ?? []).filter((t) => t > hace1h)
-  if (previos.length >= LIMITE_POR_HORA) return false
-  previos.push(ahora)
-  golpes.set(ip, previos)
-  if (golpes.size > 5000) golpes.clear() // techo de memoria, barrido simple
-  return true
-}
-
-async function turnstileValido(token: string | undefined, ip: string) {
-  const secreto = process.env.TURNSTILE_SECRET_KEY
-  if (!secreto) return true // sin clave configurada, el captcha no bloquea
-  if (!token) return false
-  try {
-    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ secret: secreto, response: token, remoteip: ip }),
-    })
-    const data = (await r.json()) as { success?: boolean }
-    return data.success === true
-  } catch {
-    return false
-  }
-}
-
 const SERVICIOS = ['figura', 'impresion', 'pintado', 'modelado', 'clase', 'catalogo'] as const
 
 export async function POST(req: Request) {
-  const ip =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'desconocida'
+  const ip = ipDe(req)
+  const payload = await getPayload({ config })
 
   let cuerpo: Record<string, unknown>
   try {
@@ -60,12 +26,12 @@ export async function POST(req: Request) {
   }
 
   // 1. Honeypot: un campo que solo un bot rellena. Respondemos ok para no enseñarle nada.
-  if (typeof cuerpo.web === 'string' && cuerpo.web.length > 0) {
+  if (esTrampa(cuerpo)) {
     return NextResponse.json({ ok: true })
   }
 
   // 2. Límite por IP.
-  if (!pasaLimite(ip)) {
+  if (!(await pasaLimite(payload, 'cotizar', ip))) {
     return NextResponse.json(
       { ok: false, error: 'Demasiados envíos seguidos. Escríbenos por WhatsApp.' },
       { status: 429 },
@@ -73,7 +39,7 @@ export async function POST(req: Request) {
   }
 
   // 3. Turnstile.
-  if (!(await turnstileValido(cuerpo.captcha as string | undefined, ip))) {
+  if (!(await pasaCaptcha(cuerpo.captcha, ip))) {
     return NextResponse.json({ ok: false, error: 'No pudimos verificar que seas una persona.' }, { status: 403 })
   }
 
@@ -98,7 +64,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, error: 'El mensaje es demasiado largo.' }, { status: 400 })
   }
 
-  const payload = await getPayload({ config })
   await payload.create({
     collection: 'cotizaciones',
     overrideAccess: true, // la colección está cerrada; esta ruta es la que valida

@@ -18,7 +18,7 @@ const permitidos = (process.env.ADMIN_HOSTS ?? '')
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean)
 
-export function middleware(req: NextRequest) {
+export default function proxy(req: NextRequest) {
   // El puerto no decide nada: localhost:3000 y localhost:4000 son la misma maquina.
   const host = (req.headers.get('host') ?? '').toLowerCase().replace(/:\d+$/, '')
 
