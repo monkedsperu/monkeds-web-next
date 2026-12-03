@@ -27,9 +27,10 @@ module.exports = {
 
       // --hostname 127.0.0.1: la aplicacion solo escucha dentro de la
       // maquina. A internet se sale por nginx, nunca directo.
-      // Si el 3000 ya lo usa otra de tus apps, cambialo aqui y en la
-      // configuracion del proxy.
-      args: 'start --port 3000 --hostname 127.0.0.1',
+      // El 3100 y no el 3000: en este servidor el 3000 ya lo tiene otra
+      // de tus apps de pm2. Si cambias este numero, cambialo tambien en
+      // el proxy_pass de despliegue/nginx-monkeds.conf.
+      args: 'start --port 3100 --hostname 127.0.0.1',
 
       // Si en el servidor hay varias versiones de Node (nvm) y la del
       // sistema no llega a la 22, pon aqui la ruta absoluta de la buena:

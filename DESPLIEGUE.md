@@ -26,7 +26,7 @@ Copia los comandos en el orden en que están. Si algo falla, salta al final:
       │   :80  :443   :4000  :4100  :9080             │
       │                               :4200  ← nuevo  │
       └────┬──────────────────────────────┬───────────┘
-           │                              │  127.0.0.1:3000
+           │                              │  127.0.0.1:3100
            ▼                              ▼
    ┌────────────────┐            ┌──────────────────┐
    │  lo que ya     │            │     LA WEB       │
@@ -52,7 +52,7 @@ dentro de una imagen no llega a la base, y resolverlo son tres rodeos.
 Fuera de Docker funciona y punto. Postgres sí va en Docker, que es donde
 Docker sí ayuda.
 
-**La web no se asoma a internet.** Escucha en `127.0.0.1:3000`, que solo se
+**La web no se asoma a internet.** Escucha en `127.0.0.1:3100`, que solo se
 ve desde dentro de la máquina. Quien habla con internet es nginx, y es quien
 pone el HTTPS.
 
@@ -105,14 +105,18 @@ Lo que sí tienes que buscar en la salida son estas tres:
 |---|---|---|
 | **`node -v` ≥ `v22.23.5`** | Nada que hacer. | Paso 4. **No actualices a lo loco**: tus otras apps de pm2 corren con ese Node. |
 | **`docker --version`** | Nada que hacer. | Paso 5. |
-| **El `3000` y el `5433` libres** | Adelante con ésos. | Elige otros y cámbialos donde dice el paso 2. |
+| **El `3100` y el `5433` libres** | Adelante con ésos. | Elige otros y cámbialos donde dice el paso 2. |
+
+> **En tu servidor el 3000 ya está ocupado** por otra de tus apps de pm2.
+> Por eso Monkeds usa el **3100**, y los archivos del repositorio ya vienen
+> con ese número puesto. No tienes que cambiar nada.
 
 Ese primer `ss -ltnp` es el que importa: tus bloques de nginx del 4000,
 4100 y 9080 apuntan a algo que corre dentro de la máquina, y **si una de
-esas apps es la que tiene el 3000, hay que mover la de Monkeds**:
+esas apps es la que tiene el 3100, hay que mover la de Monkeds**:
 
 ```bash
-sudo ss -ltnp | grep -E ':(3000|5433)\b'
+sudo ss -ltnp | grep -E ':(3100|5433)\b'
 ```
 
 Si no imprime nada, los dos están libres.
@@ -128,12 +132,12 @@ Para que no te pierdas, de aquí en adelante:
 | Puerto | Quién | Se abre en el grupo de seguridad |
 |---|---|---|
 | **4200** | nginx sirviendo Monkeds por HTTPS | **sí** |
-| **3000** | la web (Next.js), solo dentro de la máquina | **no, nunca** |
+| **3100** | la web (Next.js), solo dentro de la máquina | **no, nunca** |
 | **5433** | Postgres, solo dentro de la máquina | **no, nunca** |
 
 Si cambias alguno porque estaba ocupado, los sitios donde aparece son:
 
-- **3000** → `despliegue/ecosystem.config.cjs` (línea `args`) y el `proxy_pass` de `despliegue/nginx-monkeds.conf`.
+- **3100** → `despliegue/ecosystem.config.cjs` (línea `args`) y el `proxy_pass` de `despliegue/nginx-monkeds.conf`.
 - **4200** → el grupo de seguridad, el `listen` de `despliegue/nginx-monkeds.conf` y `NEXT_PUBLIC_SITE_URL` del `.env`.
 - **5433** → `docker-compose.yml` y `DATABASE_URL` del `.env`.
 
@@ -151,7 +155,7 @@ Add rule**.
 Comprueba de paso que el **80** y el **443** siguen abiertos: el 80 lo
 necesita Let's Encrypt en el paso 15 para verificar que la máquina es tuya.
 
-Y nada más. **El 3000 y el 5433 no se abren nunca**: la web y la base
+Y nada más. **El 3100 y el 5433 no se abren nunca**: la web y la base
 escuchan solo dentro de la máquina.
 
 ---
@@ -505,7 +509,7 @@ pm2 list                      # monkeds-web debe decir "online"
 Comprueba que contesta **desde dentro** de la máquina:
 
 ```bash
-curl -I http://127.0.0.1:3000
+curl -I http://127.0.0.1:3100
 ```
 
 Tiene que devolver `HTTP/1.1 200 OK`. Si no, mira el registro:
@@ -603,7 +607,7 @@ de Yape, QR, banco, titular, cuenta, CCI y dirección fiscal.
 > `ADMIN_HOSTS=` vacío, `pm2 reload monkeds-web`, y entra por un túnel SSH desde
 > tu PC:
 > ```bash
-> ssh -L 3000:127.0.0.1:3000 ubuntu@34.225.2.242
+> ssh -L 3000:127.0.0.1:3100 ubuntu@34.225.2.242
 > ```
 > y abre `http://localhost:3000/admin`. El panel solo contesta desde dentro
 > de la máquina, y el túnel te mete dentro. La web pública sigue
