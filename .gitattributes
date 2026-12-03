@@ -1,0 +1,8 @@
+# Windows en la PC, Linux en el servidor. Sin esto, git convierte estos
+# archivos a CRLF al hacer checkout aqui, y si viajan tal cual al servidor
+# bash falla con "bad interpreter: /bin/bash^M".
+* text=auto
+*.sh      text eol=lf
+*.conf    text eol=lf
+*.cjs     text eol=lf
+Dockerfile text eol=lf
