@@ -32,10 +32,11 @@ module.exports = {
       // el proxy_pass de despliegue/nginx-monkeds.conf.
       args: 'start --port 3100 --hostname 127.0.0.1',
 
-      // Si en el servidor hay varias versiones de Node (nvm) y la del
-      // sistema no llega a la 22, pon aqui la ruta absoluta de la buena:
-      //   interpreter: '/home/ubuntu/.nvm/versions/node/v22.23.5/bin/node',
-      interpreter: 'node',
+      // Ruta absoluta a proposito. En este servidor conviven dos versiones
+      // de Node: la 20, con la que corren las otras apps de pm2, y la 22,
+      // que es la que necesita Monkeds. Poner 'node' a secas lo dejaria a
+      // merced de la version que tenga activa nvm en ese momento.
+      interpreter: '/home/ubuntu/.nvm/versions/node/v22.23.5/bin/node',
       node_args: '--no-deprecation',
 
       // Next lee el .env del proyecto al arrancar, asi que aqui solo hace
