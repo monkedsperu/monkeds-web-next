@@ -1,5 +1,9 @@
-import 'server-only'
 import type { Payload } from 'payload'
+
+// Sin `import 'server-only'` a proposito, aunque esto sea codigo de
+// servidor: lo importa una coleccion, y las colecciones las carga tambien
+// el CLI de Payload (`payload migrate`) con tsx, fuera de Next. Ahi
+// 'server-only' no resuelve y revienta la migracion.
 
 /**
  * El correo que nos avisa de una cotizacion nueva.
