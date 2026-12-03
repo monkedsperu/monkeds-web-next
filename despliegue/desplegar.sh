@@ -85,20 +85,23 @@ done
   || morir "la web no contesta en el 3100 (codigo $CODIGO). Mira: pm2 logs monkeds-web --lines 80"
 echo "la web contesta en el 3100: $CODIGO"
 
-# --- HTTPS: solo la primera vez ---
-if [ ! -e /etc/nginx/sites-enabled/monkeds ]; then
-  HOST="$(sed -n 's/^ADMIN_HOSTS=\([^,]*\).*/\1/p' .env | tr -d '[:space:]')"
-  [ -n "$HOST" ] || morir "ADMIN_HOSTS esta vacio en .env; no se que nombre poner en el certificado"
+# --- HTTPS ---
+# El archivo se llama monkeds-web y no monkeds: en esta maquina ya hay un
+# /etc/nginx/sites-enabled/monkeds que vino en el snapshot, de otra app.
+SITIO=/etc/nginx/sites-available/monkeds-web
+HOST="$(sed -n 's/^ADMIN_HOSTS=\([^,]*\).*/\1/p' .env | tr -d '[:space:]')"
+[ -n "$HOST" ] || morir "ADMIN_HOSTS esta vacio en .env; no se que nombre poner en el certificado"
 
-  if [ ! -d "/etc/letsencrypt/live/$HOST" ]; then
-    paso "certificado para $HOST"
-    sudo certbot --nginx -d "$HOST" \
-      || morir "certbot fallo. Revisa que el puerto 80 este abierto en Lightsail."
-  fi
+if [ ! -d "/etc/letsencrypt/live/$HOST" ]; then
+  paso "certificado para $HOST"
+  sudo certbot certonly --nginx -d "$HOST" \
+    || morir "certbot fallo. Revisa que el puerto 80 este abierto en Lightsail."
+fi
 
+if ! sudo cmp -s despliegue/nginx-monkeds.conf "$SITIO"; then
   paso "nginx en el 4200"
-  sudo cp despliegue/nginx-monkeds.conf /etc/nginx/sites-available/monkeds
-  sudo ln -sfn /etc/nginx/sites-available/monkeds /etc/nginx/sites-enabled/monkeds
+  sudo cp despliegue/nginx-monkeds.conf "$SITIO"
+  sudo ln -sfn "$SITIO" /etc/nginx/sites-enabled/monkeds-web
   # nginx -t antes de recargar: una configuracion rota tumba tambien el
   # 443, el 4100 y lo demas que sirve esta maquina.
   sudo nginx -t || morir "la configuracion de nginx no pasa el test; no se recargo nada"
