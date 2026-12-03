@@ -1,18 +1,35 @@
 'use client'
 
 import { useState } from 'react'
+import { Captcha } from './Captcha'
 import { Icono } from './Iconos'
 
 type Estado = 'quieto' | 'enviando' | 'listo' | 'error'
+
+const HAY_CAPTCHA = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
 
 /** Alternativa a WhatsApp para quien prefiere que le escribamos nosotros. */
 export function FormularioCotizacion({ resumen }: { resumen?: string }) {
   const [estado, setEstado] = useState<Estado>('quieto')
   const [error, setError] = useState('')
+  const [token, setToken] = useState('')
+  // Cambiarlo vuelve a dibujar el widget. Los tokens de Turnstile valen una
+  // sola vez: si el envío falla, el que teníamos ya está gastado.
+  const [intento, setIntento] = useState(0)
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = Object.fromEntries(new FormData(e.currentTarget))
+
+    // Sin token no se llama a la API. El límite por IP se cuenta antes de
+    // mirar el captcha, así que un envío condenado al fallo le gastaría al
+    // visitante uno de sus cinco intentos por hora.
+    if (HAY_CAPTCHA && !token) {
+      setEstado('error')
+      setError('Espera un segundo a que termine la verificación y vuelve a enviar.')
+      return
+    }
+
     setEstado('enviando')
     setError('')
     try {
@@ -21,6 +38,7 @@ export function FormularioCotizacion({ resumen }: { resumen?: string }) {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           ...datos,
+          captcha: token,
           mensaje: [resumen, datos.mensaje].filter(Boolean).join('\n\n'),
         }),
       })
@@ -30,6 +48,8 @@ export function FormularioCotizacion({ resumen }: { resumen?: string }) {
     } catch (err) {
       setEstado('error')
       setError(err instanceof Error ? err.message : 'No pudimos enviar tu mensaje.')
+      setToken('')
+      setIntento((n) => n + 1)
     }
   }
 
@@ -75,6 +95,8 @@ export function FormularioCotizacion({ resumen }: { resumen?: string }) {
         <span className="spec__k">Qué personaje quieres (opcional)</span>
         <textarea name="mensaje" rows={3} maxLength={2000} />
       </label>
+
+      <Captcha key={intento} alToken={setToken} />
 
       {estado === 'error' && <p className="form-error">{error}</p>}
 

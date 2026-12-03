@@ -769,6 +769,10 @@
 .form-contacto textarea { resize: vertical; }
 .form-contacto button { align-self: flex-start; }
 .form-error { color: #dc2626; font-size: var(--paso--1); font-weight: 700; }
+
+/* El widget de Turnstile. Reserva su alto para que el boton de enviar no
+   pegue un salto cuando Cloudflare termina de dibujarlo. */
+.captcha { min-height: 65px; display: flex; flex-direction: column; gap: .5rem; }
 .form-ok { display: flex; gap: .9rem; align-items: flex-start; margin-top: 2.5rem; padding: 1.25rem;
   border-radius: var(--radio); background: color-mix(in srgb, var(--exito) 12%, transparent);
   color: var(--texto); max-width: 620px; }
