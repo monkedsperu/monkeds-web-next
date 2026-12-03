@@ -35,35 +35,72 @@ type Cotizacion = {
   mensaje?: string | null
 }
 
+const SERVICIOS: Record<string, string> = {
+  figura: 'Figura de colección (proceso completo)',
+  impresion: 'Solo impresión 3D',
+  pintado: 'Solo pintado',
+  modelado: 'Modelado 3D',
+  clase: 'Clases',
+  catalogo: 'Pieza del catálogo',
+}
+
 export async function avisarCotizacion(payload: Payload, doc: Cotizacion) {
   if (!DESTINO || !process.env.SMTP_HOST) return
 
   const nombre = limpio(doc.contactoNombre)
   const whatsapp = String(doc.contactoWhatsapp ?? '').replace(/\D/g, '')
   const enlace = `${SITIO}/admin/collections/cotizaciones/${doc.id}`
+  const texto = String(doc.mensaje ?? '')
+
+  // El resumen que arma el cotizador trae esta linea. Sacarla al asunto es
+  // lo que permite saber si una cotizacion merece atencion inmediata sin
+  // abrir nada.
+  const estimado = texto.match(/Estimado:\s*(.+)/)?.[1]?.trim()
 
   const filas = [
-    ['Nombre', nombre],
-    ['WhatsApp', whatsapp ? `<a href="https://wa.me/51${whatsapp}">+51 ${whatsapp}</a>` : '-'],
+    ['Nombre', nombre || '-'],
+    [
+      'WhatsApp',
+      whatsapp
+        ? `<a href="https://wa.me/51${whatsapp}" style="color:#111">+51 ${whatsapp}</a>`
+        : '-',
+    ],
     ['Email', doc.contactoEmail ? limpio(doc.contactoEmail) : '-'],
-    ['Servicio', limpio(doc.servicio)],
+    ['Servicio', limpio(SERVICIOS[String(doc.servicio)] ?? doc.servicio)],
   ]
     .map(
       ([k, v]) =>
-        `<tr><td style="padding:4px 12px 4px 0;color:#6b7280">${k}</td><td style="padding:4px 0"><b>${v}</b></td></tr>`,
+        `<tr><td style="padding:5px 16px 5px 0;color:#6b7280;white-space:nowrap">${k}</td><td style="padding:5px 0"><b>${v}</b></td></tr>`,
     )
     .join('')
 
   try {
     await payload.sendEmail({
       to: DESTINO,
-      subject: `Cotizacion nueva de ${nombre || 'alguien'}`,
+      subject: estimado
+        ? `Cotizacion de ${nombre || 'alguien'} — ${estimado}`
+        : `Cotizacion nueva de ${nombre || 'alguien'}`,
       html: `
-        <div style="font-family:system-ui,sans-serif;font-size:15px;color:#111">
-          <h2 style="margin:0 0 16px">Cotizacion nueva</h2>
-          <table style="border-collapse:collapse;margin-bottom:16px">${filas}</table>
-          ${doc.mensaje ? `<p style="white-space:pre-wrap;background:#f3f4f6;padding:12px;border-radius:6px">${limpio(doc.mensaje)}</p>` : ''}
-          <p style="margin-top:20px"><a href="${enlace}">Abrir en el panel</a></p>
+        <div style="font-family:system-ui,sans-serif;font-size:15px;color:#111;max-width:640px">
+          <h2 style="margin:0 0 4px">Cotización nueva</h2>
+          ${estimado ? `<p style="margin:0 0 16px;font-size:22px;font-weight:800">${limpio(estimado)}</p>` : ''}
+
+          <table style="border-collapse:collapse;margin-bottom:18px">${filas}</table>
+
+          ${
+            texto
+              ? `<div style="white-space:pre-wrap;background:#f3f4f6;padding:14px 16px;border-radius:8px;line-height:1.6">${limpio(texto)}</div>`
+              : '<p style="color:#6b7280">No escribió nada en el mensaje.</p>'
+          }
+
+          <p style="margin:22px 0 0">
+            ${
+              whatsapp
+                ? `<a href="https://wa.me/51${whatsapp}" style="display:inline-block;background:#ffcd11;color:#111;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:700">Responder por WhatsApp</a>&nbsp;&nbsp;`
+                : ''
+            }
+            <a href="${enlace}" style="color:#6b7280">Abrir en el panel</a>
+          </p>
         </div>
       `,
     })

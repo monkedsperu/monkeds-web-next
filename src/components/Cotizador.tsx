@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
+import { FormularioCotizacion } from './FormularioCotizacion'
 import type { Precio } from '@/payload-types'
 import { ALTO_MAX, calcular, MARCAS, type EstadoCotizacion } from '@/lib/cotizacion'
 import { Escena } from './Escena'
@@ -63,6 +64,7 @@ export function Cotizador({
     'El personaje que quiero es:'
 
   return (
+    <>
     <div className="cotizador">
       <div className="form">
         <div className="campo">
@@ -301,6 +303,12 @@ export function Cotizador({
         </div>
       </aside>
     </div>
+
+    {/* El formulario va aqui dentro y no suelto en la pagina para que
+        reciba el mismo resumen que el boton de WhatsApp. Antes estaba
+        fuera y llegaba una cotizacion sin decir que queria el cliente. */}
+    <FormularioCotizacion resumen={mensaje} />
+    </>
   )
 }
 

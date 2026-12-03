@@ -4,7 +4,6 @@ import type { Metadata } from 'next'
 import { getConfiguracion, getPrecios } from '@/lib/datos'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Cotizador } from '@/components/Cotizador'
-import { FormularioCotizacion } from '@/components/FormularioCotizacion'
 import { Cabecera, CierreWhatsapp, Datos, Proceso } from '@/components/Secciones'
 
 export const metadata: Metadata = {
@@ -36,8 +35,9 @@ export default async function Cotizar() {
       <section className="seccion" style={{ background: 'var(--fondo-alt)' }}>
         <div className="contenedor">
           <Cabecera titulo="Arma tu pedido" ojo="Precio al instante" />
+          {/* El formulario de contacto lo pinta el Cotizador, para que
+              salga con el resumen de lo que el cliente configuro. */}
           <Cotizador precios={precios} whatsapp={config.whatsapp} silueta={silueta} />
-          <FormularioCotizacion />
           <Datos />
         </div>
       </section>
