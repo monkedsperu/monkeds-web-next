@@ -273,13 +273,14 @@ la llave no da shell, da git.
 
 ```bash
 cd ~
-git clone git@github.com:monkedsperu/monkeds-web-next.git monkeds
-cd monkeds
+git clone git@github.com:monkedsperu/monkeds-web-next.git
+cd monkeds-web-next
 ```
 
-Fíjate en el `monkeds` del final: la carpeta se llama así, no
-`monkeds-web-next`. Todo el resto del manual, y el `cwd` de pm2, dan por
-hecho que el proyecto está en `/home/ubuntu/monkeds`.
+El proyecto queda en `/home/ubuntu/monkeds-web-next`. Esa ruta está
+escrita en el `cwd` de `despliegue/ecosystem.config.cjs` y en
+`despliegue/respaldo.sh`: si lo clonas en otro sitio, hay que cambiarla
+en los dos.
 
 > **Alternativa sin git**, si prefieres no montar la llave. Desde tu PC con
 > Git Bash:
@@ -288,7 +289,7 @@ hecho que el proyecto está en `/home/ubuntu/monkeds`.
 > tar --exclude=node_modules --exclude=.next --exclude=.git -czf monkeds.tgz .
 > scp monkeds.tgz ubuntu@34.225.2.242:~/
 > ```
-> y en el servidor: `mkdir monkeds && tar -xzf ~/monkeds.tgz -C monkeds`.
+> y en el servidor: `mkdir monkeds-web-next && tar -xzf ~/monkeds.tgz -C monkeds-web-next`.
 > Pero entonces cada cambio futuro es repetir todo esto a mano, y el paso 18
 > deja de servirte.
 
@@ -299,7 +300,7 @@ hecho que el proyecto está en `/home/ubuntu/monkeds`.
 **Este es el paso que más se falla.** Tómate cinco minutos.
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 cp .env.example .env
 nano .env
 ```
@@ -375,7 +376,7 @@ cientos de registros de bots que te entraron la última vez.
 ## 10. Arrancar la base de datos
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 docker compose up -d
 docker compose ps        # postgres debe decir "healthy"
 ```
@@ -432,13 +433,13 @@ tar -czf archivos.tgz media archivos-modelo
 ### 12.2 Subirlos
 
 ```bash
-scp datos.sql.gz archivos.tgz ubuntu@34.225.2.242:~/monkeds/
+scp datos.sql.gz archivos.tgz ubuntu@34.225.2.242:~/monkeds-web-next/
 ```
 
 ### 12.3 Meterlos (en el servidor)
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 gunzip -c datos.sql.gz | docker exec -i $(docker compose ps -q postgres) \
   psql -U monkeds -d monkeds
 tar -xzf archivos.tgz
@@ -469,7 +470,7 @@ Mira lo que apuntaste de `free -h`:
 **Si RAM + swap suman 6 GB o más:**
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 npm run build
 ```
 
@@ -477,7 +478,7 @@ npm run build
 el techo para que el compilado no se lleve nada por delante:
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 NODE_OPTIONS="--no-deprecation --max-old-space-size=1536" npx next build
 ```
 
@@ -493,7 +494,7 @@ Al final tiene que decir `✓ Generating static pages`.
 ## 14. Arrancar con pm2
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 nano despliegue/ecosystem.config.cjs
 ```
 
@@ -554,7 +555,7 @@ viene relleno con lo tuyo: el puerto 4200, tu hostname y la ruta del
 certificado que acabas de sacar. **No hay nada que editar dentro.**
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 sudo cp despliegue/nginx-monkeds.conf /etc/nginx/sites-available/monkeds
 sudo ln -s /etc/nginx/sites-available/monkeds /etc/nginx/sites-enabled/
 sudo nginx -t
@@ -645,7 +646,7 @@ y subido a GitHub:
 
 ```bash
 ssh ubuntu@34.225.2.242
-cd ~/monkeds
+cd ~/monkeds-web-next
 git pull
 npm ci                      # solo si cambiaron las dependencias
 npm run payload migrate     # solo si hay migraciones nuevas
@@ -666,7 +667,7 @@ Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes 
 catálogo entero y las 166 fotos.
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 chmod +x despliegue/respaldo.sh
 mkdir -p ~/respaldos
 ./despliegue/respaldo.sh        # pruébalo a mano primero
@@ -682,7 +683,7 @@ crontab -e
 y pega al final, sin borrar lo que ya tengas ahí:
 
 ```
-15 4 * * * /home/ubuntu/monkeds/despliegue/respaldo.sh >> /home/ubuntu/respaldos/registro.txt 2>&1
+15 4 * * * /home/ubuntu/monkeds-web-next/despliegue/respaldo.sh >> /home/ubuntu/respaldos/registro.txt 2>&1
 ```
 
 > **Un respaldo en el mismo disco que el original no es un respaldo.** En
@@ -699,7 +700,7 @@ y pega al final, sin borrar lo que ya tengas ahí:
 ### Restaurar
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 gunzip -c ~/respaldos/base_FECHA.sql.gz \
   | docker exec -i $(docker compose ps -q postgres) psql -U monkeds -d monkeds
 tar -xzf ~/respaldos/archivos_FECHA.tar.gz
@@ -767,7 +768,7 @@ sudo ss -ltnp | sort -t: -k2 -n                # quién escucha qué
 | pm2 dice `errored` y reinicia en bucle | Casi siempre la versión de Node. Comprueba `node -v` y la línea `interpreter` del ecosystem. |
 | El formulario rechaza todo | Faltan las claves de Turnstile, o tu hostname no está en los Hostnames del widget en Cloudflare. |
 | El sitemap dice `localhost`, o los enlaces pierden el `:4200` | `NEXT_PUBLIC_SITE_URL` mal, **o** no recompilaste después de cambiarla. |
-| Las fotos no cargan | ¿Existe la carpeta `media/`? ¿Es tuya? `sudo chown -R $USER:$USER ~/monkeds/media` |
+| Las fotos no cargan | ¿Existe la carpeta `media/`? ¿Es tuya? `sudo chown -R $USER:$USER ~/monkeds-web-next/media` |
 | Al subir una foto: `413` | Falta `client_max_body_size 100M` en el bloque de nginx. |
 | El `build` muere sin decir nada | Se quedó sin memoria. Paso 13. |
 | `ECONNREFUSED ... 5433` | Postgres no está arriba: `docker compose up -d`. |
@@ -778,7 +779,7 @@ sudo ss -ltnp | sort -t: -k2 -n                # quién escucha qué
 **Reiniciar solo lo de Monkeds, sin tocar el resto:**
 
 ```bash
-cd ~/monkeds
+cd ~/monkeds-web-next
 docker compose restart
 pm2 reload monkeds-web
 ```

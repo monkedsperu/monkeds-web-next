@@ -7,14 +7,14 @@
 #
 #   chmod +x despliegue/respaldo.sh
 #   crontab -e      # y pegar:
-#   15 4 * * * /home/ubuntu/monkeds/despliegue/respaldo.sh >> /home/ubuntu/respaldos/registro.txt 2>&1
+#   15 4 * * * /home/ubuntu/monkeds-web-next/despliegue/respaldo.sh >> /home/ubuntu/respaldos/registro.txt 2>&1
 #
 # Un respaldo que vive en el mismo disco que el original no es un respaldo:
 # cuando esto funcione, manda la carpeta a S3 (ver DESPLIEGUE.md).
 
 set -euo pipefail
 
-PROYECTO="${PROYECTO:-/home/ubuntu/monkeds}"
+PROYECTO="${PROYECTO:-/home/ubuntu/monkeds-web-next}"
 DESTINO="${DESTINO:-/home/ubuntu/respaldos}"
 DIAS="${DIAS:-14}"
 FECHA="$(date +%Y-%m-%d_%H%M)"

@@ -1,7 +1,7 @@
 /**
  * pm2: como arranca Monkeds en el servidor.
  *
- *   cd ~/monkeds
+ *   cd ~/monkeds-web-next
  *   pm2 start despliegue/ecosystem.config.cjs
  *   pm2 save        # para que vuelva sola cuando reinicies la maquina
  *
@@ -17,8 +17,8 @@ module.exports = {
       // llamada "monkeds". Dos apps con el mismo nombre se pisan.
       name: 'monkeds-web',
 
-      // CAMBIAR si el proyecto no esta en /home/ubuntu/monkeds.
-      cwd: '/home/ubuntu/monkeds',
+      // CAMBIAR si el proyecto no esta en /home/ubuntu/monkeds-web-next.
+      cwd: '/home/ubuntu/monkeds-web-next',
 
       // Se llama al binario de Next directo y no a "npm run start": npm se
       // queda en medio como proceso padre y se traga las senales, asi que
@@ -51,7 +51,7 @@ module.exports = {
       // desmadra, pm2 la reinicia antes de que el kernel mate algo al azar.
       max_memory_restart: '1200M',
 
-      // Un solo sitio donde mirar cuando algo falla:  pm2 logs monkeds
+      // Un solo sitio donde mirar cuando algo falla:  pm2 logs monkeds-web
       merge_logs: true,
       time: true,
     },
