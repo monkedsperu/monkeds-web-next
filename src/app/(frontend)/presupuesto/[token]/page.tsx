@@ -1,3 +1,5 @@
+import { readFile } from 'fs/promises'
+import path from 'path'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getPayload } from 'payload'
@@ -65,7 +67,12 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
   const fecha = (d: Date) =>
     d.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' })
 
+  const isotipo = await readFile(path.join(process.cwd(), 'public', 'isotipo.svg'), 'utf8')
+    .then((t) => t.replace(/<\?xml[\s\S]*?\?>/, ''))
+    .catch(() => '')
+
   const imagen = typeof p.imagen === 'object' && p.imagen ? p.imagen : null
+  const qr = typeof cfg.yapeQR === 'object' && cfg.yapeQR ? cfg.yapeQR : null
   const numero = String(p.id).padStart(4, '0')
 
   // La ficha: solo las filas que tienen algo. Un presupuesto lleno de
@@ -95,9 +102,14 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
   return (
     <main className="presu">
       <header className="presu__top">
-        <div>
-          <div className="presu__marca">MONKEDS</div>
-          <p className="presu__sub">Figuras de colección hechas a mano · Breña, Lima</p>
+        <div className="presu__identidad">
+          {isotipo && (
+            <span className="presu__iso" dangerouslySetInnerHTML={{ __html: isotipo }} />
+          )}
+          <div>
+            <div className="presu__marca">MONKEDS</div>
+            <p className="presu__sub">Figuras de colección hechas a mano · Breña, Lima</p>
+          </div>
         </div>
         <div className="presu__meta">
           <div>
@@ -194,27 +206,55 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
         </section>
       )}
 
-      <section>
-        <h2 className="presu__h2">Cómo pagar</h2>
-        <div className="presu__pagos">
-          {cfg.yapeNumero && (
-            <div className="presu__pago">
-              <div className="presu__pago-k">Yape</div>
-              <div className="presu__pago-v">{telefono(cfg.yapeNumero)}</div>
-              {cfg.yapeTitular && <div className="presu__fino">{cfg.yapeTitular}</div>}
-            </div>
-          )}
-          {cfg.banco && (
-            <div className="presu__pago">
-              <div className="presu__pago-k">Transferencia · {cfg.banco}</div>
-              {cfg.cuenta && <div className="presu__pago-v">{cfg.cuenta}</div>}
-              {cfg.cci && <div className="presu__fino">CCI {cfg.cci}</div>}
-              {cfg.bancoTitular && <div className="presu__fino">{cfg.bancoTitular}</div>}
-            </div>
-          )}
-        </div>
-        {costos.condiciones && <p className="presu__cond">{costos.condiciones}</p>}
-      </section>
+      {(cfg.yapeNumero || cfg.banco) && (
+        <section>
+          <h2 className="presu__h2">Cómo pagar</h2>
+          <div className="presu__pagos">
+            {cfg.yapeNumero && (
+              <div className="presu__pago">
+                <div className="presu__pago-k">Yape</div>
+                <div className="presu__pago-v">{telefono(cfg.yapeNumero)}</div>
+                {cfg.yapeTitular && <div className="presu__fino">{cfg.yapeTitular}</div>}
+                {/* El QR vale más que el número: se escanea y ya. */}
+                {qr?.url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="presu__qr" src={qr.url} alt="Código QR de Yape de Monkeds" />
+                )}
+              </div>
+            )}
+            {cfg.banco && (
+              <div className="presu__pago">
+                <div className="presu__pago-k">Transferencia bancaria</div>
+                <div className="presu__pago-v">{cfg.banco}</div>
+                <dl className="presu__cuentas">
+                  {cfg.cuenta && (
+                    <>
+                      <dt>Cuenta</dt>
+                      <dd>{cfg.cuenta}</dd>
+                    </>
+                  )}
+                  {cfg.cci && (
+                    <>
+                      <dt>CCI</dt>
+                      <dd>{cfg.cci}</dd>
+                    </>
+                  )}
+                  {cfg.bancoTitular && (
+                    <>
+                      <dt>Titular</dt>
+                      <dd>{cfg.bancoTitular}</dd>
+                    </>
+                  )}
+                </dl>
+                <p className="presu__fino">
+                  El CCI es el que necesitas si transfieres desde otro banco.
+                </p>
+              </div>
+            )}
+          </div>
+          {costos.condiciones && <p className="presu__cond">{costos.condiciones}</p>}
+        </section>
+      )}
 
       <footer className="presu__pie">
         <p>

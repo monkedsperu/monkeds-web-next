@@ -28,7 +28,13 @@ const dirname = path.dirname(filename)
 export default buildConfig({
   admin: {
     user: Users.slug,
-    meta: { titleSuffix: ' - Monkeds' },
+    meta: {
+      titleSuffix: ' - Monkeds',
+      // El icono de la pestana. Sin esto el navegador sigue enseñando el
+      // de Payload, que es lo que se ve en la pestaña aunque el logo de
+      // dentro ya sea el nuestro.
+      icons: [{ rel: 'icon', type: 'image/svg+xml', url: '/icono-monkeds.svg' }],
+    },
     importMap: { baseDir: path.resolve(dirname) },
     // El logotipo de Payload fuera: el panel es de Monkeds. Tras tocar
     // esto hay que correr `npm run payload generate:importmap`.
