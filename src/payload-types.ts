@@ -70,6 +70,7 @@ export interface Config {
     piezas: Pieza;
     pedidos: Pedido;
     cotizaciones: Cotizacione;
+    presupuestos: Presupuesto;
     modelos: Modelo;
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
@@ -92,6 +93,7 @@ export interface Config {
     piezas: PiezasSelect<false> | PiezasSelect<true>;
     pedidos: PedidosSelect<false> | PedidosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
+    presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     modelos: ModelosSelect<false> | ModelosSelect<true>;
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
@@ -113,12 +115,14 @@ export interface Config {
     configuracion: Configuracion;
     portada: Portada;
     precios: Precio;
+    costos: Costo;
     aviso: Aviso;
   };
   globalsSelect: {
     configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
     portada: PortadaSelect<false> | PortadaSelect<true>;
     precios: PreciosSelect<false> | PreciosSelect<true>;
+    costos: CostosSelect<false> | CostosSelect<true>;
     aviso: AvisoSelect<false> | AvisoSelect<true>;
   };
   locale: null;
@@ -434,6 +438,90 @@ export interface Cotizacione {
   createdAt: string;
 }
 /**
+ * Calcula el coste real de una pieza y genera el PDF para el cliente.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "presupuestos".
+ */
+export interface Presupuesto {
+  id: number;
+  titulo: string;
+  estado: 'borrador' | 'enviado' | 'aceptado' | 'rechazado';
+  cliente?: string | null;
+  clienteWhatsapp?: string | null;
+  /**
+   * Opcional. Enlaza con lo que pidió por la web.
+   */
+  cotizacion?: (number | null) | Cotizacione;
+  /**
+   * Decide pinturas y empaque.
+   */
+  tamano: 'chica' | 'mediana' | 'grande';
+  /**
+   * Los insumos fijos no se multiplican.
+   */
+  cantidad: number;
+  /**
+   * El peso que te da el slicer, con soportes.
+   */
+  gramosResina?: number | null;
+  horasResina?: number | null;
+  gramosFilamento?: number | null;
+  horasFilamento?: number | null;
+  /**
+   * Todo: preparación, limpieza, lijado, pintado, empaque.
+   */
+  horasTrabajo?: number | null;
+  mezclaResina?: number | null;
+  mezclaFilamento?: number | null;
+  desglose?:
+    | {
+        concepto?: string | null;
+        monto?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  subtotal?: number | null;
+  utilidad?: number | null;
+  valorNeto?: number | null;
+  igv?: number | null;
+  renta?: number | null;
+  precioCalculado?: number | null;
+  /**
+   * Déjalo vacío para usar el calculado. Útil para redondear.
+   */
+  precioManual?: number | null;
+  precioUnitario?: number | null;
+  /**
+   * Es el que sale en el PDF del cliente.
+   */
+  precioFinal?: number | null;
+  /**
+   * Lo que va bajo el título en el PDF. Sin hablar de costes ni de horas.
+   */
+  descripcion?: string | null;
+  semanas?: number | null;
+  /**
+   * Vacío = se usa la lista por defecto de Costos de producción.
+   */
+  incluye?:
+    | {
+        punto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Sale arriba en el PDF. Una render, un boceto o una foto similar.
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Se genera solo al guardar. El PDF está en /presupuesto/<este token>.
+   */
+  token?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * STL a la venta. Requieren cuenta para descargar.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -640,6 +728,10 @@ export interface PayloadLockedDocument {
         value: number | Cotizacione;
       } | null)
     | ({
+        relationTo: 'presupuestos';
+        value: number | Presupuesto;
+      } | null)
+    | ({
         relationTo: 'modelos';
         value: number | Modelo;
       } | null)
@@ -841,6 +933,54 @@ export interface CotizacionesSelect<T extends boolean = true> {
         precioEstimado?: T;
       };
   notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "presupuestos_select".
+ */
+export interface PresupuestosSelect<T extends boolean = true> {
+  titulo?: T;
+  estado?: T;
+  cliente?: T;
+  clienteWhatsapp?: T;
+  cotizacion?: T;
+  tamano?: T;
+  cantidad?: T;
+  gramosResina?: T;
+  horasResina?: T;
+  gramosFilamento?: T;
+  horasFilamento?: T;
+  horasTrabajo?: T;
+  mezclaResina?: T;
+  mezclaFilamento?: T;
+  desglose?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  utilidad?: T;
+  valorNeto?: T;
+  igv?: T;
+  renta?: T;
+  precioCalculado?: T;
+  precioManual?: T;
+  precioUnitario?: T;
+  precioFinal?: T;
+  descripcion?: T;
+  semanas?: T;
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  imagen?: T;
+  token?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1260,6 +1400,77 @@ export interface Precio {
   createdAt?: string | null;
 }
 /**
+ * Las tarifas con las que se calculan tus presupuestos. Cámbialas cuando suba la resina o el dólar, y todos los presupuestos nuevos salen con los números al día.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "costos".
+ */
+export interface Costo {
+  id: number;
+  /**
+   * La resina y el filamento se compran en dólares.
+   */
+  tipoCambio: number;
+  resinaPrecioKgUsd: number;
+  /**
+   * Fondo para reponer la GKTwo y las estaciones.
+   */
+  resinaDepreciacionHora: number;
+  resinaElectricidadHora: number;
+  filamentoPrecioKgUsd: number;
+  /**
+   * Una FDM es más barata de tener que una de resina.
+   */
+  filamentoDepreciacionHora: number;
+  filamentoElectricidadHora: number;
+  pagoPorHora: number;
+  /**
+   * El resto va a la parte comercial. 70 significa 70/30.
+   */
+  pctTecnico: number;
+  /**
+   * Guantes, papel, alcohol.
+   */
+  insumosTaller: number;
+  /**
+   * Colchón sobre el material: impresiones fallidas y mermas.
+   */
+  pctFallas: number;
+  /**
+   * Lo que queda para la empresa sobre el coste de producción.
+   */
+  pctGanancia: number;
+  porTamano: {
+    chicaPinturas: number;
+    chicaPackaging: number;
+    medianaPinturas: number;
+    medianaPackaging: number;
+    grandePinturas: number;
+    grandePackaging: number;
+  };
+  /**
+   * Se traslada al cliente.
+   */
+  pctIgv: number;
+  pctRenta: number;
+  /**
+   * Te protege de una subida de la resina o del dólar.
+   */
+  validezDias: number;
+  /**
+   * Aparece en el PDF. En cada presupuesto puedes cambiarlo.
+   */
+  incluye?:
+    | {
+        punto: string;
+        id?: string | null;
+      }[]
+    | null;
+  condiciones?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * El cartel que aparece al entrar a la web. Si lo apagas, no sale nada.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1430,6 +1641,47 @@ export interface PreciosSelect<T extends boolean = true> {
   margenEstimado?: T;
   umbralAdelanto30?: T;
   nota?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "costos_select".
+ */
+export interface CostosSelect<T extends boolean = true> {
+  tipoCambio?: T;
+  resinaPrecioKgUsd?: T;
+  resinaDepreciacionHora?: T;
+  resinaElectricidadHora?: T;
+  filamentoPrecioKgUsd?: T;
+  filamentoDepreciacionHora?: T;
+  filamentoElectricidadHora?: T;
+  pagoPorHora?: T;
+  pctTecnico?: T;
+  insumosTaller?: T;
+  pctFallas?: T;
+  pctGanancia?: T;
+  porTamano?:
+    | T
+    | {
+        chicaPinturas?: T;
+        chicaPackaging?: T;
+        medianaPinturas?: T;
+        medianaPackaging?: T;
+        grandePinturas?: T;
+        grandePackaging?: T;
+      };
+  pctIgv?: T;
+  pctRenta?: T;
+  validezDias?: T;
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  condiciones?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -14,9 +14,11 @@ import { Piezas } from './collections/Piezas'
 import { Pedidos } from './collections/Pedidos'
 import { Cotizaciones } from './collections/Cotizaciones'
 import { Intentos } from './collections/Intentos'
+import { Presupuestos } from './collections/Presupuestos'
 import { ArchivosModelo, Licencias, Modelos } from './collections/Modelos'
 import { Aviso } from './globals/Aviso'
 import { Configuracion } from './globals/Configuracion'
+import { Costos } from './globals/Costos'
 import { Portada } from './globals/Portada'
 import { Precios } from './globals/Precios'
 
@@ -38,8 +40,8 @@ export default buildConfig({
     },
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
-  collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Paginas, Media, Users, Intentos],
-  globals: [Configuracion, Portada, Precios, Aviso],
+  collections: [Piezas, Pedidos, Cotizaciones, Presupuestos, Modelos, Licencias, ArchivosModelo, Paginas, Media, Users, Intentos],
+  globals: [Configuracion, Portada, Precios, Costos, Aviso],
   // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
   // vista de cuadricula y miniaturas, y el boton de cambiar de vista.
   folders: { collectionSpecific: true },

@@ -48,7 +48,9 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
 fi
 
 paso "migraciones"
-npm run payload migrate
+# --forceAcceptWarning: en un despliegue automatico nadie puede contestar
+# a un "estas seguro?". Las migraciones vienen revisadas en el repositorio.
+npm run payload migrate -- --forceAcceptWarning
 
 if [ -f datos.sql.gz ]; then
   paso "importando datos.sql.gz"

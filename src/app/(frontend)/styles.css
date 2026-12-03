@@ -899,3 +899,64 @@
   .plegable::details-content { block-size: auto !important; content-visibility: visible !important; }
   .plegable > summary::after { display: none; }
 }
+
+/* ── El presupuesto en PDF ───────────────────────────────────────────────
+   Pensado para una hoja A4. Colores planos y tipografía grande: esto se
+   imprime o se manda por WhatsApp, y se lee en un móvil. */
+.presu { max-width: 760px; margin: 0 auto; padding: 3rem 1.5rem 5rem;
+  background: #fff; color: #111; }
+.presu__top { display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 2rem; flex-wrap: wrap; padding-bottom: 1.25rem; border-bottom: 3px solid var(--cat); }
+.presu__marca { font-size: 2rem; font-weight: 900; letter-spacing: .04em; line-height: 1; }
+.presu__sub { margin: .35rem 0 0; font-size: .85rem; color: #6b7280; }
+.presu__meta { text-align: right; font-size: .85rem; color: #6b7280; line-height: 1.7; }
+.presu__meta b { color: #111; }
+.presu__vence { color: #111; font-weight: 700; }
+.presu__para { margin: 1.5rem 0 0; font-size: 1rem; color: #6b7280; }
+.presu__para b { color: #111; }
+
+.presu__obra { display: flex; gap: 1.5rem; align-items: flex-start; margin: 1.25rem 0 2rem; }
+.presu__foto { width: 180px; height: 180px; object-fit: cover; border-radius: 10px; flex: none; }
+.presu__obra h1 { margin: 0 0 .5rem; font-size: 1.75rem; line-height: 1.15; }
+.presu__desc { margin: 0 0 .5rem; color: #374151; line-height: 1.6; white-space: pre-wrap; }
+
+.presu__precio { display: flex; gap: 1rem; flex-wrap: wrap;
+  background: #111; color: #fff; border-radius: 12px; padding: 1.5rem 1.75rem; }
+.presu__precio > div { flex: 1 1 180px; }
+.presu__k { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; opacity: .6; }
+.presu__v { font-size: 2.75rem; font-weight: 900; line-height: 1.05; margin: .15rem 0;
+  color: var(--cat); }
+.presu__pv { font-size: 1.75rem; font-weight: 800; line-height: 1.2; margin: .15rem 0; }
+.presu__plazo { text-align: right; }
+
+.presu__h2 { margin: 2rem 0 .75rem; font-size: 1.05rem; text-transform: uppercase;
+  letter-spacing: .06em; color: #6b7280; }
+.presu__lista { margin: 0; padding: 0; list-style: none; }
+.presu__lista li { padding: .45rem 0 .45rem 1.6rem; position: relative; line-height: 1.5;
+  border-bottom: 1px solid #f3f4f6; }
+.presu__lista li::before { content: ''; position: absolute; left: .25rem; top: .95rem;
+  width: 7px; height: 7px; background: var(--cat); border-radius: 50%; }
+.presu__cond { margin: 0; white-space: pre-wrap; line-height: 1.7; color: #374151; }
+
+.presu__pie { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid #e5e7eb;
+  font-size: .85rem; color: #6b7280; }
+.presu__pie p { margin: 0 0 .4rem; }
+.presu__fino { font-size: .78rem; color: #9ca3af; line-height: 1.5; }
+.presu__acciones { margin-top: 2.5rem; text-align: center; }
+.presu__acciones .presu__fino { margin-top: .75rem; }
+
+@media (max-width: 560px) {
+  .presu__obra { flex-direction: column; }
+  .presu__foto { width: 100%; height: 220px; }
+  .presu__plazo { text-align: left; }
+}
+
+@media print {
+  /* Fuera todo lo que no es el documento: la barra, el pie del sitio, el
+     aviso emergente y el propio boton de imprimir. */
+  .barra, .pie, .aviso, .no-imprimir { display: none !important; }
+  .presu { padding: 0; max-width: none; }
+  .presu__precio { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .presu__lista li, .presu__obra, .presu__precio { break-inside: avoid; }
+  @page { margin: 14mm; }
+}
