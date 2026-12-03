@@ -960,3 +960,27 @@
   .presu__lista li, .presu__obra, .presu__precio { break-inside: avoid; }
   @page { margin: 14mm; }
 }
+
+/* Ficha y cuenta del presupuesto */
+.presu__ficha { width: 100%; border-collapse: collapse; }
+.presu__ficha th { text-align: left; font-weight: 400; color: #6b7280; width: 190px;
+  padding: .45rem 1rem .45rem 0; vertical-align: top; font-size: .92rem; }
+.presu__ficha td { padding: .45rem 0; font-weight: 600; }
+.presu__ficha tr + tr th, .presu__ficha tr + tr td { border-top: 1px solid #f3f4f6; }
+
+.presu__cuenta { width: 100%; border-collapse: collapse; }
+.presu__cuenta td { padding: .5rem 0; }
+.presu__cuenta td:last-child { text-align: right; font-variant-numeric: tabular-nums;
+  white-space: nowrap; font-weight: 600; }
+.presu__cuenta tr + tr td { border-top: 1px solid #f3f4f6; }
+.presu__cuenta-sub td { font-weight: 700; border-top: 2px solid #e5e7eb !important; }
+
+.presu__pagos { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.presu__pago { flex: 1 1 240px; border: 1px solid #e5e7eb; border-radius: 10px;
+  padding: .9rem 1.1rem; }
+.presu__pago-k { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
+  color: #6b7280; margin-bottom: .2rem; }
+.presu__pago-v { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums;
+  margin-bottom: .15rem; }
+.presu__acciones { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
+.presu__acciones .presu__fino { flex: 1 0 100%; text-align: center; }

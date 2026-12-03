@@ -63,6 +63,10 @@ export type Costeo = {
   subtotal: number
   utilidad: number
   valorNeto: number
+  /** Extras y envío: ya son precio de venta, no pasan por el margen. */
+  adicionales: number
+  /** Sobre lo que se calculan los impuestos. */
+  baseImponible: number
   igv: number
   renta: number
   precioFinal: number
@@ -107,7 +111,17 @@ export function tarifasDesdeGlobal(g: Record<string, unknown>): Tarifas {
   }
 }
 
-export function costear(p: Proyecto, t: Tarifas): Costeo {
+/**
+ * Extras (luces LED, placa grabada) y envío.
+ *
+ * Van aparte del coste de producción a propósito: aquí ya pones el precio
+ * de venta, no lo que te cuesta, así que no deben pasar por el margen de
+ * ganancia otra vez. Sí entran en la base del IGV, porque en Perú el
+ * traslado se factura.
+ */
+export type Adicional = { concepto: string; monto: number }
+
+export function costear(p: Proyecto, t: Tarifas, adicionales: Adicional[] = []): Costeo {
   const unidades = Math.max(1, p.cantidad || 1)
 
   const costeGramoResina = (t.resinaPrecioKgUsd * t.tipoCambio) / 1000
@@ -153,9 +167,13 @@ export function costear(p: Proyecto, t: Tarifas): Costeo {
   const subtotal = r2(lineas.reduce((s, l) => s + l.monto, 0))
   const utilidad = r2(subtotal * (t.pctGanancia / 100))
   const valorNeto = r2(subtotal + utilidad)
-  const igv = r2(valorNeto * (t.pctIgv / 100))
-  const renta = r2(valorNeto * (t.pctRenta / 100))
-  const precioFinal = r2(valorNeto + igv + renta)
+
+  const sumaAdicionales = r2(adicionales.reduce((s, a) => s + (a.monto || 0), 0))
+  const baseImponible = r2(valorNeto + sumaAdicionales)
+
+  const igv = r2(baseImponible * (t.pctIgv / 100))
+  const renta = r2(baseImponible * (t.pctRenta / 100))
+  const precioFinal = r2(baseImponible + igv + renta)
 
   return {
     mezcla,
@@ -163,6 +181,8 @@ export function costear(p: Proyecto, t: Tarifas): Costeo {
     subtotal,
     utilidad,
     valorNeto,
+    adicionales: sumaAdicionales,
+    baseImponible,
     igv,
     renta,
     precioFinal,

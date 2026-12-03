@@ -88,6 +88,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <Icono nombre="whatsapp" grosor={1.8} />
           <span className="flota__txt">Escríbenos</span>
         </a>
+
+        {/* Analitica de Cloudflare: visitas, paginas mas vistas y de donde
+            viene la gente. Sin cookies, asi que no hace falta banner de
+            consentimiento. Si no hay token configurado, no se carga nada. */}
+        {process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN && (
+          <script
+            defer
+            src="https://static.cloudflareinsights.com/beacon.min.js"
+            data-cf-beacon={JSON.stringify({
+              token: process.env.NEXT_PUBLIC_CF_ANALYTICS_TOKEN,
+            })}
+          />
+        )}
       </body>
     </html>
   )

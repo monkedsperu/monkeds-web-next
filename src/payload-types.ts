@@ -438,40 +438,69 @@ export interface Cotizacione {
   createdAt: string;
 }
 /**
- * Calcula el coste real de una pieza y genera el PDF para el cliente.
+ * Calcula el coste real de una pieza y genera el enlace para el cliente.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "presupuestos".
  */
 export interface Presupuesto {
   id: number;
-  titulo: string;
   estado: 'borrador' | 'enviado' | 'aceptado' | 'rechazado';
+  precioFinal?: number | null;
+  token?: string | null;
+  titulo: string;
   cliente?: string | null;
   clienteWhatsapp?: string | null;
-  /**
-   * Opcional. Enlaza con lo que pidió por la web.
-   */
-  cotizacion?: (number | null) | Cotizacione;
   /**
    * Decide pinturas y empaque.
    */
   tamano: 'chica' | 'mediana' | 'grande';
-  /**
-   * Los insumos fijos no se multiplican.
-   */
   cantidad: number;
   /**
-   * El peso que te da el slicer, con soportes.
+   * Preparar, limpiar, lijar, pintar, empacar.
+   */
+  horasTrabajo?: number | null;
+  /**
+   * Lo que dice el slicer, con soportes.
    */
   gramosResina?: number | null;
   horasResina?: number | null;
   gramosFilamento?: number | null;
   horasFilamento?: number | null;
+  escala?: ('1/10' | '1/8' | '1/6' | '1/4' | 'otra') | null;
+  personajes?: number | null;
+  alturaCm?: number | null;
+  base?: ('peana' | 'tematica' | 'escenario' | 'diorama') | null;
+  acabado?: ('basico' | 'medio' | 'premium') | null;
   /**
-   * Todo: preparación, limpieza, lijado, pintado, empaque.
+   * Cabezas, manos o armas de repuesto.
    */
-  horasTrabajo?: number | null;
+  piezasIntercambiables?: number | null;
+  semanas?: number | null;
+  /**
+   * Se cobran aparte, al precio del catálogo. Suman al total.
+   */
+  extras?: ('led' | 'placa')[] | null;
+  envio?: ('lima' | 'provincia' | 'recojo') | null;
+  /**
+   * Lo que va bajo el título. Sin hablar de costes ni de horas.
+   */
+  descripcion?: string | null;
+  imagen?: (number | null) | Media;
+  /**
+   * Vacío = la lista por defecto de Costos de producción.
+   */
+  incluye?:
+    | {
+        punto: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Vacío = se usa el calculado. Para redondear.
+   */
+  precioManual?: number | null;
+  precioUnitario?: number | null;
   mezclaResina?: number | null;
   mezclaFilamento?: number | null;
   desglose?:
@@ -481,43 +510,21 @@ export interface Presupuesto {
         id?: string | null;
       }[]
     | null;
-  subtotal?: number | null;
-  utilidad?: number | null;
-  valorNeto?: number | null;
-  igv?: number | null;
-  renta?: number | null;
-  precioCalculado?: number | null;
-  /**
-   * Déjalo vacío para usar el calculado. Útil para redondear.
-   */
-  precioManual?: number | null;
-  precioUnitario?: number | null;
-  /**
-   * Es el que sale en el PDF del cliente.
-   */
-  precioFinal?: number | null;
-  /**
-   * Lo que va bajo el título en el PDF. Sin hablar de costes ni de horas.
-   */
-  descripcion?: string | null;
-  semanas?: number | null;
-  /**
-   * Vacío = se usa la lista por defecto de Costos de producción.
-   */
-  incluye?:
+  lineasCliente?:
     | {
-        punto: string;
+        concepto?: string | null;
+        monto?: number | null;
         id?: string | null;
       }[]
     | null;
-  /**
-   * Sale arriba en el PDF. Una render, un boceto o una foto similar.
-   */
-  imagen?: (number | null) | Media;
-  /**
-   * Se genera solo al guardar. El PDF está en /presupuesto/<este token>.
-   */
-  token?: string | null;
+  subtotal?: number | null;
+  utilidad?: number | null;
+  valorNeto?: number | null;
+  baseImponible?: number | null;
+  igv?: number | null;
+  renta?: number | null;
+  precioCalculado?: number | null;
+  cotizacion?: (number | null) | Cotizacione;
   updatedAt: string;
   createdAt: string;
 }
@@ -941,18 +948,38 @@ export interface CotizacionesSelect<T extends boolean = true> {
  * via the `definition` "presupuestos_select".
  */
 export interface PresupuestosSelect<T extends boolean = true> {
-  titulo?: T;
   estado?: T;
+  precioFinal?: T;
+  token?: T;
+  titulo?: T;
   cliente?: T;
   clienteWhatsapp?: T;
-  cotizacion?: T;
   tamano?: T;
   cantidad?: T;
+  horasTrabajo?: T;
   gramosResina?: T;
   horasResina?: T;
   gramosFilamento?: T;
   horasFilamento?: T;
-  horasTrabajo?: T;
+  escala?: T;
+  personajes?: T;
+  alturaCm?: T;
+  base?: T;
+  acabado?: T;
+  piezasIntercambiables?: T;
+  semanas?: T;
+  extras?: T;
+  envio?: T;
+  descripcion?: T;
+  imagen?: T;
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  precioManual?: T;
+  precioUnitario?: T;
   mezclaResina?: T;
   mezclaFilamento?: T;
   desglose?:
@@ -962,25 +989,21 @@ export interface PresupuestosSelect<T extends boolean = true> {
         monto?: T;
         id?: T;
       };
+  lineasCliente?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
   subtotal?: T;
   utilidad?: T;
   valorNeto?: T;
+  baseImponible?: T;
   igv?: T;
   renta?: T;
   precioCalculado?: T;
-  precioManual?: T;
-  precioUnitario?: T;
-  precioFinal?: T;
-  descripcion?: T;
-  semanas?: T;
-  incluye?:
-    | T
-    | {
-        punto?: T;
-        id?: T;
-      };
-  imagen?: T;
-  token?: T;
+  cotizacion?: T;
   updatedAt?: T;
   createdAt?: T;
 }

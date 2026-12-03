@@ -76,3 +76,22 @@ const dos = costear({ ...HOJA, cantidad: 2 }, TARIFAS)
 assert.ok(dos.precioUnitario < c.precioFinal, 'dos iguales deben salir más baratas por unidad')
 
 console.log('costeo: todo cuadra con la hoja. Precio final', c.precioFinal)
+
+// Extras y envío: suman antes de impuestos, y no pasan por el margen.
+const conExtras = costear(HOJA, TARIFAS, [
+  { concepto: 'Luces LED', monto: 200 },
+  { concepto: 'Envío · Lima', monto: 20 },
+])
+assert.equal(conExtras.subtotal, 131.36, 'el coste de produccion no cambia')
+assert.equal(conExtras.valorNeto, 210.18, 'el margen tampoco')
+assert.equal(conExtras.adicionales, 220)
+assert.equal(conExtras.baseImponible, 430.18)
+assert.equal(conExtras.igv, 77.43, `igv ${conExtras.igv}`)
+assert.equal(conExtras.precioFinal, 514.06, `precio final ${conExtras.precioFinal}`)
+// Si pasaran por el margen de 60%, los 220 se habrian convertido en 352.
+assert.ok(
+  conExtras.precioFinal - c.precioFinal < 300,
+  'un extra de 200 no puede subir el precio mas de 300',
+)
+
+console.log('costeo: extras y envio tambien cuadran. Con LED y Lima:', conExtras.precioFinal)

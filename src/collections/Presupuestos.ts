@@ -1,13 +1,13 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
-import { costear, tarifasDesdeGlobal, type Tamano } from '@/lib/costeo'
+import { costear, tarifasDesdeGlobal, type Adicional, type Tamano } from '@/lib/costeo'
 
 /**
  * Tu calculadora de costes, dentro del panel.
  *
- * Metes gramos, horas y tamaño; sale el desglose completo y el precio.
- * El desglose es tuyo: el cliente recibe un enlace con un PDF que solo
- * lleva el precio y qué incluye.
+ * La pantalla está en pestañas y no en una sola columna larga a propósito:
+ * para dar un precio solo hace falta la primera. El desglose y los textos
+ * del PDF viven detrás, para cuando los necesites.
  *
  * Toda la colección es `soloStaff`, incluida la lectura. El PDF del cliente
  * no pasa por la API: lo sirve una página que busca por token y enseña
@@ -18,9 +18,9 @@ export const Presupuestos: CollectionConfig = {
   labels: { singular: 'Presupuesto', plural: 'Presupuestos' },
   admin: {
     useAsTitle: 'titulo',
-    defaultColumns: ['titulo', 'cliente', 'precioFinal', 'estado', 'createdAt'],
+    defaultColumns: ['titulo', 'cliente', 'precioFinal', 'estado', 'updatedAt'],
     group: 'Ventas',
-    description: 'Calcula el coste real de una pieza y genera el PDF para el cliente.',
+    description: 'Calcula el coste real de una pieza y genera el enlace para el cliente.',
   },
   access: {
     read: soloStaff,
@@ -31,12 +31,28 @@ export const Presupuestos: CollectionConfig = {
   hooks: {
     beforeChange: [
       async ({ data, req }) => {
-        // El token del enlace público: se calcula una vez y no cambia, para
-        // que un enlace ya enviado siga funcionando aunque edites el
-        // presupuesto.
+        // El token del enlace público se calcula una vez y no cambia, para
+        // que un enlace ya enviado siga funcionando aunque edites.
         if (!data.token) data.token = crypto.randomUUID().replace(/-/g, '')
 
-        const costos = await req.payload.findGlobal({ slug: 'costos' })
+        const [costos, precios] = await Promise.all([
+          req.payload.findGlobal({ slug: 'costos' }),
+          req.payload.findGlobal({ slug: 'precios' }),
+        ])
+
+        // Extras y envío: ya son precio de venta. Se guardan con su nombre
+        // y su importe para que el PDF los liste aunque mañana cambien de
+        // precio en el catálogo.
+        const adicionales: Adicional[] = []
+        for (const clave of (data.extras ?? []) as string[]) {
+          const e = (precios.extras ?? []).find((x) => x.clave === clave)
+          if (e) adicionales.push({ concepto: e.nombre, monto: e.precio ?? 0 })
+        }
+        const envio = (precios.envios ?? []).find((x) => x.clave === data.envio)
+        if (envio && (envio.precio ?? 0) > 0) {
+          adicionales.push({ concepto: `Envío · ${envio.nombre}`, monto: envio.precio ?? 0 })
+        }
+
         const c = costear(
           {
             gramosResina: data.gramosResina ?? 0,
@@ -48,6 +64,7 @@ export const Presupuestos: CollectionConfig = {
             cantidad: data.cantidad ?? 1,
           },
           tarifasDesdeGlobal(costos as unknown as Record<string, unknown>),
+          adicionales,
         )
 
         // Se guardan calculados y no virtuales a propósito: un presupuesto
@@ -56,263 +73,380 @@ export const Presupuestos: CollectionConfig = {
         data.mezclaResina = c.mezcla.resina
         data.mezclaFilamento = c.mezcla.filamento
         data.desglose = c.lineas.map((l) => ({ concepto: l.concepto, monto: l.monto }))
+        data.lineasCliente = adicionales.map((a) => ({ concepto: a.concepto, monto: a.monto }))
         data.subtotal = c.subtotal
         data.utilidad = c.utilidad
         data.valorNeto = c.valorNeto
+        data.baseImponible = c.baseImponible
         data.igv = c.igv
         data.renta = c.renta
         data.precioCalculado = c.precioFinal
-        data.precioUnitario = c.precioUnitario
 
         // El precio que se cobra: el calculado, salvo que lo pises a mano.
-        data.precioFinal = data.precioManual || c.precioFinal
+        // Si lo pisas, el IGV se recalcula hacia atrás, para que lo que ve
+        // el cliente sume exactamente el total que le cobras.
+        const final = data.precioManual || c.precioFinal
+        data.precioFinal = final
+        if (data.precioManual) {
+          const factor = c.precioFinal ? final / c.precioFinal : 1
+          data.igv = Math.round(c.igv * factor * 100) / 100
+          data.baseImponible = Math.round((final - data.igv) * 100) / 100
+        }
+        data.precioUnitario = Math.round((final / Math.max(1, data.cantidad || 1)) * 100) / 100
 
         return data
       },
     ],
   },
   fields: [
+    // ── Barra lateral: lo que miras sin tener que buscar ───────────────
     {
-      type: 'row',
-      fields: [
-        {
-          name: 'titulo',
-          type: 'text',
-          required: true,
-          label: 'Qué es',
-          admin: { width: '70%', placeholder: 'Dr. Doom escala 1/6 con base de ruinas' },
-        },
-        {
-          name: 'estado',
-          type: 'select',
-          required: true,
-          defaultValue: 'borrador',
-          admin: { width: '30%' },
-          options: [
-            { label: 'Borrador', value: 'borrador' },
-            { label: 'Enviado', value: 'enviado' },
-            { label: 'Aceptado', value: 'aceptado' },
-            { label: 'Rechazado', value: 'rechazado' },
-          ],
-        },
+      name: 'estado',
+      type: 'select',
+      required: true,
+      defaultValue: 'borrador',
+      admin: { position: 'sidebar' },
+      options: [
+        { label: 'Borrador', value: 'borrador' },
+        { label: 'Enviado', value: 'enviado' },
+        { label: 'Aceptado', value: 'aceptado' },
+        { label: 'Rechazado', value: 'rechazado' },
       ],
     },
     {
-      type: 'row',
-      fields: [
-        { name: 'cliente', type: 'text', label: 'Cliente', admin: { width: '50%' } },
-        {
-          name: 'clienteWhatsapp',
-          type: 'text',
-          label: 'WhatsApp del cliente',
-          admin: { width: '50%' },
-        },
-      ],
+      name: 'precioFinal',
+      type: 'number',
+      label: 'Precio final (S/)',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        components: { Field: '@/components/admin/PrecioResumen#PrecioResumen' },
+      },
     },
     {
-      name: 'cotizacion',
-      type: 'relationship',
-      relationTo: 'cotizaciones',
-      label: 'Viene de esta solicitud',
-      admin: { description: 'Opcional. Enlaza con lo que pidió por la web.' },
+      name: 'token',
+      type: 'text',
+      label: 'Enlace para el cliente',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        components: { Field: '@/components/admin/EnlacePresupuesto#EnlacePresupuesto' },
+      },
     },
 
-    // ── Lo que mides tú ────────────────────────────────────────────────
     {
-      type: 'collapsible',
-      label: 'Medidas del proyecto',
-      admin: { initCollapsed: false },
-      fields: [
+      type: 'tabs',
+      tabs: [
+        // ══ 1. Lo único imprescindible ═════════════════════════════════
         {
-          type: 'row',
+          label: 'Presupuesto',
+          description: 'Con esto ya sale un precio. Lo demás es opcional.',
           fields: [
             {
-              name: 'tamano',
-              type: 'select',
+              name: 'titulo',
+              type: 'text',
               required: true,
-              defaultValue: 'chica',
-              label: 'Tamaño',
-              admin: { width: '50%', description: 'Decide pinturas y empaque.' },
-              options: [
-                { label: 'Chica', value: 'chica' },
-                { label: 'Mediana', value: 'mediana' },
-                { label: 'Grande', value: 'grande' },
+              label: 'Qué es',
+              admin: { placeholder: 'Dr. Doom escala 1/6 con base de ruinas' },
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'cliente', type: 'text', label: 'Cliente', admin: { width: '50%' } },
+                {
+                  name: 'clienteWhatsapp',
+                  type: 'text',
+                  label: 'WhatsApp',
+                  admin: { width: '50%', placeholder: '987654321' },
+                },
               ],
             },
             {
-              name: 'cantidad',
-              type: 'number',
-              required: true,
-              defaultValue: 1,
-              min: 1,
-              label: 'Cuántas iguales',
-              admin: { width: '50%', description: 'Los insumos fijos no se multiplican.' },
+              type: 'row',
+              fields: [
+                {
+                  name: 'tamano',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'chica',
+                  label: 'Tamaño',
+                  admin: { width: '34%', description: 'Decide pinturas y empaque.' },
+                  options: [
+                    { label: 'Chica', value: 'chica' },
+                    { label: 'Mediana', value: 'mediana' },
+                    { label: 'Grande', value: 'grande' },
+                  ],
+                },
+                {
+                  name: 'cantidad',
+                  type: 'number',
+                  required: true,
+                  defaultValue: 1,
+                  min: 1,
+                  label: 'Cuántas iguales',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'horasTrabajo',
+                  type: 'number',
+                  defaultValue: 0,
+                  label: 'Horas de trabajo',
+                  admin: { width: '33%', description: 'Preparar, limpiar, lijar, pintar, empacar.' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'gramosResina',
+                  type: 'number',
+                  defaultValue: 0,
+                  label: 'Resina (g)',
+                  admin: { width: '25%', description: 'Lo que dice el slicer, con soportes.' },
+                },
+                {
+                  name: 'horasResina',
+                  type: 'number',
+                  defaultValue: 0,
+                  label: 'Horas de resina',
+                  admin: { width: '25%' },
+                },
+                {
+                  name: 'gramosFilamento',
+                  type: 'number',
+                  defaultValue: 0,
+                  label: 'Filamento (g)',
+                  admin: { width: '25%' },
+                },
+                {
+                  name: 'horasFilamento',
+                  type: 'number',
+                  defaultValue: 0,
+                  label: 'Horas de FDM',
+                  admin: { width: '25%' },
+                },
+              ],
             },
           ],
         },
-        {
-          type: 'row',
-          fields: [
-            {
-              name: 'gramosResina',
-              type: 'number',
-              defaultValue: 0,
-              label: 'Resina (g)',
-              admin: { width: '50%', description: 'El peso que te da el slicer, con soportes.' },
-            },
-            {
-              name: 'horasResina',
-              type: 'number',
-              defaultValue: 0,
-              label: 'Horas de máquina de resina',
-              admin: { width: '50%' },
-            },
-          ],
-        },
-        {
-          type: 'row',
-          fields: [
-            {
-              name: 'gramosFilamento',
-              type: 'number',
-              defaultValue: 0,
-              label: 'Filamento (g)',
-              admin: { width: '50%' },
-            },
-            {
-              name: 'horasFilamento',
-              type: 'number',
-              defaultValue: 0,
-              label: 'Horas de máquina FDM',
-              admin: { width: '50%' },
-            },
-          ],
-        },
-        {
-          name: 'horasTrabajo',
-          type: 'number',
-          defaultValue: 0,
-          label: 'Horas de trabajo humano',
-          admin: { description: 'Todo: preparación, limpieza, lijado, pintado, empaque.' },
-        },
-      ],
-    },
 
-    // ── Lo que sale ────────────────────────────────────────────────────
-    {
-      type: 'collapsible',
-      label: 'Desglose (solo tú lo ves)',
-      admin: { initCollapsed: false },
-      fields: [
+        // ══ 2. La ficha que ve el cliente ══════════════════════════════
         {
-          type: 'row',
-          fields: [
-            { name: 'mezclaResina', type: 'number', label: '% resina', admin: { width: '50%', readOnly: true } },
-            { name: 'mezclaFilamento', type: 'number', label: '% filamento', admin: { width: '50%', readOnly: true } },
-          ],
-        },
-        {
-          name: 'desglose',
-          type: 'array',
-          label: 'Costes',
-          admin: { readOnly: true },
+          label: 'Ficha de la pieza',
+          description: 'Sale en el presupuesto del cliente. Lo que dejes vacío no aparece.',
           fields: [
             {
               type: 'row',
               fields: [
-                { name: 'concepto', type: 'text', admin: { width: '70%' } },
-                { name: 'monto', type: 'number', admin: { width: '30%' } },
+                {
+                  name: 'escala',
+                  type: 'select',
+                  label: 'Escala',
+                  admin: { width: '33%' },
+                  options: ['1/10', '1/8', '1/6', '1/4', 'otra'].map((v) => ({ label: v, value: v })),
+                },
+                {
+                  name: 'personajes',
+                  type: 'number',
+                  defaultValue: 1,
+                  min: 1,
+                  label: 'Personajes',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'alturaCm',
+                  type: 'number',
+                  label: 'Alto total (cm)',
+                  admin: { width: '34%' },
+                },
               ],
             },
-          ],
-        },
-        {
-          type: 'row',
-          fields: [
-            { name: 'subtotal', type: 'number', label: 'Coste de producción (S/)', admin: { width: '33%', readOnly: true } },
-            { name: 'utilidad', type: 'number', label: 'Utilidad (S/)', admin: { width: '33%', readOnly: true } },
-            { name: 'valorNeto', type: 'number', label: 'Valor neto (S/)', admin: { width: '34%', readOnly: true } },
-          ],
-        },
-        {
-          type: 'row',
-          fields: [
-            { name: 'igv', type: 'number', label: 'IGV (S/)', admin: { width: '33%', readOnly: true } },
-            { name: 'renta', type: 'number', label: 'Renta RER (S/)', admin: { width: '33%', readOnly: true } },
-            { name: 'precioCalculado', type: 'number', label: 'Precio calculado (S/)', admin: { width: '34%', readOnly: true } },
-          ],
-        },
-        {
-          type: 'row',
-          fields: [
             {
-              name: 'precioManual',
-              type: 'number',
-              label: 'Precio a cobrar, si lo cambias (S/)',
+              type: 'row',
+              fields: [
+                {
+                  name: 'base',
+                  type: 'select',
+                  label: 'Base',
+                  admin: { width: '50%' },
+                  options: [
+                    { label: 'Peana simple', value: 'peana' },
+                    { label: 'Peana temática', value: 'tematica' },
+                    { label: 'Escenario', value: 'escenario' },
+                    { label: 'Diorama', value: 'diorama' },
+                  ],
+                },
+                {
+                  name: 'acabado',
+                  type: 'select',
+                  label: 'Nivel de acabado',
+                  admin: { width: '50%' },
+                  options: [
+                    { label: 'Básico', value: 'basico' },
+                    { label: 'Medio', value: 'medio' },
+                    { label: 'Premium', value: 'premium' },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'piezasIntercambiables',
+                  type: 'number',
+                  defaultValue: 0,
+                  min: 0,
+                  label: 'Piezas intercambiables',
+                  admin: { width: '50%', description: 'Cabezas, manos o armas de repuesto.' },
+                },
+                {
+                  name: 'semanas',
+                  type: 'number',
+                  defaultValue: 4,
+                  label: 'Entrega (semanas)',
+                  admin: { width: '50%' },
+                },
+              ],
+            },
+            {
+              name: 'extras',
+              type: 'select',
+              hasMany: true,
+              label: 'Extras',
               admin: {
-                width: '50%',
-                description: 'Déjalo vacío para usar el calculado. Útil para redondear.',
+                description: 'Se cobran aparte, al precio del catálogo. Suman al total.',
               },
+              options: [
+                { label: 'Luces LED', value: 'led' },
+                { label: 'Placa grabada', value: 'placa' },
+              ],
             },
             {
-              name: 'precioUnitario',
-              type: 'number',
-              label: 'Por unidad (S/)',
-              admin: { width: '50%', readOnly: true },
+              name: 'envio',
+              type: 'select',
+              defaultValue: 'lima',
+              label: '¿A dónde se envía?',
+              options: [
+                { label: 'Lima — tarifa plana', value: 'lima' },
+                { label: 'Provincia — Olva a agencia', value: 'provincia' },
+                { label: 'Recojo en el taller o feria — gratis', value: 'recojo' },
+              ],
+            },
+            {
+              name: 'descripcion',
+              type: 'textarea',
+              label: 'Descripción para el cliente',
+              admin: { description: 'Lo que va bajo el título. Sin hablar de costes ni de horas.' },
+            },
+            {
+              name: 'imagen',
+              type: 'upload',
+              relationTo: 'media',
+              label: 'Imagen de referencia',
+            },
+            {
+              name: 'incluye',
+              type: 'array',
+              label: 'Qué incluye',
+              admin: { description: 'Vacío = la lista por defecto de Costos de producción.' },
+              fields: [{ name: 'punto', type: 'text', required: true }],
             },
           ],
         },
-        {
-          name: 'precioFinal',
-          type: 'number',
-          label: 'PRECIO FINAL (S/)',
-          admin: { readOnly: true, description: 'Es el que sale en el PDF del cliente.' },
-        },
-      ],
-    },
 
-    // ── Lo que ve el cliente ───────────────────────────────────────────
-    {
-      type: 'collapsible',
-      label: 'Lo que ve el cliente',
-      admin: { initCollapsed: false },
-      fields: [
+        // ══ 3. El detalle, para cuando haga falta ══════════════════════
         {
-          name: 'descripcion',
-          type: 'textarea',
-          label: 'Descripción para el cliente',
-          admin: {
-            description: 'Lo que va bajo el título en el PDF. Sin hablar de costes ni de horas.',
-          },
-        },
-        {
-          name: 'semanas',
-          type: 'number',
-          defaultValue: 4,
-          label: 'Plazo de entrega (semanas)',
-        },
-        {
-          name: 'incluye',
-          type: 'array',
-          label: 'Qué incluye',
-          admin: { description: 'Vacío = se usa la lista por defecto de Costos de producción.' },
-          fields: [{ name: 'punto', type: 'text', required: true }],
-        },
-        {
-          name: 'imagen',
-          type: 'upload',
-          relationTo: 'media',
-          label: 'Imagen de referencia',
-          admin: { description: 'Sale arriba en el PDF. Una render, un boceto o una foto similar.' },
-        },
-        {
-          name: 'token',
-          type: 'text',
-          label: 'Enlace del cliente',
-          admin: {
-            readOnly: true,
-            description: 'Se genera solo al guardar. El PDF está en /presupuesto/<este token>.',
-          },
+          label: 'Números',
+          description: 'Calculado al guardar. Nada de esto lo ve el cliente.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'precioManual',
+                  type: 'number',
+                  label: 'Forzar el precio (S/)',
+                  admin: {
+                    width: '50%',
+                    description: 'Vacío = se usa el calculado. Para redondear.',
+                  },
+                },
+                {
+                  name: 'precioUnitario',
+                  type: 'number',
+                  label: 'Por unidad (S/)',
+                  admin: { width: '50%', readOnly: true },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'mezclaResina', type: 'number', label: '% resina', admin: { width: '50%', readOnly: true } },
+                { name: 'mezclaFilamento', type: 'number', label: '% filamento', admin: { width: '50%', readOnly: true } },
+              ],
+            },
+            {
+              name: 'desglose',
+              type: 'array',
+              label: 'Costes de producción',
+              admin: { readOnly: true },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'concepto', type: 'text', admin: { width: '70%' } },
+                    { name: 'monto', type: 'number', admin: { width: '30%' } },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'lineasCliente',
+              type: 'array',
+              label: 'Extras y envío',
+              admin: { readOnly: true },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    { name: 'concepto', type: 'text', admin: { width: '70%' } },
+                    { name: 'monto', type: 'number', admin: { width: '30%' } },
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'subtotal', type: 'number', label: 'Coste de producción', admin: { width: '33%', readOnly: true } },
+                { name: 'utilidad', type: 'number', label: 'Utilidad', admin: { width: '33%', readOnly: true } },
+                { name: 'valorNeto', type: 'number', label: 'Valor neto', admin: { width: '34%', readOnly: true } },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                { name: 'baseImponible', type: 'number', label: 'Base imponible', admin: { width: '33%', readOnly: true } },
+                { name: 'igv', type: 'number', label: 'IGV', admin: { width: '33%', readOnly: true } },
+                { name: 'renta', type: 'number', label: 'Renta RER', admin: { width: '34%', readOnly: true } },
+              ],
+            },
+            {
+              name: 'precioCalculado',
+              type: 'number',
+              label: 'Precio calculado (S/)',
+              admin: { readOnly: true },
+            },
+            {
+              name: 'cotizacion',
+              type: 'relationship',
+              relationTo: 'cotizaciones',
+              label: 'Viene de esta solicitud de la web',
+            },
+          ],
         },
       ],
     },

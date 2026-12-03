@@ -24,6 +24,8 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VistaIconos as VistaIconos_ad2a19ebf5104f221b3204a2c62f826e } from '@/components/admin/VistaIconos'
+import { PrecioResumen as PrecioResumen_b284ce7f40c742ed598f8a47217f7396 } from '@/components/admin/PrecioResumen'
+import { EnlacePresupuesto as EnlacePresupuesto_f1f200ada7f03474529bfa71924ca55c } from '@/components/admin/EnlacePresupuesto'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { IconoMonkeds as IconoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
 import { LogoMonkeds as LogoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
@@ -57,6 +59,8 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/VistaIconos#VistaIconos": VistaIconos_ad2a19ebf5104f221b3204a2c62f826e,
+  "@/components/admin/PrecioResumen#PrecioResumen": PrecioResumen_b284ce7f40c742ed598f8a47217f7396,
+  "@/components/admin/EnlacePresupuesto#EnlacePresupuesto": EnlacePresupuesto_f1f200ada7f03474529bfa71924ca55c,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@/components/admin/Marca#IconoMonkeds": IconoMonkeds_0c4a7ff46395915b26af07d922c7b711,
   "@/components/admin/Marca#LogoMonkeds": LogoMonkeds_0c4a7ff46395915b26af07d922c7b711,
