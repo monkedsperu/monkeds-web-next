@@ -8,12 +8,15 @@ import sharp from 'sharp'
 
 import { Users } from './collections/Users'
 import { Media } from './collections/Media'
+import { Paginas } from './collections/Paginas'
 import { Piezas } from './collections/Piezas'
 import { Pedidos } from './collections/Pedidos'
 import { Cotizaciones } from './collections/Cotizaciones'
+import { Intentos } from './collections/Intentos'
 import { ArchivosModelo, Licencias, Modelos } from './collections/Modelos'
 import { Aviso } from './globals/Aviso'
 import { Configuracion } from './globals/Configuracion'
+import { Portada } from './globals/Portada'
 import { Precios } from './globals/Precios'
 
 const filename = fileURLToPath(import.meta.url)
@@ -26,13 +29,23 @@ export default buildConfig({
     importMap: { baseDir: path.resolve(dirname) },
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
-  collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Media, Users],
-  globals: [Configuracion, Precios, Aviso],
+  collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Paginas, Media, Users, Intentos],
+  globals: [Configuracion, Portada, Precios, Aviso],
+  // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
+  // vista de cuadricula y miniaturas, y el boton de cambiar de vista.
+  folders: { collectionSpecific: true },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || '' },
+    // En desarrollo Payload empuja los cambios del esquema a la base solo.
+    // En produccion NO lo hace a proposito, asi que las tablas tienen que
+    // crearse con migraciones. Tras cambiar una coleccion o un campo:
+    //   npm run payload migrate:create -- lo-que-cambiaste
+    // y en el servidor, antes de arrancar:
+    //   npm run payload migrate
+    migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
   plugins: [],

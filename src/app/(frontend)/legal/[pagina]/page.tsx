@@ -1,48 +1,41 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getConfiguracion } from '@/lib/datos'
+import { getConfiguracion, getPagina, getSlugsPaginas } from '@/lib/datos'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
-import { getPaginaLegal, PAGINAS } from '@/contenido/legal'
 import { Cabecera, CierreWhatsapp } from '@/components/Secciones'
+import { Plegables } from '@/components/Plegables'
 
 type Props = { params: Promise<{ pagina: string }> }
 
-export function generateStaticParams() {
-  return PAGINAS.map((p) => ({ pagina: p.slug }))
+export async function generateStaticParams() {
+  const slugs = await getSlugsPaginas()
+  // "nosotros" tiene su propia ruta; aqui solo van las de /legal.
+  return slugs.filter((s) => s !== 'nosotros').map((pagina) => ({ pagina }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { pagina } = await params
-  const p = getPaginaLegal(pagina)
-  return p ? { title: p.titulo, description: p.resumen } : { title: 'Página no encontrada' }
+  const p = await getPagina(pagina)
+  return p
+    ? { title: p.titulo, description: p.resumen ?? undefined }
+    : { title: 'Página no encontrada' }
 }
 
 export default async function Legal({ params }: Props) {
   const { pagina } = await params
-  const p = getPaginaLegal(pagina)
+  if (pagina === 'nosotros') notFound()
+  const [p, config] = await Promise.all([getPagina(pagina), getConfiguracion()])
   if (!p) notFound()
-  const config = await getConfiguracion()
 
   return (
     <>
       <section className="seccion">
         <div className="contenedor">
-          <Cabecera titulo={p.titulo} ojo={p.ojo} />
+          <Cabecera titulo={p.titulo} ojo={p.ojo ?? ''} />
           <div className="prosa">
             {p.resumen && <p style={{ fontSize: 'var(--paso-1)' }}>{p.resumen}</p>}
-            {p.bloques.map((b, i) => (
-              <div key={i}>
-                {b.h && <h2>{b.h}</h2>}
-                {b.p && <p>{b.p}</p>}
-                {b.lista && (
-                  <ul>
-                    {b.lista.map((x) => (
-                      <li key={x}>{x}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
+            {/* Con cuatro apartados o mas se pliega; con menos se lee de corrido. */}
+            <Plegables cuerpo={p.cuerpo} />
 
             {p.slug === 'libro-de-reclamaciones' && (
               <p>

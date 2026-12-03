@@ -1,16 +1,18 @@
-import { dirname } from 'path'
-import { fileURLToPath } from 'url'
-import { FlatCompat } from '@eslint/eslintrc'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-})
+/**
+ * Configuración plana de ESLint.
+ *
+ * Antes esto pasaba `next/core-web-vitals` por FlatCompat y reventaba al
+ * arrancar, con un error de referencia circular al serializar la config:
+ * `npm run lint` no corría. Desde la versión 16, eslint-config-next ya
+ * exporta configuración plana, así que se importa directo y FlatCompat
+ * sobra.
+ */
+import nextCoreWebVitals from 'eslint-config-next/core-web-vitals'
+import nextTypescript from 'eslint-config-next/typescript'
 
 const eslintConfig = [
-  ...compat.extends('next/core-web-vitals', 'next/typescript'),
+  ...nextCoreWebVitals,
+  ...nextTypescript,
   {
     rules: {
       '@typescript-eslint/ban-ts-comment': 'warn',
@@ -31,7 +33,14 @@ const eslintConfig = [
     },
   },
   {
-    ignores: ['.next/', 'src/payload-types.ts', 'src/payload-generated-schema.ts'],
+    ignores: [
+      '.next/',
+      'src/payload-types.ts',
+      'src/payload-generated-schema.ts',
+      // Las migraciones las escribe `payload migrate:create`, no nosotros.
+      'src/migrations/',
+      'src/app/(payload)/admin/importMap.js',
+    ],
   },
 ]
 

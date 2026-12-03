@@ -1,7 +1,7 @@
 import 'server-only'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
-import type { Aviso, Configuracion, Modelo, Pieza, Precio } from '@/payload-types'
+import type { Aviso, Configuracion, Modelo, Pagina, Pieza, Portada, Precio } from '@/payload-types'
 
 export const payloadCliente = () => getPayload({ config })
 
@@ -16,9 +16,39 @@ export async function getAviso(): Promise<Aviso> {
   return payload.findGlobal({ slug: 'aviso', depth: 1 })
 }
 
+export async function getPortada(): Promise<Portada> {
+  const payload = await payloadCliente()
+  return payload.findGlobal({ slug: 'portada', depth: 2 })
+}
+
 export async function getPrecios(): Promise<Precio> {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'precios', depth: 0 })
+}
+
+/** Una pagina de texto del panel: quienes somos, terminos, FAQ... */
+export async function getPagina(slug: string): Promise<Pagina | null> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'paginas',
+    where: { slug: { equals: slug }, _status: { equals: 'published' } },
+    depth: 0,
+    limit: 1,
+  })
+  return res.docs[0] ?? null
+}
+
+/** Los slugs publicados, para prerenderizar las rutas en el build. */
+export async function getSlugsPaginas(): Promise<string[]> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'paginas',
+    where: { _status: { equals: 'published' } },
+    depth: 0,
+    limit: 100,
+    select: { slug: true },
+  })
+  return res.docs.map((d) => d.slug)
 }
 
 type FiltroCatalogo = {

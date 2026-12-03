@@ -1,9 +1,20 @@
 import Link from 'next/link'
-import { getConfiguracion, getConteos, getDestacadas, getPrecios } from '@/lib/datos'
+import { RichText } from '@payloadcms/richtext-lexical/react'
+import {
+  getConfiguracion,
+  getConteos,
+  getDestacadas,
+  getPortada,
+  getPrecios,
+  getUrlSitio,
+} from '@/lib/datos'
 import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { PiezaCard } from '@/components/PiezaCard'
+import { HeroPieza, type Diapositiva } from '@/components/HeroPieza'
 import { Icono } from '@/components/Iconos'
+import { NegocioJson } from '@/components/Estructurado'
+import type { Pieza } from '@/payload-types'
 import {
   Cabecera,
   Cinta,
@@ -14,74 +25,69 @@ import {
   Servicios,
 } from '@/components/Secciones'
 
-const MARCAS_REGLA = ['45 cm', '40', '30', '20', '10', '0']
-
-export default async function Portada() {
-  const [config, precios, piezas, conteos] = await Promise.all([
+export default async function Inicio() {
+  const [config, portada, precios, piezas, conteos] = await Promise.all([
     getConfiguracion(),
+    getPortada(),
     getPrecios(),
     getDestacadas(8),
     getConteos(),
   ])
 
-  const heroe = piezas[0]
-  const foto = heroe ? imagen(heroe.portada, 'full') : null
+  // Las que eligio el panel; si no eligio ninguna, las primeras destacadas.
+  const elegidas = (portada.piezas ?? []).filter((p): p is Pieza => typeof p === 'object')
+  const rotacion: Diapositiva[] = (elegidas.length > 0 ? elegidas : piezas.slice(0, 3)).flatMap(
+    (p) => {
+      const f = imagen(p.portada, 'full')
+      if (!f) return []
+      return [
+        {
+          src: f.src,
+          srcSet: f.srcSet,
+          alt: f.alt || p.titulo,
+          ancho: f.width,
+          alto: f.height,
+          titulo: p.titulo,
+          obra: p.obra ?? undefined,
+          escala: p.escala ?? undefined,
+          alturaCm: p.alturaCm ?? undefined,
+        },
+      ]
+    },
+  )
+
+  const sitio = await getUrlSitio()
   const wa = waLink(config.whatsapp, SALUDO_GENERAL)
 
   return (
     <>
+      <NegocioJson config={config} base={sitio} />
       <section className="hero">
         <div className="contenedor hero__fila">
           <div className="hero__texto t-stagger is-shown">
             <h1>
-              <span>Detalle</span>
-              <span className="linea2">de museo</span>
+              <span>{portada.titulo1}</span>
+              <span className="linea2">{portada.titulo2}</span>
             </h1>
-            <p className="hero__sub">
-              <b>Figuras de colección</b> impresas en resina de alta definición y pintadas{' '}
-              <b>a mano, con aerógrafo y pincel</b>. Tú eliges el personaje y la escala; nosotros
-              hacemos el resto.
-            </p>
+            {portada.subtitulo && (
+              <div className="hero__sub">
+                <RichText data={portada.subtitulo} disableContainer />
+              </div>
+            )}
             <div className="hero__acciones">
               <Link className="btn btn--cat" href="/catalogo">
-                Ver piezas
+                {portada.textoCatalogo ?? 'Ver piezas'}
                 <Icono nombre="flecha" grosor={1.8} />
               </Link>
               <a className="btn btn--linea" href={wa} target="_blank" rel="noopener noreferrer">
                 <Icono nombre="whatsapp" grosor={1.8} />
-                Pedir la mía
+                {portada.textoWhatsapp ?? 'Pedir la mía'}
               </a>
             </div>
-            <Garantias />
+            <Garantias lista={portada.garantias} />
           </div>
 
-          <div className="hero__pieza">
-            <div className="regla" aria-hidden="true">
-              {MARCAS_REGLA.map((m, i) => (
-                <span key={m} className={`regla__m${i === 2 ? ' regla__m--on' : ''}`}>
-                  {m}
-                </span>
-              ))}
-            </div>
-            <figure className="hero__marco" style={{ margin: 0 }}>
-              {foto && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={foto.src} alt={foto.alt || heroe.titulo} width={foto.width} height={foto.height} />
-              )}
-              {heroe && (
-                <figcaption className="hero__etiqueta">
-                  <span>
-                    {heroe.titulo}
-                    {heroe.obra ? ` · ${heroe.obra}` : ''}
-                  </span>
-                  <span>
-                    {heroe.escala && heroe.escala !== 'otra' ? `${heroe.escala} · ` : ''}
-                    {heroe.alturaCm ? `${heroe.alturaCm} cm` : ''}
-                  </span>
-                </figcaption>
-              )}
-            </figure>
-          </div>
+          <HeroPieza piezas={rotacion} segundos={portada.segundos ?? 5} />
         </div>
       </section>
 

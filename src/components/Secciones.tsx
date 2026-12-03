@@ -51,10 +51,19 @@ const GARANTIAS = [
   { ico: 'yape', t: 'Adelanto del 50%', d: 'saldo al terminar' },
 ]
 
-export function Garantias() {
+/** Las del panel si las hay; si no, la lista de arriba. */
+export function Garantias({
+  lista,
+}: {
+  lista?: { icono: string; titulo: string; detalle?: string | null }[] | null
+}) {
+  const items =
+    lista && lista.length > 0
+      ? lista.map((g) => ({ ico: g.icono, t: g.titulo, d: g.detalle ?? '' }))
+      : GARANTIAS
   return (
     <ul className="garantias">
-      {GARANTIAS.map((g) => (
+      {items.map((g) => (
         <li className="garantia" key={g.t}>
           <Icono nombre={g.ico} grosor={1.5} />
           <span>
@@ -181,13 +190,13 @@ export function Datos() {
     },
     {
       ico: 'reloj',
-      t: '4 a 6 semanas',
-      d: 'Lo que toma una figura por encargo, según tamaño y complejidad del pintado. El stock sale de inmediato.',
+      t: '2 a 3 semanas',
+      d: 'Lo que toma una figura completa, impresa y pintada. Solo impresión o solo pintado, 1 semana. El stock sale de inmediato.',
     },
     {
       ico: 'caja',
       t: 'Olva, recojo o feria',
-      d: 'Enviamos a todo el Perú. También puedes recoger en el taller o coordinar al extranjero.',
+      d: 'Enviamos a todo el Perú por Olva o Shalom. También puedes recoger en el taller de Breña o coordinar al extranjero.',
     },
     {
       ico: 'lupa',

@@ -28,7 +28,7 @@
     --paso-1: clamp(1.1rem, 1rem + .4vw, 1.35rem);
     --paso-2: clamp(1.45rem, 1.25rem + .9vw, 2.1rem);
     --paso-3: clamp(2rem, 1.4rem + 2.6vw, 3.6rem);
-    --paso-4: clamp(2.8rem, 1.5rem + 6vw, 7rem);
+    --paso-4: clamp(2.8rem, 1.5rem + 6vw, 5.5rem);
 
     --radio-sm: 8px; --radio: 14px; --ancho: 1280px;
     --gutter-l: clamp(1rem, 4vw, 3rem);
@@ -239,7 +239,16 @@
   .hero h1 .linea2 { color: var(--texto-suave); }
   .hero__sub { font-size: var(--paso-1); color: var(--texto-suave); max-width: 44ch; }
   .hero__sub b { color: var(--texto); font-weight: 700; }
+  .hero__sub p { margin: 0; }
+  .hero__sub p + p { margin-top: .6rem; }
   .hero__acciones { display: flex; flex-wrap: wrap; gap: .75rem; }
+  /* En telefono la fila de botones ocupa el ancho completo. Siendo inline-flex
+     quedaban cortos y dejaban un borde derecho irregular. Si los dos caben se
+     reparten la fila; si no, cada uno pasa a ocuparla entero. */
+  @media (max-width: 560px) {
+    .hero__acciones { width: 100%; }
+    .hero__acciones .btn { flex: 1 1 auto; }
+  }
   .hero__pieza { display: grid; grid-template-columns: 48px 1fr; gap: .6rem; min-width: 0; }
   .regla { position: relative; border-inline-start: 2px solid var(--borde-fuerte);
     display: flex; flex-direction: column; justify-content: space-between; padding-block: .2rem; }
@@ -258,6 +267,20 @@
   .hero__marco { position: relative; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radio);
     background: #000; box-shadow: var(--sombra-alta); min-width: 0; }
   .hero__marco img { width: 100%; height: 100%; object-fit: cover; }
+  /* Las fotos del heroe van apiladas y se turnan con un fundido. La primera
+     del DOM manda el tamano del marco; las otras van encima en absoluto. */
+  .hero__foto { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease-in-out; }
+  .hero__foto--on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .hero__foto { transition: none; } }
+  /* Los puntos no son solo adorno: dejan volver a una pieza sin esperar la vuelta. */
+  .hero__puntos { position: absolute; top: 1rem; inset-inline-end: 1rem; z-index: 2;
+    display: flex; gap: .4rem; }
+  .hero__punto { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none;
+    cursor: pointer; display: grid; place-items: center; }
+  .hero__punto::before { content: ''; width: .45rem; height: .45rem; border-radius: 50%;
+    background: rgb(255 255 255 / .45); transition: background .2s, width .2s; }
+  .hero__punto:hover::before { background: rgb(255 255 255 / .8); }
+  .hero__punto--on::before { background: var(--cat); width: 1.1rem; border-radius: 1rem; }
   .hero__marco::after { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 40%;
     background: linear-gradient(to top, rgb(0 0 0 / .78), rgb(0 0 0 / 0));
     pointer-events: none; z-index: 1; }
@@ -326,7 +349,10 @@
 
   /* ── Catálogo ── */
   .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: clamp(1.25rem, 3vw, 2rem); }
-  .t-tilt { touch-action: none; min-width: 0; }
+  .t-tilt { min-width: 0; }
+  /* El tilt solo donde hay puntero de verdad. En tactil, touch-action: none
+     bloqueaba el scroll de la pagina: el dedo arrastraba la foto. */
+  @media (hover: hover) and (pointer: fine) { .t-tilt { touch-action: none; } }
   .pieza { display: flex; flex-direction: column; gap: .85rem; cursor: pointer; background: none;
     border: 0; padding: 0; text-align: start; color: inherit; width: 100%; }
   .t-tilt-card { display: block; position: relative; aspect-ratio: 3 / 4; overflow: hidden;
@@ -339,15 +365,6 @@
   .t-tilt-card img { width: 100%; height: 100%; object-fit: cover;
     transition: transform var(--duration-slow) var(--ease-smooth-out); }
   .t-tilt.is-hover .t-tilt-card img { transform: scale(1.03); }
-  .mira { position: absolute; inset: .7rem; pointer-events: none; z-index: 2; }
-  .mira i { position: absolute; width: 16px; height: 16px; opacity: 0; border: 2px solid var(--cat);
-    transition: opacity var(--duration-fast) var(--ease-smooth-out),
-                transform var(--duration-fast) var(--ease-smooth-out); }
-  .mira i:nth-child(1) { top: 0; left: 0; border-width: 2px 0 0 2px; transform: translate(6px, 6px); }
-  .mira i:nth-child(2) { top: 0; right: 0; border-width: 2px 2px 0 0; transform: translate(-6px, 6px); }
-  .mira i:nth-child(3) { bottom: 0; right: 0; border-width: 0 2px 2px 0; transform: translate(-6px, -6px); }
-  .mira i:nth-child(4) { bottom: 0; left: 0; border-width: 0 0 2px 2px; transform: translate(6px, -6px); }
-  .t-tilt.is-hover .mira i, .pieza:focus-visible .mira i { opacity: 1; transform: translate(0, 0); }
   .pieza__sellos { position: absolute; inset-inline: .7rem; top: .7rem; display: flex; gap: .4rem; flex-wrap: wrap; z-index: 2; }
   .pieza__ver { position: absolute; inset-inline: .7rem; bottom: .7rem; z-index: 2;
     display: flex; align-items: center; justify-content: center; gap: .45em; padding: .5em 1em;
@@ -566,7 +583,6 @@
   .pie { background: var(--fondo-alt); border-top: 1px solid var(--borde); padding-block: clamp(3rem, 6vw, 4.5rem) 2rem; }
   .pie__top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 2.5rem 2rem; }
   @media (max-width: 900px) { .pie__top { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 520px) { .pie__top { grid-template-columns: 1fr; } }
   .pie__marca { display: flex; flex-direction: column; gap: 1.1rem; align-items: flex-start; min-width: 0; }
   .pie__logo { height: 28px; width: auto; filter: var(--logo-filtro); }
   .pie__tag { color: var(--texto-suave); font-size: var(--paso--1); max-width: 34ch; }
@@ -579,7 +595,16 @@
                 transform var(--duration-fast) var(--ease-bounce); }
   .red svg { width: 20px; height: 20px; }
   .red:hover { transform: translateY(-3px); background: var(--cat); border-color: var(--cat); color: #0e0e10; }
+  /* Al pasar el mouse, cada una se pinta de su color. Son los oficiales de
+     cada red, no aproximaciones. Cults3D no tiene: su logo es monocromo, asi
+     que se queda con el amarillo de la casa. */
+  .red--ig:hover { background: #e1306c; border-color: #e1306c; color: #fff; }
+  .red--fb:hover { background: #1877f2; border-color: #1877f2; color: #fff; }
   .red--wa:hover { background: var(--whatsapp); border-color: var(--whatsapp); color: #06331a; }
+  /* TikTok es negro sobre blanco. En tema oscuro se invierte, porque un
+     recuadro negro sobre fondo negro no es un hover, es una desaparicion. */
+  .red--tt:hover { background: #010101; border-color: #010101; color: #fff; }
+  :root[data-tema="oscuro"] .red--tt:hover { background: #fff; border-color: #fff; color: #010101; }
   .pie__col { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
   .pie__h { font-size: var(--paso--1); font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
     color: var(--texto); margin-bottom: .2rem; }
@@ -591,6 +616,23 @@
     font-size: var(--paso--1); color: var(--texto-tenue); }
   .reclamaciones { display: inline-flex; align-items: center; gap: .5em; font-weight: 700; color: var(--texto-suave); }
   .reclamaciones svg { width: 1.3em; height: 1.3em; }
+
+  /* El pie en telefono: dos columnas de enlaces en vez de una tira larguisima,
+     la marca cruzando ambas, y mas aire vertical para que el dedo no falle
+     (los enlaces quedaban a 31px de paso, por debajo del minimo comodo). */
+  @media (max-width: 520px) {
+    .pie__top { grid-template-columns: 1fr 1fr; gap: 2rem 1.25rem; }
+    .pie__marca { grid-column: 1 / -1; }
+    .pie__col { gap: 0; }
+    .pie__h { margin-bottom: .35rem; }
+    .pie__col a { padding-block: .5rem; }
+    .pie__bajo { margin-top: 2rem; gap: .5rem 1.5rem; }
+    /* La ultima lista es la mas larga: cruza las dos columnas y reparte sus
+       enlaces, en vez de dejar media fila vacia al costado. */
+    .pie__col:last-child { grid-column: 1 / -1; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); column-gap: 1.25rem; }
+    .pie__col:last-child .pie__h { grid-column: 1 / -1; }
+  }
 
   /* ── Modal ── */
   .velo { position: fixed; inset: 0; z-index: 40; background: var(--velo);
@@ -687,6 +729,11 @@
 .prosa ul { margin: 0; padding-inline-start: 1.2rem; display: flex; flex-direction: column; gap: .4rem; }
 .prosa b, .prosa strong { color: var(--texto); }
 .prosa a { text-decoration: underline; text-underline-offset: 3px; }
+/* La cita del editor: una linea que cierra un argumento, con el filo amarillo
+   al costado para que no se lea como un parrafo mas. */
+.prosa blockquote { font-size: var(--paso-1); font-weight: 600; color: var(--texto);
+  border-inline-start: 3px solid var(--cat); padding-inline-start: 1rem;
+  margin: .5rem 0; font-style: normal; }
 
 /* ── Seguimiento del pedido ── */
 .linea-tiempo { display: flex; flex-direction: column; gap: 0; margin-top: 2rem; }
@@ -749,15 +796,102 @@
   font-size: var(--paso--1); color: var(--texto-suave); }
 .nota b { color: var(--texto); }
 
-/* ── Tira de fotos del taller ── */
-.tira-taller { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 1rem; margin-bottom: 2.5rem; }
-.tira-taller figure { margin: 0; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-.tira-taller img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000;
-  border-radius: var(--radio-sm); }
-.tira-taller figcaption { font-size: var(--paso--1); color: var(--texto-suave); }
+/* ── "Quiénes somos" ──
+   Una carta, no una ficha: la foto a la izquierda, el texto al costado
+   centrado contra ella, y la firma al cierre. */
+.carta { display: grid; gap: clamp(1.75rem, 4vw, 3.5rem); align-items: center;
+  margin-top: clamp(1.5rem, 4vw, 2.5rem); }
+@media (min-width: 900px) {
+  .carta { grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); }
+}
 
-/* ── Foto del taller ── */
-.taller { margin: 0 0 2.5rem; border-radius: var(--radio); overflow: hidden; background: #000;
-  box-shadow: var(--sombra); aspect-ratio: 16 / 9; }
-.taller img { width: 100%; height: 100%; object-fit: cover; }
+.carta__foto { margin: 0; border-radius: var(--radio); overflow: hidden; background: #000;
+  box-shadow: var(--sombra-alta); aspect-ratio: 3 / 4; }
+.carta__foto img { width: 100%; height: 100%; object-fit: cover; }
+
+/* La medida va en el contenedor, no en el texto: asi la firma se alinea
+   con el borde derecho de las lineas y no con el de la columna. */
+.carta__texto { display: flex; flex-direction: column; min-width: 0; max-width: 52ch; }
+.carta__cuerpo { max-width: none; gap: 1.15rem; line-height: 1.78; }
+/* El primer parrafo no va mas grande, va mas firme: es el saludo. */
+.carta__entrada { color: var(--texto); font-weight: 500; }
+/* La frase que cierra no es un cartel, es la ultima linea de la carta. */
+.carta__cuerpo blockquote { border: 0; padding: 0; margin: .4rem 0 0;
+  font-size: inherit; font-weight: 700; color: var(--texto); font-style: normal; }
+
+/* La firma, de puno y letra y en tinta negra: en tema oscuro se invierte
+   con el mismo filtro que el logo, o seria un borron invisible. */
+.carta__firma { width: clamp(128px, 19vw, 170px); height: auto; align-self: flex-end;
+  margin: clamp(1.5rem, 4vw, 2.75rem) 0 0;
+  filter: var(--logo-filtro); opacity: .92; }
+
+/* Y se asienta al entrar en pantalla, como tinta que acaba de caer. Es
+   scroll puro del navegador, sin JavaScript. El recorrido entero ocurre
+   dentro de la fase de entrada, asi que termina en cuanto la firma esta a
+   la vista: no depende de que quede pagina por debajo para completarse. */
+@keyframes mk-tinta {
+  from { opacity: 0; transform: translateY(10px) rotate(-2deg); }
+}
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .carta__firma {
+      animation: mk-tinta var(--ease-smooth-out) both;
+      animation-timeline: view();
+      animation-range: entry 15% entry 85%;
+    }
+  }
+}
+
+/* ── Paginas largas, partidas en desplegables ──
+   <details> del navegador, no un acordeon de libreria. interpolate-size va
+   acotado aqui: es lo que permite animar hacia la altura "auto" del
+   contenido, y no hace falta en el resto del sitio. */
+/* La columna de lectura son 68ch; una lista de cabeceras aguanta mas, y con
+   68ch la mitad de las preguntas se partia en dos lineas sin necesidad. El
+   texto de adentro vuelve a su ancho de lectura. */
+.prosa:has(.plegables) { max-width: 48rem; }
+.plegables { interpolate-size: allow-keywords; border-block-start: 1px solid var(--borde); }
+.plegable { border-block-end: 1px solid var(--borde); }
+
+.plegable > summary { display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 1.5rem; padding-block: 1.15rem; cursor: pointer; list-style: none;
+  transition: color var(--duration-quick) var(--ease-smooth-out); }
+.plegable > summary::-webkit-details-marker { display: none; }
+.plegable__t { font-size: var(--paso-1); font-weight: 800; letter-spacing: -.025em;
+  line-height: 1.25; color: var(--texto); margin: 0 !important; min-width: 0; }
+.plegable > summary:hover .plegable__t { color: var(--cat-texto); }
+
+/* El signo: dos barras cruzadas. Al abrir, la vertical se cierra sobre la
+   horizontal y el mas queda en menos. */
+.plegable > summary::after { content: ''; flex: none; inline-size: 18px; block-size: 18px;
+  margin-block-start: .28em; color: var(--texto-suave);
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat,
+    linear-gradient(currentColor, currentColor) center / 2px 100% no-repeat;
+  transition: background-size var(--duration-fast) var(--ease-smooth-out),
+    color var(--duration-quick) var(--ease-smooth-out); }
+.plegable[open] > summary::after { background-size: 100% 2px, 2px 0; }
+.plegable > summary:hover::after, .plegable[open] > summary::after { color: var(--cat-hondo); }
+
+.plegable__cuerpo { display: flex; flex-direction: column; gap: 1rem; max-width: 66ch;
+  padding-block-end: 1.5rem; padding-inline-end: 1rem; }
+@media (min-width: 700px) { .plegable__cuerpo { padding-inline-end: 2.5rem; } }
+.plegable__cuerpo > :first-child { margin-top: 0; }
+
+/* La altura se anima sola; content-visibility necesita allow-discrete para
+   no cortar la animacion al cerrar. Donde no exista ::details-content, la
+   regla entera se descarta y abre de golpe. */
+.plegable::details-content { block-size: 0; overflow: clip;
+  transition: block-size var(--duration-fast) var(--ease-smooth-out),
+    content-visibility var(--duration-fast) var(--ease-smooth-out);
+  transition-behavior: allow-discrete; }
+.plegable[open]::details-content { block-size: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .plegable::details-content, .plegable > summary::after { transition: none; }
+}
+
+/* Al imprimir o guardar en PDF unos terminos, se imprimen enteros. */
+@media print {
+  .plegable::details-content { block-size: auto !important; content-visibility: visible !important; }
+  .plegable > summary::after { display: none; }
+}

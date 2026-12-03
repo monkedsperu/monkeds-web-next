@@ -30,11 +30,18 @@ export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
     const prefiere = window.matchMedia('(prefers-color-scheme: dark)').matches
     const esOscuro = guardado ? guardado === 'oscuro' : prefiere
     document.documentElement.dataset.tema = esOscuro ? 'oscuro' : 'claro'
+    // El tema real no se sabe hasta estar en el navegador: el servidor no ve
+    // ni localStorage ni prefers-color-scheme. El render en cascada es el
+    // precio de sincronizar el boton con lo que ya pinto el script del head.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOscuro(esOscuro)
     setListo(true)
   }, [])
 
   // Al navegar se cierra solo; con el menu abierto no se desplaza el fondo.
+  // La ruta la cambia el router, que es un sistema externo: cerrar el menu
+  // cuando cambia es sincronizar con el, no estado derivado.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setAbierto(false), [ruta])
   useEffect(() => {
     if (!abierto) return
@@ -81,10 +88,6 @@ export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
         </nav>
 
         <div className="barra__acciones">
-          <Link className="iconobtn" href="/mi-cuenta">
-            <Icono nombre="usuario" grosor={1.8} />
-            <span className="iconobtn__txt">Mi cuenta</span>
-          </Link>
           <button
             className="iconobtn iconobtn--solo"
             type="button"

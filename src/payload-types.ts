@@ -73,14 +73,21 @@ export interface Config {
     modelos: Modelo;
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
+    paginas: Pagina;
     media: Media;
     users: User;
+    intentos: Intento;
     'payload-kv': PayloadKv;
+    'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
   };
-  collectionsJoins: {};
+  collectionsJoins: {
+    'payload-folders': {
+      documentsAndFolders: 'payload-folders' | 'piezas' | 'media';
+    };
+  };
   collectionsSelect: {
     piezas: PiezasSelect<false> | PiezasSelect<true>;
     pedidos: PedidosSelect<false> | PedidosSelect<true>;
@@ -88,9 +95,12 @@ export interface Config {
     modelos: ModelosSelect<false> | ModelosSelect<true>;
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
+    paginas: PaginasSelect<false> | PaginasSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    intentos: IntentosSelect<false> | IntentosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
+    'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -101,11 +111,13 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     configuracion: Configuracion;
+    portada: Portada;
     precios: Precio;
     aviso: Aviso;
   };
   globalsSelect: {
     configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
+    portada: PortadaSelect<false> | PortadaSelect<true>;
     precios: PreciosSelect<false> | PreciosSelect<true>;
     aviso: AvisoSelect<false> | AvisoSelect<true>;
   };
@@ -215,6 +227,7 @@ export interface Pieza {
    * Se genera solo desde el titulo. Editalo solo si sabes lo que haces.
    */
   slug?: string | null;
+  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -230,6 +243,7 @@ export interface Media {
    */
   alt: string;
   credito?: string | null;
+  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -267,6 +281,36 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders".
+ */
+export interface FolderInterface {
+  id: number;
+  name: string;
+  folder?: (number | null) | FolderInterface;
+  documentsAndFolders?: {
+    docs?: (
+      | {
+          relationTo?: 'payload-folders';
+          value: number | FolderInterface;
+        }
+      | {
+          relationTo?: 'piezas';
+          value: number | Pieza;
+        }
+      | {
+          relationTo?: 'media';
+          value: number | Media;
+        }
+    )[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
+  folderType?: ('piezas' | 'media')[] | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Cada pedido tiene un link de seguimiento con token que le mandas al cliente por WhatsApp.
@@ -507,6 +551,59 @@ export interface User {
   collection: 'users';
 }
 /**
+ * Los textos de las páginas fijas. La dirección de cada una depende de su slug, así que no lo cambies si ya está enlazada desde el pie.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "paginas".
+ */
+export interface Pagina {
+  id: number;
+  titulo: string;
+  /**
+   * Ej. "terminos" se publica en /legal/terminos. El slug "nosotros" es el especial: se publica en /nosotros.
+   */
+  slug: string;
+  /**
+   * El texto chico que va al costado del título.
+   */
+  ojo?: string | null;
+  /**
+   * El primer párrafo, que sale en letra más grande. Opcional.
+   */
+  resumen?: string | null;
+  /**
+   * Los subtítulos van como Encabezado 2. Si la página tiene cuatro o más, cada uno sale en la web como un desplegable con su texto adentro, y el primero aparece abierto; con menos, el texto se lee de corrido. La cita se usa para la frase destacada con la barra amarilla al costado.
+   */
+  cuerpo: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "intentos".
+ */
+export interface Intento {
+  id: number;
+  clave: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -555,12 +652,24 @@ export interface PayloadLockedDocument {
         value: number | ArchivosModelo;
       } | null)
     | ({
+        relationTo: 'paginas';
+        value: number | Pagina;
+      } | null)
+    | ({
         relationTo: 'media';
         value: number | Media;
       } | null)
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'intentos';
+        value: number | Intento;
+      } | null)
+    | ({
+        relationTo: 'payload-folders';
+        value: number | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -641,6 +750,7 @@ export interface PiezasSelect<T extends boolean = true> {
   metaTitulo?: T;
   metaDescripcion?: T;
   slug?: T;
+  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -795,11 +905,26 @@ export interface ArchivosModeloSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "paginas_select".
+ */
+export interface PaginasSelect<T extends boolean = true> {
+  titulo?: T;
+  slug?: T;
+  ojo?: T;
+  resumen?: T;
+  cuerpo?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media_select".
  */
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   credito?: T;
+  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -874,11 +999,32 @@ export interface UsersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "intentos_select".
+ */
+export interface IntentosSelect<T extends boolean = true> {
+  clave?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-folders_select".
+ */
+export interface PayloadFoldersSelect<T extends boolean = true> {
+  name?: T;
+  folder?: T;
+  documentsAndFolders?: T;
+  folderType?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -927,19 +1073,9 @@ export interface Configuracion {
    */
   ogImagen?: (number | null) | Media;
   /**
-   * Sale grande en "Quiénes somos". La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
+   * Sale sola y grande en "Quiénes somos", en formato vertical (3:4). La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
    */
   fotoTaller?: (number | null) | Media;
-  /**
-   * Salen en una tira debajo de la foto grande, en "Quiénes somos". Manos pintando, la impresora abierta, piezas en gris, la feria. Vertical u horizontal, da igual.
-   */
-  galeriaTaller?:
-    | {
-        imagen: number | Media;
-        pie?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   /**
    * Formato internacional sin + ni espacios.
    */
@@ -963,6 +1099,72 @@ export interface Configuracion {
   razonSocial?: string | null;
   ruc?: string | null;
   direccionFiscal?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * Lo primero que se ve al entrar a monkeds.com.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portada".
+ */
+export interface Portada {
+  id: number;
+  titulo1: string;
+  /**
+   * Sale en gris, debajo de la primera.
+   */
+  titulo2: string;
+  /**
+   * El párrafo bajo el titular. Lo que marques en negrita resalta.
+   */
+  subtitulo?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  textoCatalogo?: string | null;
+  textoWhatsapp?: string | null;
+  /**
+   * Las líneas cortas bajo los botones. Lo verificable, nada de sellos.
+   */
+  garantias?:
+    | {
+        icono:
+          | 'pincel'
+          | 'recibo'
+          | 'camara'
+          | 'yape'
+          | 'reloj'
+          | 'caja'
+          | 'camion'
+          | 'check'
+          | 'ojo'
+          | 'lupa'
+          | 'figura'
+          | 'impresion'
+          | 'pintado'
+          | 'modelado';
+        titulo: string;
+        detalle?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Se van turnando con un fundido. De cada una salen la foto, el nombre, la escala y la altura que marca la regla. Elige piezas con portada vertical y de alturas distintas, para que la regla se mueva. Con una sola, la foto queda fija; si lo dejas vacío usa las destacadas.
+   */
+  piezas?: (number | Pieza)[] | null;
+  segundos?: number | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1110,13 +1312,6 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   logo?: T;
   ogImagen?: T;
   fotoTaller?: T;
-  galeriaTaller?:
-    | T
-    | {
-        imagen?: T;
-        pie?: T;
-        id?: T;
-      };
   whatsapp?: T;
   horarioNota?: T;
   email?: T;
@@ -1134,6 +1329,30 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   razonSocial?: T;
   ruc?: T;
   direccionFiscal?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "portada_select".
+ */
+export interface PortadaSelect<T extends boolean = true> {
+  titulo1?: T;
+  titulo2?: T;
+  subtitulo?: T;
+  textoCatalogo?: T;
+  textoWhatsapp?: T;
+  garantias?:
+    | T
+    | {
+        icono?: T;
+        titulo?: T;
+        detalle?: T;
+        id?: T;
+      };
+  piezas?: T;
+  segundos?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

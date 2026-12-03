@@ -17,6 +17,22 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async headers() {
+    return [
+      {
+        // Las fotos salen por la API de Payload, que no manda cache alguna:
+        // cada visita se las volvia a bajar enteras y ningun CDN las guardaba.
+        // El nombre del archivo lleva el tamano, y Payload le cuelga la fecha
+        // de modificacion como parametro, asi que la URL cambia cuando cambia
+        // la imagen: se pueden marcar inmutables sin miedo a servir una vieja.
+        source: '/api/media/file/:ruta*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, s-maxage=31536000, immutable' },
+        ],
+      },
+    ]
+  },
+
   webpack: (webpackConfig) => {
     webpackConfig.resolve.extensionAlias = {
       '.cjs': ['.cts', '.cjs'],

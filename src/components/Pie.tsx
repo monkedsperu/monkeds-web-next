@@ -25,10 +25,8 @@ const COLUMNAS = [
     ],
   },
   {
-    titulo: 'Cuenta y empresa',
+    titulo: 'La empresa',
     enlaces: [
-      { href: '/mi-cuenta', t: 'Iniciar sesión' },
-      { href: '/mi-cuenta', t: 'Mis pedidos y descargas' },
       { href: '/nosotros', t: 'Quiénes somos' },
       { href: '/legal/preguntas-frecuentes', t: 'Preguntas frecuentes' },
       { href: '/legal/terminos', t: 'Términos y condiciones' },
@@ -40,11 +38,15 @@ const COLUMNAS = [
 
 export function Pie({ config }: { config: Configuracion }) {
   const logo = (typeof config.logo === 'object' && config.logo?.url) || '/logo.svg'
+  // WhatsApp va dentro de la lista, no suelto detras: asi el orden se cambia
+  // moviendo una linea. Cada una lleva su clase para pintarse de su color al
+  // pasar el mouse. La que no este configurada no sale.
   const redes = [
-    { ico: 'instagram', n: 'Instagram', u: config.instagram },
-    { ico: 'tiktok', n: 'TikTok', u: config.tiktok },
-    { ico: 'facebook', n: 'Facebook', u: config.facebook },
-    { ico: 'cults', n: 'Cults3D', u: config.cults3d },
+    { ico: 'instagram', n: 'Instagram', u: config.instagram, c: 'red--ig' },
+    { ico: 'tiktok', n: 'TikTok', u: config.tiktok, c: 'red--tt' },
+    { ico: 'facebook', n: 'Facebook', u: config.facebook, c: 'red--fb' },
+    { ico: 'whatsapp', n: 'WhatsApp', u: waLink(config.whatsapp, '¡Hola Monkeds!'), c: 'red--wa' },
+    { ico: 'cults', n: 'Cults3D', u: config.cults3d, c: 'red--c3' },
   ].filter((r) => !!r.u)
 
   return (
@@ -68,7 +70,7 @@ export function Pie({ config }: { config: Configuracion }) {
               {redes.map((r) => (
                 <a
                   key={r.n}
-                  className="red"
+                  className={`red ${r.c}`}
                   href={r.u as string}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -77,15 +79,6 @@ export function Pie({ config }: { config: Configuracion }) {
                   <Icono nombre={r.ico} />
                 </a>
               ))}
-              <a
-                className="red red--wa"
-                href={waLink(config.whatsapp, '¡Hola Monkeds!')}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp"
-              >
-                <Icono nombre="whatsapp" />
-              </a>
             </div>
           </div>
 

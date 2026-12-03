@@ -17,6 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: titulo, template: `%s · ${c.marca}` },
     description: c.descripcionCorta ?? undefined,
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
+    // Relativo: cada ruta hereda su propia canonica. Evita que /catalogo y
+    // /catalogo?filtro=oferta cuenten como dos paginas distintas.
+    alternates: { canonical: './' },
     openGraph: {
       title: titulo,
       description: c.descripcionCorta ?? undefined,

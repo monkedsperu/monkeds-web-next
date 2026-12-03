@@ -9,6 +9,7 @@ import { GaleriaPieza } from '@/components/GaleriaPieza'
 import { PiezaCard } from '@/components/PiezaCard'
 import { Cabecera, CierreWhatsapp } from '@/components/Secciones'
 import { Icono } from '@/components/Iconos'
+import { PiezaJson } from '@/components/Estructurado'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -48,6 +49,7 @@ export default async function FichaPieza({ params }: Props) {
 
   return (
     <>
+      <PiezaJson pieza={pieza} config={config} base={sitio} />
       <section className="seccion" style={{ paddingBottom: '2rem' }}>
         <div className="contenedor">
           <nav className="miga">
@@ -89,7 +91,7 @@ export default async function FichaPieza({ params }: Props) {
                 <div>
                   <div className="spec__k">Entrega</div>
                   <div className="spec__v">
-                    {pieza.modoVenta === 'stock' ? 'Inmediata' : `${pieza.plazoSemanas ?? 4} semanas`}
+                    {pieza.modoVenta === 'stock' ? 'Inmediata' : `${pieza.plazoSemanas ?? 3} semanas`}
                   </div>
                 </div>
               </div>

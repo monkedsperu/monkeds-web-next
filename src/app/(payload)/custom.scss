@@ -1,0 +1,191 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Vista de iconos en los listados del panel (Imágenes y Piezas).
+
+   El selector lo pinta src/components/admin/VistaIconos.tsx, que marca
+   <html data-vista="xl|lg|md|sm">. Aquí se reacomoda la tabla nativa de
+   Payload en una cuadrícula de miniaturas. Se hace con CSS y no con una
+   vista propia para no perder el buscador, los filtros, el ordenamiento,
+   la selección múltiple ni la paginación.
+
+   Dos cosas del panel que hay que tener presentes:
+
+   - El rem del panel son 13px, no 16px ($baseline-body-size de Payload),
+     así que los tamaños de aquí van en px para que midan lo que dicen.
+   - Los estilos de Payload viven en @layer payload-default. Esta hoja va
+     sin capa a propósito: así gana sin necesidad de !important.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.mk-vista {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-bottom: 10px;
+
+  &__r {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--theme-elevation-400);
+    margin-inline-end: 6px;
+  }
+
+  &__b {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: none;
+    color: var(--theme-elevation-500);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--theme-elevation-100);
+      color: var(--theme-elevation-800);
+    }
+
+    &--on {
+      border-color: var(--theme-elevation-250);
+      background: var(--theme-elevation-100);
+      color: var(--theme-elevation-1000);
+    }
+  }
+}
+
+/* Ancho mínimo de cada celda y líneas de texto debajo de la miniatura. */
+:root[data-vista='xl'] {
+  --mk-icono: 240px;
+  --mk-lineas: 2;
+}
+:root[data-vista='lg'] {
+  --mk-icono: 168px;
+  --mk-lineas: 2;
+}
+:root[data-vista='md'] {
+  --mk-icono: 112px;
+  --mk-lineas: 2;
+}
+:root[data-vista='sm'] {
+  --mk-icono: 72px;
+  --mk-lineas: 1;
+}
+
+:root[data-vista='xl'],
+:root[data-vista='lg'],
+:root[data-vista='md'],
+:root[data-vista='sm'] {
+  .table {
+    overflow: visible;
+  }
+
+  .table > table {
+    display: block;
+    width: 100%;
+  }
+
+  /* Sin encabezados: ordenar y filtrar se hace desde los controles de arriba. */
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--mk-icono), 1fr));
+    gap: 18px 12px;
+  }
+
+  .table tbody tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 4px;
+    padding: 4px;
+
+    &:hover {
+      background: var(--theme-elevation-50);
+    }
+  }
+
+  /* De todas las columnas, en cuadrícula solo se ven la foto y el nombre. */
+  .table tbody td {
+    display: none;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+
+  .table tbody td.cell-filename,
+  .table tbody td.cell-portada {
+    display: block;
+    order: 1;
+  }
+
+  .table tbody td.cell-titulo {
+    display: block;
+    order: 2;
+  }
+
+  /* La miniatura llena la celda y queda cuadrada. Payload le fija 40px de
+     alto y de ancho máximo para la tabla; hay que soltar las tres medidas. */
+  .table tbody .file__thumbnail,
+  .table tbody .thumbnail {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 1;
+    border-radius: 3px;
+    background: var(--theme-elevation-100);
+  }
+
+  .table tbody .file,
+  .table tbody .relationship-cell {
+    display: block;
+  }
+
+  /* En Piezas el pie es el título de la pieza, no el archivo de la foto. */
+  .table tbody td.cell-portada .file__filename {
+    display: none;
+  }
+
+  .table tbody .file__filename,
+  .table tbody td.cell-titulo {
+    display: -webkit-box;
+    -webkit-line-clamp: var(--mk-lineas);
+    line-clamp: var(--mk-lineas);
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  /* La casilla de selección se monta sobre la esquina de la miniatura, y
+     solo aparece al pasar por encima o cuando ya hay algo marcado. Visible
+     siempre, con cien miniaturas, es puro ruido. */
+  .table tbody td.cell-_select {
+    display: block;
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  .table tbody tr:hover td.cell-_select,
+  .table tbody td.cell-_select:focus-within,
+  .table tbody td.cell-_select:has(input:checked) {
+    opacity: 1;
+  }
+}
+
+/* En iconos pequeños el nombre estorba más de lo que ayuda. */
+:root[data-vista='sm'] .table tbody .file__filename {
+  display: none;
+}

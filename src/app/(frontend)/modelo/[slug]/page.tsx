@@ -50,7 +50,7 @@ export default async function FichaModelo({ params }: Props) {
     modelo.licencia === 'comercial'
       ? 'Licencia comercial: puedes imprimir y vender las copias'
       : 'Licencia de uso personal: imprime las que quieras para ti',
-    'Descarga permanente desde tu cuenta',
+    'Te lo reenviamos siempre que lo pierdas',
   ]
 
   return (
@@ -113,16 +113,13 @@ export default async function FichaModelo({ params }: Props) {
                   <Icono nombre="whatsapp" grosor={1.8} />
                   Comprarlo por WhatsApp
                 </a>
-                <Link className="btn btn--linea" href="/mi-cuenta">
-                  Ya lo compré, quiero bajarlo
-                </Link>
               </div>
 
               <p className="nota">
-                <b>Cómo funciona:</b> nos escribes, pagas por Yape o transferencia, y te creamos la
-                cuenta con el modelo adentro. Desde ahí lo bajas cuando quieras, también dentro de
-                dos años. Los archivos digitales no tienen devolución: pregúntanos todo lo que
-                necesites antes de pagar.
+                <b>Cómo funciona:</b> nos escribes, pagas por Yape o transferencia, y te mandamos
+                el archivo. Lo guardamos de nuestro lado: si lo pierdes, escríbenos y te lo
+                reenviamos, también dentro de dos años. Los archivos digitales no tienen
+                devolución: pregúntanos todo lo que necesites antes de pagar.
               </p>
             </div>
           </div>

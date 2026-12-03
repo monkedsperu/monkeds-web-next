@@ -23,20 +23,42 @@ export function disponibilidad(p: Pieza) {
   return { clase: 'sello--encargo', texto: `Por encargo · ${p.plazoSemanas ?? 4} sem` }
 }
 
-type ImagenSrc = { src: string; alt: string; width: number; height: number }
+export type ImagenSrc = {
+  src: string
+  alt: string
+  width: number
+  height: number
+  /** Las otras medidas del mismo archivo, para que el navegador elija. */
+  srcSet?: string
+}
 
-/** Saca src/alt de un upload de Payload, con el tamaño pedido si existe. */
+/**
+ * Saca src/alt de un upload de Payload, con el tamaño pedido si existe.
+ *
+ * Devuelve además un srcSet con las medidas de 800 y 1600 px. Sin él, un
+ * teléfono de 360 px se bajaba el mismo archivo de 1600 px que un monitor:
+ * en la portada eso eran megas de más por visita. El recorte cuadrado de
+ * 400 px queda fuera a propósito, porque deforma lo que no es cuadrado.
+ */
 export function imagen(
   valor: number | Media | null | undefined,
   tamano: 'thumb' | 'card' | 'full' = 'card',
 ): ImagenSrc | null {
   if (!valor || typeof valor === 'number') return null
   const variante = valor.sizes?.[tamano]
+
+  const anchos: string[] = []
+  for (const medida of ['card', 'full'] as const) {
+    const v = valor.sizes?.[medida]
+    if (v?.url && v.width) anchos.push(`${v.url} ${v.width}w`)
+  }
+
   return {
     src: variante?.url ?? valor.url ?? '',
     alt: valor.alt ?? '',
     width: variante?.width ?? valor.width ?? 1200,
     height: variante?.height ?? valor.height ?? 1600,
+    srcSet: tamano === 'thumb' || anchos.length < 2 ? undefined : anchos.join(', '),
   }
 }
 

@@ -7,8 +7,13 @@ export const Piezas: CollectionConfig = {
   labels: { singular: 'Pieza', plural: 'Piezas' },
   admin: {
     useAsTitle: 'titulo',
-    defaultColumns: ['titulo', 'tipo', 'escala', 'modoVenta', 'precio', 'destacada'],
+    // La celda de un campo upload ya pinta la miniatura sola. Va segunda y no
+    // primera porque Payload enlaza al documento desde la primera columna, y
+    // se busca por titulo.
+    defaultColumns: ['titulo', 'portada', 'tipo', 'escala', 'modoVenta', 'precio', 'destacada'],
     group: 'Catálogo',
+    components: { beforeListTable: ['@/components/admin/VistaIconos#VistaIconos'] },
+    pagination: { defaultLimit: 50, limits: [20, 50, 100] },
     description:
       'El catalogo publico. Una pieza vendida se queda como portafolio y se puede volver a pedir.',
   },
@@ -19,6 +24,8 @@ export const Piezas: CollectionConfig = {
     update: soloStaff,
     delete: soloStaff,
   },
+  // Pestana "Carpetas": cuadricula de miniaturas y boton para alternar vistas.
+  folders: true,
   versions: { drafts: true },
   fields: [
     {

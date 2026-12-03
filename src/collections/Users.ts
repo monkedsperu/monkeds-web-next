@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { campoSoloSuperadmin, esStaff, esSuperadmin, soloSuperadmin } from '@/access'
+import { campoSoloSuperadmin, esStaff, esSuperadmin, soloStaff, soloSuperadmin } from '@/access'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -21,7 +21,23 @@ export const Users: CollectionConfig = {
       if (!req.user) return false
       return { id: { equals: req.user.id } }
     },
-    create: () => true, // registro publico (compra de STL)
+    /**
+     * Cerrado. Estaba abierto para el registro publico de la tienda de STL,
+     * pero esa tienda no existe: no hay registro, ni login, ni pagina de
+     * descargas, ni la ruta /api/descargar que menciona Modelos.ts. Era
+     * POST /api/users publicado a internet sin honeypot, sin limite y sin
+     * captcha, que es justo como se llenaron de bots los formularios de la
+     * web anterior.
+     *
+     * El area de clientes se quito del sitio por el mismo motivo: llevaba a
+     * una pagina que no hacia nada. Hoy un STL se compra y se reenvia por
+     * WhatsApp, igual que todo lo demas.
+     *
+     * Para reabrirlo el dia de la tienda: no volver a poner `() => true`.
+     * El alta pasa por una ruta propia con los mismos tres filtros que
+     * src/app/api/cotizar/route.ts, y esa ruta crea con overrideAccess.
+     */
+    create: soloStaff,
     update: ({ req }) => {
       if (esSuperadmin(req.user)) return true
       if (!req.user) return false

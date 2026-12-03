@@ -17,6 +17,8 @@ export function PiezaCard({ pieza }: { pieza: Pieza }) {
   const dto = descuento(pieza)
 
   function seguir(e: React.PointerEvent) {
+    // Solo mouse: en tactil el dedo viene a scrollear, no a inclinar la foto.
+    if (e.pointerType !== 'mouse') return
     const env = envoltura.current
     const card = tarjeta.current
     if (!env || !card) return
@@ -55,14 +57,16 @@ export function PiezaCard({ pieza }: { pieza: Pieza }) {
         <span className="t-tilt-card" ref={tarjeta}>
           {foto && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={foto.src} alt={foto.alt || pieza.titulo} width={foto.width} height={foto.height} loading="lazy" />
+            <img
+              src={foto.src}
+              srcSet={foto.srcSet}
+              sizes="(max-width: 560px) 92vw, (max-width: 1100px) 46vw, 23vw"
+              alt={foto.alt || pieza.titulo}
+              width={foto.width}
+              height={foto.height}
+              loading="lazy"
+            />
           )}
-          <span className="mira">
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
           <span className="pieza__sellos">
             {dto > 0 && <span className="sello oferta">−{dto}%</span>}
             {pieza.yaVendida && <span className="sello sello--negro">Portafolio</span>}

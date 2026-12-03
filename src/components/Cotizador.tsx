@@ -35,6 +35,8 @@ export function Cotizador({
 
   // Un parpadeo corto al cambiar el total, para que se note que cambió.
   useEffect(() => {
+    // Encender y apagar es justamente lo que hace el parpadeo.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnimando(true)
     const t = setTimeout(() => setAnimando(false), 150)
     return () => clearTimeout(t)

@@ -9,7 +9,7 @@ import { Icono } from '@/components/Iconos'
 export const metadata: Metadata = {
   title: 'Modelos 3D',
   description:
-    'Archivos STL listos para imprimir, hechos por Monkeds. Se descargan desde tu cuenta, las veces que quieras.',
+    'Archivos STL listos para imprimir, hechos por Monkeds. Te los enviamos por WhatsApp y los guardamos por si los pierdes.',
 }
 
 export default async function Modelos() {
@@ -22,8 +22,9 @@ export default async function Modelos() {
           <Cabecera titulo="Modelos 3D" ojo="Archivos STL para imprimir tú mismo" />
 
           <p className="prosa" style={{ fontSize: 'var(--paso-1)', maxWidth: '58ch' }}>
-            Si tienes tu propia impresora, puedes llevarte el archivo. Lo compras una vez y queda
-            en tu cuenta: lo vuelves a descargar cuando quieras, sin pedirnos nada.
+            Si tienes tu propia impresora, puedes llevarte el archivo. Lo compras una vez y te lo
+            mandamos por WhatsApp. Guardamos una copia de tu lado: si lo pierdes, nos escribes y te
+            lo reenviamos.
           </p>
 
           {modelos.length === 0 ? (

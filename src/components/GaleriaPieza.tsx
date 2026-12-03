@@ -14,6 +14,9 @@ export function GaleriaPieza({ fotos, titulo }: { fotos: Foto[]; titulo: string 
 
   // Arranca fuera y entra en el frame siguiente, para que la transición corra.
   useEffect(() => {
+    // Reiniciar la clase y volver a ponerla en el frame siguiente es lo que
+    // hace que la transicion corra de nuevo al cambiar de foto.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDentro(false)
     const id = requestAnimationFrame(() => setDentro(true))
     return () => cancelAnimationFrame(id)
