@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { es } from '@payloadcms/translations/languages/es'
 import path from 'path'
@@ -48,5 +49,30 @@ export default buildConfig({
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
+
+  // Correo saliente. Solo se usa para avisarnos de las cotizaciones nuevas;
+  // a los clientes no les escribimos desde aqui, que para eso esta WhatsApp.
+  //
+  // Sin SMTP_HOST no se monta el adaptador: Payload escribe los correos en
+  // la consola y el sitio funciona igual. Asi en tu PC no hace falta
+  // configurar nada, y si un dia Brevo falla, lo que se pierde es el aviso,
+  // nunca la cotizacion.
+  email: process.env.SMTP_HOST
+    ? nodemailerAdapter({
+        defaultFromAddress: process.env.SMTP_FROM || 'no-responder@monkeds.com',
+        defaultFromName: 'Monkeds',
+        transportOptions: {
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT || 587),
+          // 587 con STARTTLS es lo normal; 465 es TLS directo.
+          secure: Number(process.env.SMTP_PORT || 587) === 465,
+          auth: {
+            user: process.env.SMTP_USER || '',
+            pass: process.env.SMTP_PASS || '',
+          },
+        },
+      })
+    : undefined,
+
   plugins: [],
 })

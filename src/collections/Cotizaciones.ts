@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
+import { avisarCotizacion } from '@/lib/aviso-correo'
 
 export const Cotizaciones: CollectionConfig = {
   slug: 'cotizaciones',
@@ -16,6 +17,15 @@ export const Cotizaciones: CollectionConfig = {
     create: soloStaff,
     update: soloStaff,
     delete: soloSuperadmin,
+  },
+  hooks: {
+    // Avisar por correo de las que entran por la web. Las que creamos
+    // nosotros desde el panel no hace falta: ya las estamos viendo.
+    afterChange: [
+      ({ doc, operation, req }) => {
+        if (operation === 'create' && !req.user) void avisarCotizacion(req.payload, doc)
+      },
+    ],
   },
   fields: [
     {
