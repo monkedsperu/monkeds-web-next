@@ -74,8 +74,16 @@ pm2 startOrReload despliegue/ecosystem.config.cjs
 pm2 save --force
 
 paso "comprobando"
-curl -fsS -o /dev/null -w 'la web contesta en el 3100: %{http_code}\n' \
-  http://127.0.0.1:3100 || morir "no contesta. Mira: pm2 logs monkeds-web --lines 80"
+# Next tarda unos segundos en abrir el puerto. Sin esta espera el curl
+# sale antes de que haya nadie escuchando y parece que fallo el arranque.
+for intento in $(seq 30); do
+  CODIGO="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100 || true)"
+  [ "$CODIGO" = "200" ] && break
+  sleep 2
+done
+[ "$CODIGO" = "200" ] \
+  || morir "la web no contesta en el 3100 (codigo $CODIGO). Mira: pm2 logs monkeds-web --lines 80"
+echo "la web contesta en el 3100: $CODIGO"
 
 # --- HTTPS: solo la primera vez ---
 if [ ! -e /etc/nginx/sites-enabled/monkeds ]; then
