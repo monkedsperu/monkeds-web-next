@@ -1,7 +1,8 @@
 # Poner Monkeds en tu servidor de AWS
 
 Manual paso a paso, para un servidor **que ya está en uso**: tu instancia de Lightsail tiene
-tomcat, pm2 y el HTTPS de `nip.io` funcionando, y nada de eso se toca.
+nginx sirviendo varios puertos, cuatro apps en pm2 y el HTTPS de `nip.io`
+funcionando, y nada de eso se toca.
 
 Monkeds se añade al lado, en su propio puerto, igual que la app que ya
 tienes en `https://34-225-2-242.nip.io:4100`.
@@ -31,7 +32,7 @@ Copia los comandos en el orden en que están. Si algo falla, salta al final:
    ┌────────────────┐            ┌──────────────────┐
    │  lo que ya     │            │     LA WEB       │
    │  servías       │            │ Next.js + panel  │
-   │ (tomcat, etc.) │            │      (pm2)       │
+   │  (otras apps)  │            │      (pm2)       │
    └────────────────┘            └────────┬─────────┘
                                           │  127.0.0.1:5433
                                           ▼
@@ -211,7 +212,8 @@ docker run --rm hello-world
 
 Es memoria prestada del disco. Hace falta porque compilar Monkeds es lo
 único pesado de todo esto, y **si la máquina se queda sin memoria el kernel
-mata un proceso al azar, que puede ser tomcat y no el compilado**.
+mata un proceso al azar, que puede ser una de tus apps y no el
+compilado**.
 
 ```bash
 sudo fallocate -l 4G /swapfile
@@ -474,7 +476,7 @@ cd ~/monkeds-web-next
 npm run build
 ```
 
-**Si suman menos** (y tienes tomcat y otras apps ocupando memoria), bájale
+**Si suman menos** (y tienes otras apps ocupando memoria), bájale
 el techo para que el compilado no se lleve nada por delante:
 
 ```bash
@@ -487,7 +489,7 @@ Al final tiene que decir `✓ Generating static pages`.
 | Si falla con | Qué hacer |
 |---|---|
 | `JavaScript heap out of memory` | Súbele el techo: `2048`, `3072`. |
-| `Killed` y nada más, o se te cae **otra** app | A la máquina le falta memoria. Más swap (paso 6), o para tomcat mientras compilas: `sudo systemctl stop tomcat9`, compilas, `sudo systemctl start tomcat9`. |
+| `Killed` y nada más, o se te cae **otra** app | A la máquina le falta memoria. Bájale el techo: `MEM_BUILD=1536 ./despliegue/desplegar.sh`. O para la app de pm2 que más ocupe mientras compilas: `pm2 stop <nombre>`, compilas, `pm2 start <nombre>`. |
 
 ---
 
@@ -793,7 +795,7 @@ Nada de esto hace falta para arrancar, pero conviene saberlo:
 - **Las fotos van en el disco de la instancia.** El día que quieras dos servidores,
   o dormir más tranquilo, se mueven a S3 con el plugin
   `@payloadcms/storage-s3`.
-- **La base vive en la misma máquina**, compartiéndola con tomcat. Si el
+- **La base vive en la misma máquina**, compartiéndola con tus otras apps. Si el
   sitio crece, se muda a RDS y te despreocupas de respaldos y
   actualizaciones.
 - **Correo.** Payload avisa de que no hay adaptador de correo configurado.

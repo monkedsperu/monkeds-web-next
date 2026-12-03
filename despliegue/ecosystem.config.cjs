@@ -47,7 +47,7 @@ module.exports = {
       exec_mode: 'fork',
       autorestart: true,
 
-      // La maquina es compartida con tomcat y tus otras apps: si Monkeds se
+      // La maquina es compartida con tus otras apps de pm2: si Monkeds se
       // desmadra, pm2 la reinicia antes de que el kernel mate algo al azar.
       max_memory_restart: '1200M',
 
