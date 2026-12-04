@@ -8,6 +8,7 @@ import { imagen } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Icono } from '@/components/Iconos'
 import { AvisoEmergente } from '@/components/AvisoEmergente'
+import { menuVisible } from '@/lib/menu'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
@@ -60,7 +61,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a className="saltar" href="#principal">
           Saltar al contenido
         </a>
-        <Barra logo={logo} wa={wa} />
+        <Barra logo={logo} wa={wa} enlaces={menuVisible(config)} />
         <main id="principal">{children}</main>
         <Pie config={config} />
         {aviso.activo && (

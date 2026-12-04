@@ -4,6 +4,7 @@ import { getConfiguracion, getPrecios } from '@/lib/datos'
 import { soles } from '@/lib/formato'
 import { mensajeServicio, SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Cabecera, CierreWhatsapp, Proceso, Servicios } from '@/components/Secciones'
+import { enlaceOculto } from '@/lib/menu'
 import { Icono } from '@/components/Iconos'
 
 export const metadata: Metadata = {
@@ -61,9 +62,11 @@ export default async function PaginaServicios() {
           </p>
 
           <div className="hero__acciones" style={{ marginTop: '2rem' }}>
-            <Link className="btn btn--cat" href="/cotizar">
-              Arma tu pedido y mira el precio
-            </Link>
+            {!enlaceOculto(config, '/cotizar') && (
+              <Link className="btn btn--cat" href="/cotizar">
+                Arma tu pedido y mira el precio
+              </Link>
+            )}
             <a className="btn btn--linea" href={wa('impresión 3D')} target="_blank" rel="noopener noreferrer">
               Cotizar una impresión
             </a>

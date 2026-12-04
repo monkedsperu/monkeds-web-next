@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const p = await getPieza(slug)
   if (!p) return { title: 'Pieza no encontrada' }
-  const foto = imagen(p.portada, 'full')
+  const foto = imagen(p.portada, 'full', true)
   return {
     title: p.metaTitulo || `${p.titulo}${p.obra ? ` · ${p.obra}` : ''}`,
     description:

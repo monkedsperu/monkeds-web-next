@@ -49,28 +49,54 @@ export type ImagenSrc = {
 }
 
 /**
+ * Pasa la URL de Payload por la ruta que pone la marca de agua.
+ *
+ *   /api/media/file/arthas-800x1067.avif  ->  /foto/arthas-800x1067.avif
+ *
+ * Solo el nombre del archivo, que es lo único que la ruta acepta. Si la URL
+ * no tiene la forma esperada se devuelve tal cual: más vale una foto sin
+ * marca que un hueco en la tienda.
+ */
+export function conMarca(url: string): string {
+  // Solo las que sirve Payload desde el disco de esta maquina, que es lo
+  // unico que la ruta /foto sabe leer. El dia que las fotos vivan en S3,
+  // esto las dejara pasar sin marca en vez de apuntar a un 404.
+  const prefijo = '/api/media/file/'
+  if (!url.startsWith(prefijo)) return url
+  const nombre = url.slice(prefijo.length).split('?')[0]
+  return /^[A-Za-z0-9._-]+$/.test(nombre) ? `/foto/${nombre}` : url
+}
+
+/**
  * Saca src/alt de un upload de Payload, con el tamaño pedido si existe.
  *
  * Devuelve además un srcSet con las medidas de 800 y 1600 px. Sin él, un
  * teléfono de 360 px se bajaba el mismo archivo de 1600 px que un monitor:
  * en la portada eso eran megas de más por visita. El recorte cuadrado de
  * 400 px queda fuera a propósito, porque deforma lo que no es cuadrado.
+ *
+ * Con `marca` la foto sale firmada con monkeds.com. Va activado donde se
+ * enseña la obra (catálogo, ficha de pieza, modelos 3D) y desactivado donde
+ * estorbaría: el logotipo, el QR de Yape, la foto del taller, las fotos del
+ * seguimiento de un pedido, que son para el cliente que ya compró.
  */
 export function imagen(
   valor: number | Media | null | undefined,
   tamano: 'thumb' | 'card' | 'full' = 'card',
+  marca = false,
 ): ImagenSrc | null {
   if (!valor || typeof valor === 'number') return null
   const variante = valor.sizes?.[tamano]
+  const url = (u: string) => (marca ? conMarca(u) : u)
 
   const anchos: string[] = []
   for (const medida of ['card', 'full'] as const) {
     const v = valor.sizes?.[medida]
-    if (v?.url && v.width) anchos.push(`${v.url} ${v.width}w`)
+    if (v?.url && v.width) anchos.push(`${url(v.url)} ${v.width}w`)
   }
 
   return {
-    src: variante?.url ?? valor.url ?? '',
+    src: url(variante?.url ?? valor.url ?? ''),
     alt: valor.alt ?? '',
     width: variante?.width ?? valor.width ?? 1200,
     height: variante?.height ?? valor.height ?? 1600,
@@ -81,11 +107,11 @@ export function imagen(
 /** Todas las fotos de una pieza, con su etiqueta, para la galería. */
 export function galeriaDe(p: Pieza) {
   const fotos: { img: ImagenSrc; etiqueta: string }[] = []
-  const portada = imagen(p.portada, 'full')
+  const portada = imagen(p.portada, 'full', true)
   if (portada) fotos.push({ img: portada, etiqueta: 'Final' })
 
   for (const fila of p.galeria ?? []) {
-    const img = imagen(fila.imagen, 'full')
+    const img = imagen(fila.imagen, 'full', true)
     if (img) fotos.push({ img, etiqueta: 'Detalle' })
   }
   const ETAPAS: Record<string, string> = {
@@ -97,7 +123,7 @@ export function galeriaDe(p: Pieza) {
     final: 'Acabado',
   }
   for (const fila of p.proceso ?? []) {
-    const img = imagen(fila.imagen, 'full')
+    const img = imagen(fila.imagen, 'full', true)
     if (img) fotos.push({ img, etiqueta: ETAPAS[fila.etapa] ?? 'Proceso' })
   }
   return fotos

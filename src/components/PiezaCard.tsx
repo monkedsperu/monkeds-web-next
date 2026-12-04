@@ -12,7 +12,7 @@ export function PiezaCard({ pieza }: { pieza: Pieza }) {
   const envoltura = useRef<HTMLDivElement>(null)
   const tarjeta = useRef<HTMLSpanElement>(null)
 
-  const foto = imagen(pieza.portada, 'card')
+  const foto = imagen(pieza.portada, 'card', true)
   const estado = disponibilidad(pieza)
   const dto = descuento(pieza)
 

@@ -38,7 +38,7 @@ export default async function Modelos() {
           ) : (
             <div className="rejilla" style={{ marginTop: '2.5rem' }}>
               {modelos.map((m) => {
-                const foto = imagen(m.portada, 'card')
+                const foto = imagen(m.portada, 'card', true)
                 return (
                   <Link className="pieza" key={m.id} href={`/modelo/${m.slug}`}>
                     <span className="t-tilt-card modelo__foto">

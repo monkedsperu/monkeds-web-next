@@ -1239,6 +1239,11 @@ export interface Configuracion {
    * Sale sola y grande en "Quiénes somos", en formato vertical (3:4). La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
    */
   fotoTaller?: (number | null) | Media;
+  menuServicios?: boolean | null;
+  menuCatalogo?: boolean | null;
+  menuModelos?: boolean | null;
+  menuCotizar?: boolean | null;
+  menuNosotros?: boolean | null;
   /**
    * Formato internacional sin + ni espacios.
    */
@@ -1546,6 +1551,11 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   logo?: T;
   ogImagen?: T;
   fotoTaller?: T;
+  menuServicios?: T;
+  menuCatalogo?: T;
+  menuModelos?: T;
+  menuCotizar?: T;
+  menuNosotros?: T;
   whatsapp?: T;
   horarioNota?: T;
   email?: T;

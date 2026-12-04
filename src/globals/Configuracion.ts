@@ -56,6 +56,58 @@ export const Configuracion: GlobalConfig = {
           ],
         },
         {
+          label: 'Menú',
+          description:
+            'Qué secciones salen en el menú de arriba y en el pie. Apagar una no borra la página: deja de enlazarse, pero quien tenga la dirección sigue entrando.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'menuServicios',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Servicios',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'menuCatalogo',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Catálogo',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'menuModelos',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Modelos 3D',
+                  admin: { width: '33%' },
+                },
+              ],
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'menuCotizar',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Arma tu pedido',
+                  admin: { width: '33%' },
+                },
+                {
+                  name: 'menuNosotros',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Nosotros',
+                  admin: { width: '33%' },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Contacto',
           fields: [
             {

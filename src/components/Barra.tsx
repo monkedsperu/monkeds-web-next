@@ -4,16 +4,18 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { Icono } from './Iconos'
+import type { Enlace } from '@/lib/menu'
 
-const ENLACES = [
-  { href: '/servicios', t: 'Servicios' },
-  { href: '/catalogo', t: 'Catálogo' },
-  { href: '/modelos', t: 'Modelos 3D' },
-  { href: '/cotizar', t: 'Arma tu pedido' },
-  { href: '/nosotros', t: 'Nosotros' },
-]
-
-export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
+export function Barra({
+  logo,
+  wa,
+  enlaces,
+}: {
+  logo?: string | null
+  wa?: string
+  /** Los que estan encendidos en Configuracion -> Menu. */
+  enlaces: Enlace[]
+}) {
   const [oscuro, setOscuro] = useState(false)
   const [listo, setListo] = useState(false)
   const [abierto, setAbierto] = useState(false)
@@ -80,7 +82,7 @@ export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
         </Link>
 
         <nav className="barra__nav">
-          {ENLACES.map((e) => (
+          {enlaces.map((e) => (
             <Link key={e.href} href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>
               {e.t}
             </Link>
@@ -116,7 +118,7 @@ export function Barra({ logo, wa }: { logo?: string | null; wa?: string }) {
 
       <div id="menu-movil" className="menuM" data-abierto={abierto}>
         <nav className="menuM__nav">
-          {ENLACES.map((e) => (
+          {enlaces.map((e) => (
             <Link key={e.href} href={e.href} aria-current={ruta === e.href ? 'page' : undefined}>
               <span>{e.t}</span>
               <Icono nombre="flecha" grosor={1.6} />

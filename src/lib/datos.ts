@@ -1,15 +1,23 @@
 import 'server-only'
+import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
 import type { Aviso, Configuracion, Modelo, Pagina, Pieza, Portada, Precio } from '@/payload-types'
 
 export const payloadCliente = () => getPayload({ config })
 
-/** Config del sitio con valores por defecto, para que la web no se caiga si falta algo. */
-export async function getConfiguracion(): Promise<Configuracion> {
+/**
+ * Config del sitio con valores por defecto, para que la web no se caiga si
+ * falta algo.
+ *
+ * Va envuelta en `cache`: la piden la maqueta, la pagina y el cierre de
+ * WhatsApp, y sin esto eran tres consultas identicas por visita. React la
+ * resuelve una vez y reparte el resultado dentro de la misma peticion.
+ */
+export const getConfiguracion = cache(async (): Promise<Configuracion> => {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'configuracion', depth: 1 })
-}
+})
 
 export async function getAviso(): Promise<Aviso> {
   const payload = await payloadCliente()

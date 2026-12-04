@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { enlaceOculto } from '@/lib/menu'
 import { Icono } from './Iconos'
 import { waLink } from '@/lib/whatsapp'
 import type { Configuracion } from '@/payload-types'
@@ -82,16 +83,23 @@ export function Pie({ config }: { config: Configuracion }) {
             </div>
           </div>
 
-          {COLUMNAS.map((c) => (
-            <nav className="pie__col" key={c.titulo}>
-              <span className="pie__h">{c.titulo}</span>
-              {c.enlaces.map((e) => (
-                <Link key={e.t} href={e.href}>
-                  {e.t}
-                </Link>
-              ))}
-            </nav>
-          ))}
+          {COLUMNAS.map((c) => {
+            // Lo que se apaga en Configuracion -> Menu se apaga tambien aqui:
+            // un pie que enlaza a una seccion retirada del menu es peor que
+            // no tener pie.
+            const enlaces = c.enlaces.filter((e) => !enlaceOculto(config, e.href))
+            if (enlaces.length === 0) return null
+            return (
+              <nav className="pie__col" key={c.titulo}>
+                <span className="pie__h">{c.titulo}</span>
+                {enlaces.map((e) => (
+                  <Link key={e.t} href={e.href}>
+                    {e.t}
+                  </Link>
+                ))}
+              </nav>
+            )
+          })}
         </div>
 
         <div className="pie__bajo">

@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { Icono } from './Iconos'
 import { soles } from '@/lib/formato'
 import type { Precio } from '@/payload-types'
+import { getConfiguracion } from '@/lib/datos'
+import { enlaceOculto } from '@/lib/menu'
 
 export function Ojo({ children }: { children: React.ReactNode }) {
   return <span className="ojo">{children}</span>
@@ -221,7 +223,15 @@ export function Datos() {
   )
 }
 
-export function CierreWhatsapp({ href }: { href: string }) {
+/**
+ * El cierre que va al final de casi todas las paginas.
+ *
+ * Lee la configuracion por su cuenta en vez de recibirla por prop: son ocho
+ * llamadas repartidas por el sitio, y `getConfiguracion` esta cacheada por
+ * peticion, asi que no cuesta una consulta mas.
+ */
+export async function CierreWhatsapp({ href }: { href: string }) {
+  const config = await getConfiguracion()
   return (
     <section className="seccion" style={{ background: 'var(--fondo-alt)' }}>
       <div className="contenedor cierre">
@@ -236,9 +246,11 @@ export function CierreWhatsapp({ href }: { href: string }) {
             <Icono nombre="whatsapp" grosor={1.8} />
             Escribir por WhatsApp
           </a>
-          <Link className="btn btn--linea" href="/cotizar">
-            Arma tu pedido
-          </Link>
+          {!enlaceOculto(config, '/cotizar') && (
+            <Link className="btn btn--linea" href="/cotizar">
+              Arma tu pedido
+            </Link>
+          )}
         </div>
       </div>
     </section>

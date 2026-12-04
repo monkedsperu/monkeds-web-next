@@ -38,7 +38,7 @@ export default async function Inicio() {
   const elegidas = (portada.piezas ?? []).filter((p): p is Pieza => typeof p === 'object')
   const rotacion: Diapositiva[] = (elegidas.length > 0 ? elegidas : piezas.slice(0, 3)).flatMap(
     (p) => {
-      const f = imagen(p.portada, 'full')
+      const f = imagen(p.portada, 'full', true)
       if (!f) return []
       return [
         {

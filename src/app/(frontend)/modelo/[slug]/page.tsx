@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const m = await getModelo(slug)
   if (!m) return { title: 'Modelo no encontrado' }
-  const foto = imagen(m.portada, 'full')
+  const foto = imagen(m.portada, 'full', true)
   return {
     title: `${m.titulo} · STL`,
     description: `Archivo STL de ${m.titulo}, listo para imprimir en resina o filamento.`,
@@ -31,8 +31,8 @@ export default async function FichaModelo({ params }: Props) {
   if (!modelo) notFound()
 
   const fotos = [
-    imagen(modelo.portada, 'full'),
-    ...(modelo.galeria ?? []).map((g) => imagen(g.imagen, 'full')),
+    imagen(modelo.portada, 'full', true),
+    ...(modelo.galeria ?? []).map((g) => imagen(g.imagen, 'full', true)),
   ]
     .filter((f): f is NonNullable<typeof f> => Boolean(f))
     .map((img) => ({ img, etiqueta: 'Render' }))
