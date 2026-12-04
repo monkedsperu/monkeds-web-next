@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
-import { costear, tarifasDesdeGlobal, type Adicional, type Tamano } from '@/lib/costeo'
+import { adicionalesDe, costear, tarifasDesdeGlobal, type Tamano } from '@/lib/costeo'
 
 /**
  * Tu calculadora de costes, dentro del panel.
@@ -43,16 +43,9 @@ export const Presupuestos: CollectionConfig = {
 
         // Extras y envío: ya son precio de venta. Se guardan con su nombre
         // y su importe para que el PDF los liste aunque mañana cambien de
-        // precio en el catálogo.
-        const adicionales: Adicional[] = []
-        for (const clave of (data.extras ?? []) as string[]) {
-          const e = (precios.extras ?? []).find((x) => x.clave === clave)
-          if (e) adicionales.push({ concepto: e.nombre, monto: e.precio ?? 0 })
-        }
-        const envio = (precios.envios ?? []).find((x) => x.clave === data.envio)
-        if (envio && (envio.precio ?? 0) > 0) {
-          adicionales.push({ concepto: `Envío · ${envio.nombre}`, monto: envio.precio ?? 0 })
-        }
+        // precio en el catálogo. La misma función la usa el resumen que
+        // calcula en vivo mientras escribes, para que no haya dos precios.
+        const adicionales = adicionalesDe(precios, data.extras as string[], data.envio)
 
         const c = costear(
           {
@@ -147,7 +140,8 @@ export const Presupuestos: CollectionConfig = {
         // ══ 1. Lo único imprescindible ═════════════════════════════════
         {
           label: 'Presupuesto',
-          description: 'Con esto ya sale un precio. Lo demás es opcional.',
+          description:
+            'Con esto ya sale un precio, y se ve a la derecha mientras escribes. El desgaste de la maquina, la luz, el margen por fallas, las pinturas y el empaque salen solos de estas horas y estos gramos: sus tarifas estan en Ventas > Costos de produccion. Lo demas es opcional.',
           fields: [
             {
               name: 'titulo',
@@ -241,7 +235,8 @@ export const Presupuestos: CollectionConfig = {
         // ══ 2. La ficha que ve el cliente ══════════════════════════════
         {
           label: 'Ficha de la pieza',
-          description: 'Sale en el presupuesto del cliente. Lo que dejes vacío no aparece.',
+          description:
+            'Describe la pieza. No sale de aqui: la cotizacion que hagas con este presupuesto se la copia, y eso es lo que ve el cliente. Lo que dejes vacio no aparece.',
           fields: [
             {
               type: 'row',

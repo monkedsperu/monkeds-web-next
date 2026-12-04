@@ -144,7 +144,11 @@ export const Cotizaciones: CollectionConfig = {
       name: 'total',
       type: 'number',
       label: 'Total (S/)',
-      admin: { position: 'sidebar', readOnly: true },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        components: { Field: '@/components/admin/ResumenCotizacion#ResumenCotizacion' },
+      },
     },
     {
       name: 'token',
@@ -165,18 +169,23 @@ export const Cotizaciones: CollectionConfig = {
           name: 'presupuesto',
           type: 'relationship',
           relationTo: 'presupuestos',
-          label: 'Presupuesto',
+          label: 'Presupuesto del que sale',
           admin: {
             width: '50%',
-            description: 'De donde sale el precio. Al guardar copia sus datos aqui.',
+            description:
+              'Tu borrador con los gramos y las horas. Al guardar, esta cotizacion copia de el la pieza, la ficha y el precio, y sus numeros salen al lado para que veas que margen te queda.',
           },
         },
         {
           name: 'solicitud',
           type: 'relationship',
           relationTo: 'solicitudes',
-          label: 'Solicitud de la web',
-          admin: { width: '50%', description: 'Si vino de una. Opcional.' },
+          label: 'Peticion que llego por la web',
+          admin: {
+            width: '50%',
+            description:
+              'Opcional, y solo para dejar constancia: si este cliente empezo rellenando el formulario de "Arma tu pedido", enlazalo aqui y quedan atados. No cambia nada del precio.',
+          },
         },
       ],
     },

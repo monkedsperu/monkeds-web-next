@@ -121,6 +121,35 @@ export function tarifasDesdeGlobal(g: Record<string, unknown>): Tarifas {
  */
 export type Adicional = { concepto: string; monto: number }
 
+/**
+ * Los extras y el envio elegidos, con su nombre y su precio de catalogo.
+ *
+ * Vive aqui y no en la coleccion porque lo necesitan dos sitios: el hook
+ * que guarda el presupuesto y el resumen que lo calcula en vivo mientras
+ * escribes. Dos copias de esta logica acabarian dando dos precios
+ * distintos para la misma pieza, que es la peor forma de descubrir un
+ * error de copia.
+ */
+export function adicionalesDe(
+  precios: {
+    extras?: { clave?: string | null; nombre?: string | null; precio?: number | null }[] | null
+    envios?: { clave?: string | null; nombre?: string | null; precio?: number | null }[] | null
+  },
+  extras: string[] | null | undefined,
+  envio: string | null | undefined,
+): Adicional[] {
+  const lista: Adicional[] = []
+  for (const clave of extras ?? []) {
+    const e = (precios.extras ?? []).find((x) => x.clave === clave)
+    if (e) lista.push({ concepto: e.nombre ?? '', monto: e.precio ?? 0 })
+  }
+  const v = (precios.envios ?? []).find((x) => x.clave === envio)
+  if (v && (v.precio ?? 0) > 0) {
+    lista.push({ concepto: `Envio - ${v.nombre}`, monto: v.precio ?? 0 })
+  }
+  return lista
+}
+
 export function costear(p: Proyecto, t: Tarifas, adicionales: Adicional[] = []): Costeo {
   const unidades = Math.max(1, p.cantidad || 1)
 
