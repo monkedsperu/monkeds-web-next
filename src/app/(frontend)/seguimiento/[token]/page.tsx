@@ -21,8 +21,18 @@ export default async function Seguimiento({ params }: Props) {
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
   // El token de la cotizacion, si el pedido salio de una. Viene poblada
   // porque la consulta pide depth 2.
-  const cotizacion =
-    typeof pedido.cotizacion === 'object' && pedido.cotizacion ? pedido.cotizacion.token : null
+  const cot = typeof pedido.cotizacion === 'object' ? pedido.cotizacion : null
+  const cotizacion = cot?.token ?? null
+  /*
+   * La foto de la pieza, que vive en la cotizacion de la que salio el
+   * pedido. Viene poblada porque la consulta pide depth 2.
+   *
+   * Hasta que no hay un primer avance, esta pagina era solo una lista de
+   * etapas apagadas: el cliente que acaba de pagar el adelanto abre su
+   * enlace y no ve ni lo que compro. Con la foto de referencia al menos
+   * reconoce su pieza desde el primer dia.
+   */
+  const foto = imagen(cot?.imagen, 'card', true)
   const etapas = etapasDe(pedido)
   const indiceActual = etapas.findIndex((e) => e.valor === pedido.estado)
   const cancelado = pedido.estado === 'cancelado'
@@ -52,6 +62,20 @@ export default async function Seguimiento({ params }: Props) {
           Hola{pedido.clienteNombre ? ` ${pedido.clienteNombre}` : ''}. Aquí ves en qué anda tu pieza. Vamos subiendo fotos
           desde el taller conforme avanzamos.
         </p>
+
+        {foto && (
+          <figure className="segui__foto">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={foto.src}
+              srcSet={foto.srcSet}
+              alt={foto.alt || pedido.items?.[0]?.descripcion || 'Tu pieza'}
+              width={foto.width}
+              height={foto.height}
+            />
+            <figcaption>Referencia de lo que estamos haciendo</figcaption>
+          </figure>
+        )}
 
         {pedido.items && pedido.items.length > 0 && (
           <ul className="segui__que">
