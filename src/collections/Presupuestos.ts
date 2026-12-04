@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
 import { adicionalesDe, costear, tarifasDesdeGlobal, type Tamano } from '@/lib/costeo'
+import { dia, rotulo } from '@/lib/etiqueta'
 
 /**
  * Tu calculadora de costes, dentro del panel.
@@ -17,7 +18,7 @@ export const Presupuestos: CollectionConfig = {
   slug: 'presupuestos',
   labels: { singular: 'Presupuesto', plural: 'Presupuestos' },
   admin: {
-    useAsTitle: 'titulo',
+    useAsTitle: 'etiqueta',
     defaultColumns: ['titulo', 'cliente', 'precioFinal', 'estado', 'updatedAt'],
     group: 'Ventas',
     description:
@@ -93,12 +94,19 @@ export const Presupuestos: CollectionConfig = {
           data.baseImponible = r2(final - data.igv)
         }
         data.precioUnitario = r2(final / Math.max(1, data.cantidad || 1))
+        data.etiqueta = rotulo(data.titulo, final, data.cliente, dia(data.createdAt))
 
         return data
       },
     ],
   },
   fields: [
+    {
+      // Lo que se lee en los desplegables. Lo arma el hook de arriba.
+      name: 'etiqueta',
+      type: 'text',
+      admin: { hidden: true },
+    },
     // ── Barra lateral: lo que miras sin tener que buscar ───────────────
     {
       name: 'estado',
@@ -157,6 +165,13 @@ export const Presupuestos: CollectionConfig = {
               admin: {
                 description:
                   'Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.',
+              },
+            },
+            {
+              name: 'resumenPeticion',
+              type: 'ui',
+              admin: {
+                components: { Field: '@/components/admin/ResumenSolicitud#ResumenSolicitud' },
               },
             },
             {

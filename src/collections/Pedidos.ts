@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { randomUUID } from 'crypto'
 import { soloStaff, soloSuperadmin } from '@/access'
+import { dia, rotulo } from '@/lib/etiqueta'
 
 export const ESTADOS_PEDIDO = [
   { label: '1. Cotizado', value: 'cotizado' },
@@ -30,7 +31,7 @@ export const Pedidos: CollectionConfig = {
   labels: { singular: 'Pedido', plural: 'Pedidos' },
   admin: {
     // `codigo` es virtual (se arma con el id), y Payload no acepta virtuales como titulo.
-    useAsTitle: 'clienteNombre',
+    useAsTitle: 'etiqueta',
     defaultColumns: ['codigo', 'clienteNombre', 'estado', 'total', 'createdAt'],
     group: 'Ventas',
     description:
@@ -97,8 +98,9 @@ export const Pedidos: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data }) => {
+      ({ data, originalDoc }) => {
         if (!data.token) data.token = randomUUID()
+        const id = (originalDoc as { id?: number } | undefined)?.id
 
         const items = (data.items ?? []) as { cantidad?: number; precioUnit?: number }[]
         const subtotal = items.reduce(
@@ -109,11 +111,21 @@ export const Pedidos: CollectionConfig = {
         data.total = subtotal + (data.costoEnvio ?? 0)
         data.adelantoMonto = Math.round((data.total * (data.adelantoPct ?? 50)) / 100)
         data.saldo = data.total - data.adelantoMonto
+        // El codigo MK- necesita el id, que al crear todavia no existe:
+        // la primera vez sale sin el y en el guardado siguiente ya entra.
+        const codigo = id ? `MK-${String(id).padStart(4, '0')}` : null
+        data.etiqueta = rotulo(codigo, data.clienteNombre, data.total, dia(data.createdAt))
         return data
       },
     ],
   },
   fields: [
+    {
+      // Lo que se lee en los desplegables. Lo arma el hook de arriba.
+      name: 'etiqueta',
+      type: 'text',
+      admin: { hidden: true },
+    },
     {
       name: 'codigo',
       type: 'text',

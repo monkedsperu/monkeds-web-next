@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
+import { dia, rotulo, soles } from '@/lib/etiqueta'
 import { avisarCotizacion } from '@/lib/aviso-correo'
 
 /**
@@ -19,7 +20,7 @@ export const Solicitudes: CollectionConfig = {
   dbName: 'cotizaciones',
   labels: { singular: 'Solicitud', plural: 'Solicitudes' },
   admin: {
-    useAsTitle: 'contactoNombre',
+    useAsTitle: 'etiqueta',
     defaultColumns: ['contactoNombre', 'servicio', 'estado', 'createdAt'],
     group: 'Ventas',
     description:
@@ -34,6 +35,16 @@ export const Solicitudes: CollectionConfig = {
     delete: soloSuperadmin,
   },
   hooks: {
+    beforeChange: [
+      ({ data }) => {
+        const rango =
+          data.estimadoDesde && data.estimadoHasta
+            ? `${soles(data.estimadoDesde)}-${soles(data.estimadoHasta)}`
+            : null
+        data.etiqueta = rotulo(data.contactoNombre, rango, data.servicio, dia(data.createdAt))
+        return data
+      },
+    ],
     // Avisar por correo de las que entran por la web. Las que creamos
     // nosotros desde el panel no hace falta: ya las estamos viendo.
     afterChange: [
@@ -43,6 +54,12 @@ export const Solicitudes: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      // Lo que se lee en los desplegables. Lo arma el hook de abajo.
+      name: 'etiqueta',
+      type: 'text',
+      admin: { hidden: true },
+    },
     {
       name: 'estado',
       type: 'select',

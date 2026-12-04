@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
+import { dia, rotulo } from '@/lib/etiqueta'
 
 /**
  * La cotizacion: el documento que se le manda al cliente.
@@ -27,7 +28,7 @@ export const Cotizaciones: CollectionConfig = {
   dbName: 'cotizaciones_oficiales',
   labels: { singular: 'Cotizacion', plural: 'Cotizaciones' },
   admin: {
-    useAsTitle: 'titulo',
+    useAsTitle: 'etiqueta',
     defaultColumns: ['titulo', 'cliente', 'total', 'estado', 'updatedAt'],
     group: 'Ventas',
     description:
@@ -121,11 +122,18 @@ export const Cotizaciones: CollectionConfig = {
         data.igv = r2(total - data.subtotal)
         data.pctIgv = pctIgv
         data.precioUnitario = r2(total / Math.max(1, data.cantidad || 1))
+        data.etiqueta = rotulo(data.titulo, total, data.cliente, dia(data.createdAt))
         return data
       },
     ],
   },
   fields: [
+    {
+      // Lo que se lee en los desplegables. Lo arma el hook de arriba.
+      name: 'etiqueta',
+      type: 'text',
+      admin: { hidden: true },
+    },
     {
       name: 'estado',
       type: 'select',

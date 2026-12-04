@@ -12,6 +12,7 @@ import * as migration_20261204_180152_renombrar_solicitudes from './20261204_180
 import * as migration_20261204_180741_cotizacion_oficial from './20261204_180741_cotizacion_oficial';
 import * as migration_20261204_180756_pedido_sin_presupuesto from './20261204_180756_pedido_sin_presupuesto';
 import * as migration_20261204_195338_estimado_de_la_web from './20261204_195338_estimado_de_la_web';
+import * as migration_20261204_200126_etiquetas from './20261204_200126_etiquetas';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261204_195338_estimado_de_la_web.up,
     down: migration_20261204_195338_estimado_de_la_web.down,
-    name: '20261204_195338_estimado_de_la_web'
+    name: '20261204_195338_estimado_de_la_web',
+  },
+  {
+    up: migration_20261204_200126_etiquetas.up,
+    down: migration_20261204_200126_etiquetas.down,
+    name: '20261204_200126_etiquetas'
   },
 ];

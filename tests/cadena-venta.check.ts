@@ -37,6 +37,9 @@ try {
   })
   apuntar('presupuestos', presu.id as number)
   assert.ok(presu.precioFinal && presu.precioFinal > 0, 'el presupuesto calcula un precio')
+  // El rotulo de los desplegables: con el monto, no un nombre suelto.
+  assert.ok(presu.etiqueta?.includes('Cadena de prueba'), 'el rotulo lleva de que es')
+  assert.ok(presu.etiqueta?.includes('S/'), 'y cuanto cuesta')
 
   // 2. La cotizacion: copia del presupuesto lo que ve el cliente.
   const cot = await payload.create({
@@ -52,6 +55,7 @@ try {
   assert.strictEqual(cot.total, presu.precioFinal)
   assert.ok(cot.lineas?.length, 'copia el desglose que ve el cliente')
   assert.ok(cot.token, 'y tiene su enlace')
+  assert.ok(cot.etiqueta?.includes('S/'), 'y su rotulo lleva el monto')
 
   // Subtotal + IGV suman el total exactamente. Antes no: la diferencia era
   // la renta, y el cliente que sumaba no le cuadraba.
@@ -92,6 +96,7 @@ try {
   assert.strictEqual(pedido.entrega, 'recojo')
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
   assert.ok(pedido.token, 'y su enlace de seguimiento')
+  assert.ok(pedido.etiqueta?.includes('Cliente de prueba'), 'y su rotulo, el cliente')
 
   // Lo corregido a mano no se pisa al volver a guardar.
   await payload.update({
