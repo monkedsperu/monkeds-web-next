@@ -347,28 +347,36 @@ export interface Pedido {
     | 'cancelado';
   token?: string | null;
   /**
-   * Si el pedido salio de un presupuesto, enlazalo: su enlace sale aqui al lado del de seguimiento.
+   * Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio del presupuesto: no hay que escribirlo dos veces. Lo de abajo solo hace falta si el pedido no salio de ningun presupuesto.
    */
   presupuesto?: (number | null) | Presupuesto;
-  clienteNombre: string;
   /**
-   * Ej. 51987654321
+   * Con un presupuesto enlazado se rellena solo al guardar.
    */
-  clienteWhatsapp: string;
+  clienteNombre?: string | null;
+  /**
+   * Ej. 51987654321. Sale del presupuesto.
+   */
+  clienteWhatsapp?: string | null;
   clienteEmail?: string | null;
   comprobante: 'boleta' | 'factura';
   docNumero?: string | null;
   razonSocial?: string | null;
-  items: {
-    /**
-     * Opcional: dejalo vacio si es un encargo a medida.
-     */
-    pieza?: (number | null) | Pieza;
-    descripcion: string;
-    cantidad: number;
-    precioUnit: number;
-    id?: string | null;
-  }[];
+  /**
+   * Con un presupuesto enlazado sale una linea con su pieza y su precio.
+   */
+  items?:
+    | {
+        /**
+         * Opcional: dejalo vacio si es un encargo a medida.
+         */
+        pieza?: (number | null) | Pieza;
+        descripcion: string;
+        cantidad: number;
+        precioUnit: number;
+        id?: string | null;
+      }[]
+    | null;
   entrega: 'olva' | 'recojo' | 'feria' | 'shalom';
   direccion?: string | null;
   tracking?: string | null;

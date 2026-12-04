@@ -18,6 +18,9 @@ try {
   const p = await payload.create({
     collection: 'presupuestos',
     data: {
+      // estado, comprobante y entrega llevan valor por defecto, pero
+      // Payload los tipa como obligatorios igual: hay que darselos.
+      estado: 'borrador',
       titulo: 'Prueba de enlace',
       cliente: 'Cliente de prueba',
       clienteWhatsapp: '51999888777',
@@ -55,7 +58,7 @@ try {
   // Un pedido con solo el presupuesto: todo lo demas se rellena solo.
   const pedido = await payload.create({
     collection: 'pedidos',
-    data: { presupuesto: p.id },
+    data: { presupuesto: p.id, estado: 'cotizado', comprobante: 'boleta', entrega: 'olva' },
     overrideAccess: true,
   })
   pedidos.push(pedido.id as number)
@@ -66,7 +69,8 @@ try {
   assert.strictEqual(pedido.items?.[0].descripcion, 'Prueba de enlace')
   assert.strictEqual(pedido.items?.[0].cantidad, 2)
   assert.strictEqual(pedido.items?.[0].precioUnit, conAjuste.precioUnitario)
-  // El envio del presupuesto era recojo, no courier.
+  // El envio del presupuesto era recojo, asi que la entrega se traduce
+  // aunque el formulario llegara con "olva" puesto por defecto.
   assert.strictEqual(pedido.entrega, 'recojo')
   // Y el envio no se cobra dos veces: ya iba dentro del precio.
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
@@ -88,9 +92,22 @@ try {
   })
   assert.strictEqual(releido.clienteNombre, 'Nombre corregido', 'el hook no debe pisar lo corregido')
 
+  // Y al editar, la entrega elegida a mano tampoco se pisa.
+  const aMano = await payload.update({
+    collection: 'pedidos',
+    id: pedido.id,
+    data: { entrega: 'feria' },
+    overrideAccess: true,
+  })
+  assert.strictEqual(aMano.entrega, 'feria', 'editando manda lo que diga el panel')
+
   // Sin presupuesto, los datos siguen siendo obligatorios.
   await assert.rejects(
-    payload.create({ collection: 'pedidos', data: {}, overrideAccess: true }),
+    payload.create({
+      collection: 'pedidos',
+      data: { estado: 'cotizado', comprobante: 'boleta', entrega: 'olva' },
+      overrideAccess: true,
+    }),
     'un pedido sin presupuesto y sin datos no deberia guardarse',
   )
 

@@ -57,7 +57,7 @@ export const Pedidos: CollectionConfig = {
      * siguiente guardado lo pisara seria peor que no rellenar nada.
      */
     beforeValidate: [
-      async ({ data, req }) => {
+      async ({ data, req, operation }) => {
         if (!data?.presupuesto) return data
         const id =
           typeof data.presupuesto === 'object'
@@ -85,7 +85,11 @@ export const Pedidos: CollectionConfig = {
         // El envio del presupuesto ya esta dentro de su precio, asi que
         // aqui solo se traduce a como se entrega. costoEnvio se queda en
         // cero: sumarlo otra vez seria cobrarlo dos veces.
-        if (!data.entrega || data.entrega === 'olva') {
+        //
+        // Solo al crear. Este campo nunca llega vacio (trae su valor por
+        // defecto), asi que no hay forma de distinguir "sin tocar" de
+        // "elegido a mano": al editar manda siempre lo que diga el panel.
+        if (operation === 'create') {
           data.entrega = p.envio === 'recojo' ? 'recojo' : 'olva'
         }
 
