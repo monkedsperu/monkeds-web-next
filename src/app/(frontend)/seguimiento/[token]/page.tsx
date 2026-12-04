@@ -3,17 +3,12 @@ import type { Metadata } from 'next'
 import { getConfiguracion, getPedidoPorToken } from '@/lib/datos'
 import { imagen, soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
-import { ESTADOS_PEDIDO } from '@/collections/Pedidos'
+import { etapasDe } from '@/lib/pedido'
 import { Icono } from '@/components/Iconos'
 
 export const metadata: Metadata = { title: 'Seguimiento de tu pedido', robots: { index: false } }
 
 type Props = { params: Promise<{ token: string }> }
-
-/* Las etapas que ve el cliente. "cotizado" y "cancelado" quedan fuera de la línea. */
-const VISIBLES = ESTADOS_PEDIDO.filter(
-  (e) => e.value !== 'cotizado' && e.value !== 'cancelado',
-).map((e) => ({ valor: e.value, texto: e.label.replace(/^\d+\.\s*/, '') }))
 
 const fecha = (v?: string | null) =>
   v ? new Date(v).toLocaleDateString('es-PE', { day: '2-digit', month: 'short' }) : null
@@ -24,7 +19,8 @@ export default async function Seguimiento({ params }: Props) {
   if (!pedido) notFound()
 
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
-  const indiceActual = VISIBLES.findIndex((e) => e.valor === pedido.estado)
+  const etapas = etapasDe(pedido)
+  const indiceActual = etapas.findIndex((e) => e.valor === pedido.estado)
   const cancelado = pedido.estado === 'cancelado'
 
   const avancesPorEtapa = new Map<string, typeof pedido.avances>()
@@ -84,7 +80,7 @@ export default async function Seguimiento({ params }: Props) {
           </p>
         ) : (
           <div className="linea-tiempo">
-            {VISIBLES.map((etapa, i) => {
+            {etapas.map((etapa, i) => {
               const hecha = i < indiceActual
               const ahora = i === indiceActual
               const avances = avancesPorEtapa.get(etapa.valor) ?? []

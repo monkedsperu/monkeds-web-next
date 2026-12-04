@@ -15,6 +15,16 @@ export const ESTADOS_PEDIDO = [
   { label: 'Cancelado', value: 'cancelado' },
 ] as const
 
+/**
+ * Las etapas que ve el cliente en su enlace de seguimiento.
+ *
+ * "Cotizado" y "Cancelado" quedan fuera: la primera pasa antes de que haya
+ * pedido y la segunda no es un paso de la linea, es su final.
+ */
+export const ETAPAS_SEGUIMIENTO = ESTADOS_PEDIDO.filter(
+  (e) => e.value !== 'cotizado' && e.value !== 'cancelado',
+)
+
 export const Pedidos: CollectionConfig = {
   slug: 'pedidos',
   labels: { singular: 'Pedido', plural: 'Pedidos' },
@@ -77,11 +87,22 @@ export const Pedidos: CollectionConfig = {
       type: 'text',
       unique: true,
       index: true,
-      label: 'Token de seguimiento',
+      label: 'Enlace de seguimiento',
       admin: {
         position: 'sidebar',
         readOnly: true,
-        description: 'Se genera solo. El link publico es /seguimiento/<token>.',
+        components: { Field: '@/components/admin/EnlacePedido#EnlacePedido' },
+      },
+    },
+    {
+      name: 'presupuesto',
+      type: 'relationship',
+      relationTo: 'presupuestos',
+      label: 'Presupuesto de origen',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Si el pedido salio de un presupuesto, enlazalo: su enlace sale aqui al lado del de seguimiento.',
       },
     },
     {
@@ -345,6 +366,18 @@ export const Pedidos: CollectionConfig = {
             'Cada foto que subas aqui la ve el cliente en su link. Sube desde el celular mientras trabajas.',
           fields: [
             {
+              name: 'etapas',
+              type: 'select',
+              hasMany: true,
+              label: 'Etapas de este pedido',
+              defaultValue: ETAPAS_SEGUIMIENTO.map((e) => e.value),
+              options: [...ETAPAS_SEGUIMIENTO],
+              admin: {
+                description:
+                  'Quita las que no apliquen. Una pieza impresa de un STL que ya existia no pasa por modelado, y marcarsela al cliente como hecha es mentirle.',
+              },
+            },
+            {
               name: 'avances',
               type: 'array',
               label: 'Avances',
@@ -355,9 +388,7 @@ export const Pedidos: CollectionConfig = {
                   type: 'select',
                   required: true,
                   label: 'Etapa',
-                  options: [...ESTADOS_PEDIDO].filter(
-                    (o) => o.value !== 'cotizado' && o.value !== 'cancelado',
-                  ),
+                  options: [...ETAPAS_SEGUIMIENTO],
                 },
                 { name: 'nota', type: 'text', label: 'Nota para el cliente' },
                 {

@@ -5,6 +5,7 @@ import * as migration_20261204_022744_menu_configurable from './20261204_022744_
 import * as migration_20261204_025548_entrega_y_destacado from './20261204_025548_entrega_y_destacado';
 import * as migration_20261204_032458_aviso_coleccion from './20261204_032458_aviso_coleccion';
 import * as migration_20261204_032511_aviso_sin_version from './20261204_032511_aviso_sin_version';
+import * as migration_20261204_155904_pedido_enlaces_y_etapas from './20261204_155904_pedido_enlaces_y_etapas';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261204_032511_aviso_sin_version.up,
     down: migration_20261204_032511_aviso_sin_version.down,
-    name: '20261204_032511_aviso_sin_version'
+    name: '20261204_032511_aviso_sin_version',
+  },
+  {
+    up: migration_20261204_155904_pedido_enlaces_y_etapas.up,
+    down: migration_20261204_155904_pedido_enlaces_y_etapas.down,
+    name: '20261204_155904_pedido_enlaces_y_etapas'
   },
 ];

@@ -24,6 +24,7 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VistaIconos as VistaIconos_ad2a19ebf5104f221b3204a2c62f826e } from '@/components/admin/VistaIconos'
+import { EnlacePedido as EnlacePedido_9458156728b5d7f385e3ca226b6341c9 } from '@/components/admin/EnlacePedido'
 import { PrecioResumen as PrecioResumen_b284ce7f40c742ed598f8a47217f7396 } from '@/components/admin/PrecioResumen'
 import { EnlacePresupuesto as EnlacePresupuesto_f1f200ada7f03474529bfa71924ca55c } from '@/components/admin/EnlacePresupuesto'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
@@ -59,6 +60,7 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/VistaIconos#VistaIconos": VistaIconos_ad2a19ebf5104f221b3204a2c62f826e,
+  "@/components/admin/EnlacePedido#EnlacePedido": EnlacePedido_9458156728b5d7f385e3ca226b6341c9,
   "@/components/admin/PrecioResumen#PrecioResumen": PrecioResumen_b284ce7f40c742ed598f8a47217f7396,
   "@/components/admin/EnlacePresupuesto#EnlacePresupuesto": EnlacePresupuesto_f1f200ada7f03474529bfa71924ca55c,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,

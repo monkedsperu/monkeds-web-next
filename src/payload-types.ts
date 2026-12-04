@@ -343,10 +343,11 @@ export interface Pedido {
     | 'enviado'
     | 'entregado'
     | 'cancelado';
-  /**
-   * Se genera solo. El link publico es /seguimiento/<token>.
-   */
   token?: string | null;
+  /**
+   * Si el pedido salio de un presupuesto, enlazalo: su enlace sale aqui al lado del de seguimiento.
+   */
+  presupuesto?: (number | null) | Presupuesto;
   clienteNombre: string;
   /**
    * Ej. 51987654321
@@ -390,6 +391,12 @@ export interface Pedido {
       }[]
     | null;
   comprobanteEmitido?: boolean | null;
+  /**
+   * Quita las que no apliquen. Una pieza impresa de un STL que ya existia no pasa por modelado, y marcarsela al cliente como hecha es mentirle.
+   */
+  etapas?:
+    | ('adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado')[]
+    | null;
   avances?:
     | {
         foto?: (number | null) | Media;
@@ -400,43 +407,6 @@ export interface Pedido {
         id?: string | null;
       }[]
     | null;
-  /**
-   * El cliente nunca ve esto.
-   */
-  notasInternas?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cotizaciones".
- */
-export interface Cotizacione {
-  id: number;
-  estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
-  servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
-  pieza?: (number | null) | Pieza;
-  contactoNombre: string;
-  contactoWhatsapp: string;
-  contactoEmail?: string | null;
-  mensaje?: string | null;
-  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
-  presupuesto?: number | null;
-  referencias?:
-    | {
-        imagen: number | Media;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
-   */
-  estimado?: {
-    archivoNombre?: string | null;
-    volumenCm3?: number | null;
-    alturaCm?: number | null;
-    precioEstimado?: number | null;
-  };
   /**
    * El cliente nunca ve esto.
    */
@@ -532,6 +502,43 @@ export interface Presupuesto {
   renta?: number | null;
   precioCalculado?: number | null;
   cotizacion?: (number | null) | Cotizacione;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones".
+ */
+export interface Cotizacione {
+  id: number;
+  estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
+  servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
+  pieza?: (number | null) | Pieza;
+  contactoNombre: string;
+  contactoWhatsapp: string;
+  contactoEmail?: string | null;
+  mensaje?: string | null;
+  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
+  presupuesto?: number | null;
+  referencias?:
+    | {
+        imagen: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
+   */
+  estimado?: {
+    archivoNombre?: string | null;
+    volumenCm3?: number | null;
+    alturaCm?: number | null;
+    precioEstimado?: number | null;
+  };
+  /**
+   * El cliente nunca ve esto.
+   */
+  notasInternas?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -935,6 +942,7 @@ export interface PedidosSelect<T extends boolean = true> {
   codigo?: T;
   estado?: T;
   token?: T;
+  presupuesto?: T;
   clienteNombre?: T;
   clienteWhatsapp?: T;
   clienteEmail?: T;
@@ -971,6 +979,7 @@ export interface PedidosSelect<T extends boolean = true> {
         id?: T;
       };
   comprobanteEmitido?: T;
+  etapas?: T;
   avances?:
     | T
     | {
