@@ -65,7 +65,7 @@ export async function POST(req: Request) {
   }
 
   await payload.create({
-    collection: 'cotizaciones',
+    collection: 'solicitudes',
     overrideAccess: true, // la colección está cerrada; esta ruta es la que valida
     data: {
       estado: 'nueva',

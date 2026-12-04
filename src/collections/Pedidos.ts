@@ -46,11 +46,11 @@ export const Pedidos: CollectionConfig = {
   },
   hooks: {
     /*
-     * Rellenar el pedido desde su presupuesto.
+     * Rellenar el pedido desde su cotizacion.
      *
      * Va en beforeValidate y no en beforeChange porque los campos
      * obligatorios se validan entre uno y otro: si se rellenaran despues,
-     * guardar un pedido vacio con solo el presupuesto enlazado fallaria la
+     * guardar un pedido vacio con solo la cotizacion enlazada fallaria la
      * validacion antes de llegar a rellenarse.
      *
      * Solo toca lo que este vacio. Corregir el nombre a mano y que el
@@ -58,14 +58,14 @@ export const Pedidos: CollectionConfig = {
      */
     beforeValidate: [
       async ({ data, req, operation }) => {
-        if (!data?.presupuesto) return data
+        if (!data?.cotizacion) return data
         const id =
-          typeof data.presupuesto === 'object'
-            ? (data.presupuesto as { id: number }).id
-            : data.presupuesto
+          typeof data.cotizacion === 'object'
+            ? (data.cotizacion as { id: number }).id
+            : data.cotizacion
 
         const p = await req.payload
-          .findByID({ collection: 'presupuestos', id, depth: 0, req })
+          .findByID({ collection: 'cotizaciones', id, depth: 0, req })
           .catch(() => null)
         if (!p) return data
 
@@ -77,12 +77,12 @@ export const Pedidos: CollectionConfig = {
             {
               descripcion: p.titulo,
               cantidad: p.cantidad ?? 1,
-              precioUnit: p.precioUnitario ?? p.precioFinal ?? 0,
+              precioUnit: p.precioUnitario ?? p.total ?? 0,
             },
           ]
         }
 
-        // El envio del presupuesto ya esta dentro de su precio, asi que
+        // El envio de la cotizacion ya esta dentro de su precio, asi que
         // aqui solo se traduce a como se entrega. costoEnvio se queda en
         // cero: sumarlo otra vez seria cobrarlo dos veces.
         //
@@ -146,13 +146,13 @@ export const Pedidos: CollectionConfig = {
       },
     },
     {
-      name: 'presupuesto',
+      name: 'cotizacion',
       type: 'relationship',
-      relationTo: 'presupuestos',
-      label: 'Presupuesto de origen',
+      relationTo: 'cotizaciones',
+      label: 'Cotizacion de origen',
       admin: {
         description:
-          'Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio del presupuesto: no hay que escribirlo dos veces. Lo de abajo solo hace falta si el pedido no salio de ningun presupuesto.',
+          'Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio de la cotizacion que el cliente acepto: no hay que escribirlo dos veces. Lo de abajo solo hace falta en un pedido que no venga de ninguna cotizacion.',
       },
     },
     {
@@ -165,11 +165,11 @@ export const Pedidos: CollectionConfig = {
               name: 'clienteNombre',
               type: 'text',
               label: 'Nombre',
-              admin: { description: 'Con un presupuesto enlazado se rellena solo al guardar.' },
-              validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+              admin: { description: 'Con una cotizacion enlazada se rellena solo al guardar.' },
+              validate: (valor: unknown, { data }: { data: { cotizacion?: unknown } }) => {
                 if (typeof valor === 'string' && valor.trim()) return true
-                if (data?.presupuesto) return true
-                return 'Pon el nombre, o enlaza arriba el presupuesto del que sale el pedido.'
+                if (data?.cotizacion) return true
+                return 'Pon el nombre, o enlaza arriba la cotizacion de la que sale el pedido.'
               },
             },
             {
@@ -179,10 +179,10 @@ export const Pedidos: CollectionConfig = {
                   name: 'clienteWhatsapp',
                   type: 'text',
                   label: 'WhatsApp',
-                  admin: { width: '50%', description: 'Ej. 51987654321. Sale del presupuesto.' },
-                  validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+                  admin: { width: '50%', description: 'Ej. 51987654321. Sale de la cotizacion.' },
+                  validate: (valor: unknown, { data }: { data: { cotizacion?: unknown } }) => {
                     if (typeof valor === 'string' && valor.trim()) return true
-                    if (data?.presupuesto) return true
+                    if (data?.cotizacion) return true
                     return 'Hace falta para mandarle el enlace de seguimiento.'
                   },
                 },
@@ -239,13 +239,13 @@ export const Pedidos: CollectionConfig = {
               name: 'items',
               type: 'array',
               label: 'Lineas del pedido',
-              validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+              validate: (valor: unknown, { data }: { data: { cotizacion?: unknown } }) => {
                 if (Array.isArray(valor) && valor.length > 0) return true
-                if (data?.presupuesto) return true
-                return 'Agrega al menos una linea, o enlaza el presupuesto del que sale.'
+                if (data?.cotizacion) return true
+                return 'Agrega al menos una linea, o enlaza la cotizacion de la que sale.'
               },
               admin: {
-                description: 'Con un presupuesto enlazado sale una linea con su pieza y su precio.',
+                description: 'Con una cotizacion enlazada sale una linea con su pieza y su precio.',
               },
               fields: [
                 {

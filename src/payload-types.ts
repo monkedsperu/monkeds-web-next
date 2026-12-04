@@ -68,15 +68,16 @@ export interface Config {
   blocks: {};
   collections: {
     piezas: Pieza;
-    pedidos: Pedido;
+    solicitudes: Solicitude;
+    presupuestos: Presupuesto;
     cotizaciones: Cotizacione;
+    pedidos: Pedido;
     modelos: Modelo;
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
     paginas: Pagina;
     aviso: Aviso;
     media: Media;
-    presupuestos: Presupuesto;
     users: User;
     intentos: Intento;
     'payload-kv': PayloadKv;
@@ -92,15 +93,16 @@ export interface Config {
   };
   collectionsSelect: {
     piezas: PiezasSelect<false> | PiezasSelect<true>;
-    pedidos: PedidosSelect<false> | PedidosSelect<true>;
+    solicitudes: SolicitudesSelect<false> | SolicitudesSelect<true>;
+    presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
+    pedidos: PedidosSelect<false> | PedidosSelect<true>;
     modelos: ModelosSelect<false> | ModelosSelect<true>;
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
     paginas: PaginasSelect<false> | PaginasSelect<true>;
     aviso: AvisoSelect<false> | AvisoSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
-    presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     intentos: IntentosSelect<false> | IntentosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -326,97 +328,37 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
- * Cada pedido tiene un link de seguimiento con token que le mandas al cliente por WhatsApp.
+ * Lo que te pide la gente desde la web. El precio que vieron es orientativo: lo saca una calculadora que no ha visto la pieza. Para responder en serio, haz un Presupuesto y de ahi una Cotizacion.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pedidos".
+ * via the `definition` "solicitudes".
  */
-export interface Pedido {
+export interface Solicitude {
   id: number;
-  codigo?: string | null;
-  estado:
-    | 'cotizado'
-    | 'adelanto_pendiente'
-    | 'modelado'
-    | 'impresion'
-    | 'imprimado'
-    | 'pintado'
-    | 'listo'
-    | 'enviado'
-    | 'entregado'
-    | 'cancelado';
-  token?: string | null;
-  /**
-   * Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio del presupuesto: no hay que escribirlo dos veces. Lo de abajo solo hace falta si el pedido no salio de ningun presupuesto.
-   */
-  presupuesto?: (number | null) | Presupuesto;
-  /**
-   * Con un presupuesto enlazado se rellena solo al guardar.
-   */
-  clienteNombre?: string | null;
-  /**
-   * Ej. 51987654321. Sale del presupuesto.
-   */
-  clienteWhatsapp?: string | null;
-  clienteEmail?: string | null;
-  comprobante: 'boleta' | 'factura';
-  docNumero?: string | null;
-  razonSocial?: string | null;
-  /**
-   * Con un presupuesto enlazado sale una linea con su pieza y su precio.
-   */
-  items?:
+  estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
+  servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
+  pieza?: (number | null) | Pieza;
+  contactoNombre: string;
+  contactoWhatsapp: string;
+  contactoEmail?: string | null;
+  mensaje?: string | null;
+  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
+  presupuesto?: number | null;
+  referencias?:
     | {
-        /**
-         * Opcional: dejalo vacio si es un encargo a medida.
-         */
-        pieza?: (number | null) | Pieza;
-        descripcion: string;
-        cantidad: number;
-        precioUnit: number;
+        imagen: number | Media;
         id?: string | null;
       }[]
     | null;
-  entrega: 'olva' | 'recojo' | 'feria' | 'shalom';
-  direccion?: string | null;
-  tracking?: string | null;
-  notaCliente?: string | null;
-  costoEnvio?: number | null;
-  adelantoPct?: ('30' | '50' | '100') | null;
-  subtotal?: number | null;
-  total?: number | null;
-  adelantoMonto?: number | null;
-  saldo?: number | null;
   /**
-   * Lo marcas tu cuando entra el Yape o la transferencia.
+   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
    */
-  pagos?:
-    | {
-        concepto: 'adelanto' | 'saldo' | 'completo';
-        metodo: 'yape' | 'transferencia' | 'efectivo';
-        monto: number;
-        fecha: string;
-        voucher?: (number | null) | Media;
-        id?: string | null;
-      }[]
-    | null;
-  comprobanteEmitido?: boolean | null;
-  /**
-   * Quita las que no apliquen. Una pieza impresa de un STL que ya existia no pasa por modelado, y marcarsela al cliente como hecha es mentirle.
-   */
-  etapas?:
-    | ('adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado')[]
-    | null;
-  avances?:
-    | {
-        foto?: (number | null) | Media;
-        etapa:
-          'adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado';
-        nota?: string | null;
-        fecha: string;
-        id?: string | null;
-      }[]
-    | null;
+  estimado?: {
+    archivoNombre?: string | null;
+    volumenCm3?: number | null;
+    alturaCm?: number | null;
+    precioEstimado?: number | null;
+  };
   /**
    * El cliente nunca ve esto.
    */
@@ -425,7 +367,7 @@ export interface Pedido {
   createdAt: string;
 }
 /**
- * Tu calculadora: metes gramos, horas y extras, y te dice el coste real, lo que te queda limpio y a que precio venderla. De ahi sale un enlace limpio para mandarle al cliente, sin tus costes.
+ * BORRADOR INTERNO. Tu calculadora: metes gramos, horas y extras y te dice el coste real, lo que te queda limpio y a que precio venderla. Esto no se le manda a nadie: cuando el numero te convenza, crea una Cotizacion a partir de el y eso es lo que ve el cliente.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "presupuestos".
@@ -487,10 +429,6 @@ export interface Presupuesto {
    * Vacío = se usa el calculado. Esto fija el total entero.
    */
   precioManual?: number | null;
-  /**
-   * Se suma al total. En negativo es un descuento: -50 le rebaja cincuenta soles. En positivo redondea hacia arriba. El IGV se recalcula solo.
-   */
-  ajuste?: number | null;
   precioUnitario?: number | null;
   mezclaResina?: number | null;
   mezclaFilamento?: number | null;
@@ -515,42 +453,169 @@ export interface Presupuesto {
   igv?: number | null;
   renta?: number | null;
   precioCalculado?: number | null;
-  cotizacion?: (number | null) | Cotizacione;
+  cotizacion?: (number | null) | Solicitude;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Lo que te pide la gente desde la web: el formulario de "Arma tu pedido" y el de contacto. Para calcular cuanto cobrar por una de estas, ve a Utilitarios > Presupuestos.
+ * Lo que se le manda al cliente. Sale de un presupuesto y copia sus datos, asi que enviada ya no cambia aunque recalcules el presupuesto.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cotizaciones".
  */
 export interface Cotizacione {
   id: number;
-  estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
-  servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
-  pieza?: (number | null) | Pieza;
-  contactoNombre: string;
-  contactoWhatsapp: string;
-  contactoEmail?: string | null;
-  mensaje?: string | null;
-  escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
-  presupuesto?: number | null;
-  referencias?:
+  estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  total?: number | null;
+  token?: string | null;
+  /**
+   * De donde sale el precio. Al guardar copia sus datos aqui.
+   */
+  presupuesto?: (number | null) | Presupuesto;
+  /**
+   * Si vino de una. Opcional.
+   */
+  solicitud?: (number | null) | Solicitude;
+  titulo: string;
+  cliente?: string | null;
+  clienteWhatsapp?: string | null;
+  /**
+   * Se copia del presupuesto. A mano si no hay ninguno.
+   */
+  precioBase?: number | null;
+  /**
+   * Se suma al total. En negativo es un descuento; en positivo redondea.
+   */
+  ajuste?: number | null;
+  /**
+   * Se copia del presupuesto. Puedes retocarlo.
+   */
+  lineas?:
     | {
-        imagen: number | Media;
+        concepto?: string | null;
+        monto?: number | null;
         id?: string | null;
       }[]
     | null;
   /**
-   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
+   * Vacio = los puntos por defecto de Costos de produccion.
    */
-  estimado?: {
-    archivoNombre?: string | null;
-    volumenCm3?: number | null;
-    alturaCm?: number | null;
-    precioEstimado?: number | null;
-  };
+  incluye?:
+    | {
+        punto: string;
+        id?: string | null;
+      }[]
+    | null;
+  descripcion?: string | null;
+  imagen?: (number | null) | Media;
+  escala?: ('1/4' | '1/6' | '1/7' | '1/8' | '1/10' | '1/12' | 'otra') | null;
+  alturaCm?: number | null;
+  personajes?: number | null;
+  cantidad?: number | null;
+  base?: ('peana' | 'tematica' | 'escenario' | 'diorama') | null;
+  acabado?: ('basico' | 'medio' | 'premium') | null;
+  piezasIntercambiables?: number | null;
+  semanas?: number | null;
+  envio?: ('lima' | 'provincia' | 'recojo') | null;
+  subtotal?: number | null;
+  igv?: number | null;
+  pctIgv?: number | null;
+  precioUnitario?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Cada pedido tiene un link de seguimiento con token que le mandas al cliente por WhatsApp.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pedidos".
+ */
+export interface Pedido {
+  id: number;
+  codigo?: string | null;
+  estado:
+    | 'cotizado'
+    | 'adelanto_pendiente'
+    | 'modelado'
+    | 'impresion'
+    | 'imprimado'
+    | 'pintado'
+    | 'listo'
+    | 'enviado'
+    | 'entregado'
+    | 'cancelado';
+  token?: string | null;
+  /**
+   * Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio de la cotizacion que el cliente acepto: no hay que escribirlo dos veces. Lo de abajo solo hace falta en un pedido que no venga de ninguna cotizacion.
+   */
+  cotizacion?: (number | null) | Cotizacione;
+  /**
+   * Con una cotizacion enlazada se rellena solo al guardar.
+   */
+  clienteNombre?: string | null;
+  /**
+   * Ej. 51987654321. Sale de la cotizacion.
+   */
+  clienteWhatsapp?: string | null;
+  clienteEmail?: string | null;
+  comprobante: 'boleta' | 'factura';
+  docNumero?: string | null;
+  razonSocial?: string | null;
+  /**
+   * Con una cotizacion enlazada sale una linea con su pieza y su precio.
+   */
+  items?:
+    | {
+        /**
+         * Opcional: dejalo vacio si es un encargo a medida.
+         */
+        pieza?: (number | null) | Pieza;
+        descripcion: string;
+        cantidad: number;
+        precioUnit: number;
+        id?: string | null;
+      }[]
+    | null;
+  entrega: 'olva' | 'recojo' | 'feria' | 'shalom';
+  direccion?: string | null;
+  tracking?: string | null;
+  notaCliente?: string | null;
+  costoEnvio?: number | null;
+  adelantoPct?: ('30' | '50' | '100') | null;
+  subtotal?: number | null;
+  total?: number | null;
+  adelantoMonto?: number | null;
+  saldo?: number | null;
+  /**
+   * Lo marcas tu cuando entra el Yape o la transferencia.
+   */
+  pagos?:
+    | {
+        concepto: 'adelanto' | 'saldo' | 'completo';
+        metodo: 'yape' | 'transferencia' | 'efectivo';
+        monto: number;
+        fecha: string;
+        voucher?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  comprobanteEmitido?: boolean | null;
+  /**
+   * Quita las que no apliquen. Una pieza impresa de un STL que ya existia no pasa por modelado, y marcarsela al cliente como hecha es mentirle.
+   */
+  etapas?:
+    | ('adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado')[]
+    | null;
+  avances?:
+    | {
+        foto?: (number | null) | Media;
+        etapa:
+          'adelanto_pendiente' | 'modelado' | 'impresion' | 'imprimado' | 'pintado' | 'listo' | 'enviado' | 'entregado';
+        nota?: string | null;
+        fecha: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * El cliente nunca ve esto.
    */
@@ -818,12 +883,20 @@ export interface PayloadLockedDocument {
         value: number | Pieza;
       } | null)
     | ({
-        relationTo: 'pedidos';
-        value: number | Pedido;
+        relationTo: 'solicitudes';
+        value: number | Solicitude;
+      } | null)
+    | ({
+        relationTo: 'presupuestos';
+        value: number | Presupuesto;
       } | null)
     | ({
         relationTo: 'cotizaciones';
         value: number | Cotizacione;
+      } | null)
+    | ({
+        relationTo: 'pedidos';
+        value: number | Pedido;
       } | null)
     | ({
         relationTo: 'modelos';
@@ -848,10 +921,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'presupuestos';
-        value: number | Presupuesto;
       } | null)
     | ({
         relationTo: 'users';
@@ -952,13 +1021,155 @@ export interface PiezasSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "solicitudes_select".
+ */
+export interface SolicitudesSelect<T extends boolean = true> {
+  estado?: T;
+  servicio?: T;
+  pieza?: T;
+  contactoNombre?: T;
+  contactoWhatsapp?: T;
+  contactoEmail?: T;
+  mensaje?: T;
+  escala?: T;
+  presupuesto?: T;
+  referencias?:
+    | T
+    | {
+        imagen?: T;
+        id?: T;
+      };
+  estimado?:
+    | T
+    | {
+        archivoNombre?: T;
+        volumenCm3?: T;
+        alturaCm?: T;
+        precioEstimado?: T;
+      };
+  notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "presupuestos_select".
+ */
+export interface PresupuestosSelect<T extends boolean = true> {
+  estado?: T;
+  precioFinal?: T;
+  token?: T;
+  titulo?: T;
+  cliente?: T;
+  clienteWhatsapp?: T;
+  tamano?: T;
+  cantidad?: T;
+  horasTrabajo?: T;
+  gramosResina?: T;
+  horasResina?: T;
+  gramosFilamento?: T;
+  horasFilamento?: T;
+  escala?: T;
+  personajes?: T;
+  alturaCm?: T;
+  base?: T;
+  acabado?: T;
+  piezasIntercambiables?: T;
+  semanas?: T;
+  extras?: T;
+  envio?: T;
+  descripcion?: T;
+  imagen?: T;
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  precioManual?: T;
+  precioUnitario?: T;
+  mezclaResina?: T;
+  mezclaFilamento?: T;
+  desglose?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  lineasCliente?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  utilidad?: T;
+  valorNeto?: T;
+  baseImponible?: T;
+  igv?: T;
+  renta?: T;
+  precioCalculado?: T;
+  cotizacion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "cotizaciones_select".
+ */
+export interface CotizacionesSelect<T extends boolean = true> {
+  estado?: T;
+  total?: T;
+  token?: T;
+  presupuesto?: T;
+  solicitud?: T;
+  titulo?: T;
+  cliente?: T;
+  clienteWhatsapp?: T;
+  precioBase?: T;
+  ajuste?: T;
+  lineas?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  descripcion?: T;
+  imagen?: T;
+  escala?: T;
+  alturaCm?: T;
+  personajes?: T;
+  cantidad?: T;
+  base?: T;
+  acabado?: T;
+  piezasIntercambiables?: T;
+  semanas?: T;
+  envio?: T;
+  subtotal?: T;
+  igv?: T;
+  pctIgv?: T;
+  precioUnitario?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pedidos_select".
  */
 export interface PedidosSelect<T extends boolean = true> {
   codigo?: T;
   estado?: T;
   token?: T;
-  presupuesto?: T;
+  cotizacion?: T;
   clienteNombre?: T;
   clienteWhatsapp?: T;
   clienteEmail?: T;
@@ -1004,38 +1215,6 @@ export interface PedidosSelect<T extends boolean = true> {
         nota?: T;
         fecha?: T;
         id?: T;
-      };
-  notasInternas?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cotizaciones_select".
- */
-export interface CotizacionesSelect<T extends boolean = true> {
-  estado?: T;
-  servicio?: T;
-  pieza?: T;
-  contactoNombre?: T;
-  contactoWhatsapp?: T;
-  contactoEmail?: T;
-  mensaje?: T;
-  escala?: T;
-  presupuesto?: T;
-  referencias?:
-    | T
-    | {
-        imagen?: T;
-        id?: T;
-      };
-  estimado?:
-    | T
-    | {
-        archivoNombre?: T;
-        volumenCm3?: T;
-        alturaCm?: T;
-        precioEstimado?: T;
       };
   notasInternas?: T;
   updatedAt?: T;
@@ -1189,71 +1368,6 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "presupuestos_select".
- */
-export interface PresupuestosSelect<T extends boolean = true> {
-  estado?: T;
-  precioFinal?: T;
-  token?: T;
-  titulo?: T;
-  cliente?: T;
-  clienteWhatsapp?: T;
-  tamano?: T;
-  cantidad?: T;
-  horasTrabajo?: T;
-  gramosResina?: T;
-  horasResina?: T;
-  gramosFilamento?: T;
-  horasFilamento?: T;
-  escala?: T;
-  personajes?: T;
-  alturaCm?: T;
-  base?: T;
-  acabado?: T;
-  piezasIntercambiables?: T;
-  semanas?: T;
-  extras?: T;
-  envio?: T;
-  descripcion?: T;
-  imagen?: T;
-  incluye?:
-    | T
-    | {
-        punto?: T;
-        id?: T;
-      };
-  precioManual?: T;
-  ajuste?: T;
-  precioUnitario?: T;
-  mezclaResina?: T;
-  mezclaFilamento?: T;
-  desglose?:
-    | T
-    | {
-        concepto?: T;
-        monto?: T;
-        id?: T;
-      };
-  lineasCliente?:
-    | T
-    | {
-        concepto?: T;
-        monto?: T;
-        id?: T;
-      };
-  subtotal?: T;
-  utilidad?: T;
-  valorNeto?: T;
-  baseImponible?: T;
-  igv?: T;
-  renta?: T;
-  precioCalculado?: T;
-  cotizacion?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -19,9 +19,9 @@ export const Presupuestos: CollectionConfig = {
   admin: {
     useAsTitle: 'titulo',
     defaultColumns: ['titulo', 'cliente', 'precioFinal', 'estado', 'updatedAt'],
-    group: 'Utilitarios',
+    group: 'Ventas',
     description:
-      'Tu calculadora: metes gramos, horas y extras, y te dice el coste real, lo que te queda limpio y a que precio venderla. De ahi sale un enlace limpio para mandarle al cliente, sin tus costes.',
+      'BORRADOR INTERNO. Tu calculadora: metes gramos, horas y extras y te dice el coste real, lo que te queda limpio y a que precio venderla. Esto no se le manda a nadie: cuando el numero te convenza, crea una Cotizacion a partir de el y eso es lo que ve el cliente.',
   },
   access: {
     read: soloStaff,
@@ -83,15 +83,16 @@ export const Presupuestos: CollectionConfig = {
         data.renta = c.renta
         data.precioCalculado = c.precioFinal
 
-        // El precio que se cobra: el calculado, salvo que lo pises a mano,
-        // mas el ajuste, que es el descuento o el redondeo.
+        // El precio que se cobra: el calculado, salvo que lo pises a mano.
+        // El descuento y el redondeo ya no viven aqui: van en la cotizacion,
+        // que es el papel que ve el cliente.
         //
         // Si el total deja de ser el calculado, el IGV se recalcula hacia
         // atras: lo que ve el cliente tiene que sumar exactamente lo que le
         // cobras, o la primera pregunta que hace es por que no cuadra.
         const r2 = (n: number) => Math.round(n * 100) / 100
         const partida = data.precioManual || c.precioFinal
-        const final = Math.max(0, r2(partida + (data.ajuste ?? 0)))
+        const final = Math.max(0, r2(partida))
         data.precioFinal = final
         if (final !== c.precioFinal) {
           const factor = c.precioFinal ? final / c.precioFinal : 1
@@ -132,11 +133,11 @@ export const Presupuestos: CollectionConfig = {
     {
       name: 'token',
       type: 'text',
-      label: 'Enlace para el cliente',
+      label: 'Enlace antiguo',
       admin: {
-        position: 'sidebar',
-        readOnly: true,
-        components: { Field: '@/components/admin/EnlacePresupuesto#EnlacePresupuesto' },
+        // Oculto, no borrado: los presupuestos que ya se mandaron con este
+        // enlace tienen que seguir abriendo. Lo nuevo va por la cotizacion.
+        hidden: true,
       },
     },
 
@@ -380,16 +381,6 @@ export const Presupuestos: CollectionConfig = {
                   },
                 },
                 {
-                  name: 'ajuste',
-                  type: 'number',
-                  label: 'Ajuste (S/)',
-                  admin: {
-                    width: '50%',
-                    description:
-                      'Se suma al total. En negativo es un descuento: -50 le rebaja cincuenta soles. En positivo redondea hacia arriba. El IGV se recalcula solo.',
-                  },
-                },
-                {
                   name: 'precioUnitario',
                   type: 'number',
                   label: 'Por unidad (S/)',
@@ -459,7 +450,7 @@ export const Presupuestos: CollectionConfig = {
             {
               name: 'cotizacion',
               type: 'relationship',
-              relationTo: 'cotizaciones',
+              relationTo: 'solicitudes',
               label: 'Viene de esta solicitud de la web',
             },
           ],

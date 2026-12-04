@@ -8,6 +8,9 @@ import * as migration_20261204_032511_aviso_sin_version from './20261204_032511_
 import * as migration_20261204_155904_pedido_enlaces_y_etapas from './20261204_155904_pedido_enlaces_y_etapas';
 import * as migration_20261204_165648_calculador_escalas from './20261204_165648_calculador_escalas';
 import * as migration_20261204_174416_ajuste_y_pedido_desde_presupuesto from './20261204_174416_ajuste_y_pedido_desde_presupuesto';
+import * as migration_20261204_180152_renombrar_solicitudes from './20261204_180152_renombrar_solicitudes';
+import * as migration_20261204_180741_cotizacion_oficial from './20261204_180741_cotizacion_oficial';
+import * as migration_20261204_180756_pedido_sin_presupuesto from './20261204_180756_pedido_sin_presupuesto';
 
 export const migrations = [
   {
@@ -58,6 +61,21 @@ export const migrations = [
   {
     up: migration_20261204_174416_ajuste_y_pedido_desde_presupuesto.up,
     down: migration_20261204_174416_ajuste_y_pedido_desde_presupuesto.down,
-    name: '20261204_174416_ajuste_y_pedido_desde_presupuesto'
+    name: '20261204_174416_ajuste_y_pedido_desde_presupuesto',
+  },
+  {
+    up: migration_20261204_180152_renombrar_solicitudes.up,
+    down: migration_20261204_180152_renombrar_solicitudes.down,
+    name: '20261204_180152_renombrar_solicitudes',
+  },
+  {
+    up: migration_20261204_180741_cotizacion_oficial.up,
+    down: migration_20261204_180741_cotizacion_oficial.down,
+    name: '20261204_180741_cotizacion_oficial',
+  },
+  {
+    up: migration_20261204_180756_pedido_sin_presupuesto.up,
+    down: migration_20261204_180756_pedido_sin_presupuesto.down,
+    name: '20261204_180756_pedido_sin_presupuesto'
   },
 ];

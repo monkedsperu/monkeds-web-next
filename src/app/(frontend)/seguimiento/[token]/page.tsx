@@ -19,12 +19,10 @@ export default async function Seguimiento({ params }: Props) {
   if (!pedido) notFound()
 
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
-  // El token del presupuesto, si el pedido salio de uno. Viene poblado
+  // El token de la cotizacion, si el pedido salio de una. Viene poblada
   // porque la consulta pide depth 2.
-  const presupuesto =
-    typeof pedido.presupuesto === 'object' && pedido.presupuesto
-      ? pedido.presupuesto.token
-      : null
+  const cotizacion =
+    typeof pedido.cotizacion === 'object' && pedido.cotizacion ? pedido.cotizacion.token : null
   const etapas = etapasDe(pedido)
   const indiceActual = etapas.findIndex((e) => e.valor === pedido.estado)
   const cancelado = pedido.estado === 'cancelado'
@@ -144,10 +142,10 @@ export default async function Seguimiento({ params }: Props) {
             <Icono nombre="whatsapp" grosor={1.8} />
             Preguntar por este pedido
           </a>
-          {/* El presupuesto que acepto: ahi estan el detalle y que incluye. */}
-          {presupuesto && (
-            <a className="btn btn--linea" href={`/presupuesto/${presupuesto}`}>
-              Ver el presupuesto
+          {/* La cotizacion que acepto: ahi estan el detalle y que incluye. */}
+          {cotizacion && (
+            <a className="btn btn--linea" href={`/cotizacion/${cotizacion}`}>
+              Ver la cotización
             </a>
           )}
         </div>

@@ -247,9 +247,17 @@ export function Cotizador({
 
         <div className="boleta">
           <div>
-            <div className="boleta__k">Estimado</div>
+            <div className="boleta__k">Estimado referencial</div>
             <div className={`boleta__v swap${animando ? ' is-out' : ''}`}>
               {soles(r.desde)} – {soles(r.hasta)}
+            </div>
+            {/* Dicho al lado de la cifra, no en letra chica al final: esta
+                calculadora no ha visto la pieza y el precio de verdad sale
+                de mirarla. Una cifra sin ese aviso se recuerda como una
+                promesa. */}
+            <div className="boleta__ref">
+              No es una cotización. Es un cálculo con rangos: el precio real sale cuando
+              vemos la pieza, y te lo mandamos por escrito.
             </div>
           </div>
 
@@ -298,7 +306,7 @@ export function Cotizador({
           </a>
           <p style={{ fontSize: 'var(--paso--1)', opacity: 0.6, margin: 0 }}>
             {precios.nota ??
-              'Estimado de referencia. Lo confirmamos por WhatsApp antes de cobrar nada.'}
+              'Nada de esto es un compromiso todavía: lo confirmamos por WhatsApp antes de cobrar nada.'}
           </p>
         </div>
       </aside>

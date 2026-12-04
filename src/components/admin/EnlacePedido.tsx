@@ -9,7 +9,7 @@ const ETIQUETA = 'Enlace de seguimiento'
 
 /**
  * Los dos enlaces que se le mandan al cliente de un pedido: el seguimiento
- * y, si el pedido salió de un presupuesto, también el presupuesto.
+ * y, si el pedido salió de una cotización, también la cotización.
  *
  * El botón de WhatsApp abre el chat del cliente con el mensaje y el enlace
  * ya escritos. El número ya está en el pedido: buscarlo otra vez en la
@@ -21,10 +21,10 @@ export function EnlacePedido() {
     id: fields?.id?.value as number | string | undefined,
     nombre: fields?.clienteNombre?.value as string | undefined,
     whatsapp: fields?.clienteWhatsapp?.value as string | undefined,
-    presupuesto: fields?.presupuesto?.value as number | string | undefined,
+    cotizacion: fields?.cotizacion?.value as number | string | undefined,
   }))
 
-  const tokenPresupuesto = useTokenPresupuesto(campos.presupuesto)
+  const tokenCotizacion = useTokenCotizacion(campos.cotizacion)
 
   if (!campos.token) {
     return <SinEnlace etiqueta={ETIQUETA} texto="Se genera al guardar por primera vez." />
@@ -58,11 +58,11 @@ export function EnlacePedido() {
         )}
       </BloqueEnlace>
 
-      {tokenPresupuesto && (
+      {tokenCotizacion && (
         <BloqueEnlace
-          etiqueta="Presupuesto de este pedido"
-          url={`${origen}/presupuesto/${tokenPresupuesto}`}
-          nota="El presupuesto que aceptó. Útil si pregunta qué incluía el precio."
+          etiqueta="Cotización de este pedido"
+          url={`${origen}/cotizacion/${tokenCotizacion}`}
+          nota="La cotización que aceptó. Útil si pregunta qué incluía el precio."
         />
       )}
     </>
@@ -70,13 +70,13 @@ export function EnlacePedido() {
 }
 
 /**
- * El token del presupuesto asociado.
+ * El token de la cotización asociada.
  *
  * El formulario solo guarda el id de la relación, así que hay que pedirlo.
  * Si falla no se enseña nada: es un extra, y un error aquí no puede dejar
  * sin enlace de seguimiento al pedido.
  */
-function useTokenPresupuesto(id: number | string | undefined) {
+function useTokenCotizacion(id: number | string | undefined) {
   // Se guarda junto al id que se pidio. Asi, al cambiar la relacion, el
   // token viejo deja de valer en el mismo render en que cambia el id, sin
   // tener que vaciarlo desde el efecto.
@@ -85,7 +85,7 @@ function useTokenPresupuesto(id: number | string | undefined) {
   useEffect(() => {
     if (!id) return
     let vigente = true
-    fetch(`/api/presupuestos/${id}?depth=0`, { credentials: 'include' })
+    fetch(`/api/cotizaciones/${id}?depth=0`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => vigente && setTraido({ para: id, token: d?.token ?? null }))
       .catch(() => vigente && setTraido({ para: id, token: null }))

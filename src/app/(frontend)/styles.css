@@ -921,6 +921,10 @@
 }
 
 
+/* El aviso de que el estimado no es una cotizacion, pegado a la cifra. */
+.boleta__ref { margin-top: .5rem; font-size: var(--paso--1); line-height: 1.45;
+  color: var(--texto-suave); border-left: 3px solid var(--cat); padding-left: .65rem; }
+
 /* Aviso de archivo digital en los modelos 3D. Amarillo y con borde: la
    confusion "crei que me llegaba la figura" se paga con una devolucion
    que no existe, asi que tiene que verse antes del boton de comprar. */

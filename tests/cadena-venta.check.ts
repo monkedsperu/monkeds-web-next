@@ -1,0 +1,127 @@
+/**
+ * La cadena: presupuesto -> cotizacion -> pedido.
+ *
+ *   npm run payload -- run tests/cadena-venta.check.ts
+ *
+ * Cada eslabon copia del anterior y no hay que escribir nada dos veces.
+ * Crea datos de prueba y los borra al terminar.
+ */
+import assert from 'assert'
+import { getPayload } from 'payload'
+import config from '@payload-config'
+
+const payload = await getPayload({ config })
+const creados: { col: 'presupuestos' | 'cotizaciones' | 'pedidos'; id: number }[] = []
+const apuntar = (col: 'presupuestos' | 'cotizaciones' | 'pedidos', id: number) =>
+  creados.unshift({ col, id })
+
+const r2 = (n: number) => Math.round(n * 100) / 100
+
+try {
+  // 1. El presupuesto: el borrador interno donde se calcula el coste.
+  const presu = await payload.create({
+    collection: 'presupuestos',
+    data: {
+      estado: 'borrador',
+      titulo: 'Cadena de prueba',
+      cliente: 'Cliente de prueba',
+      clienteWhatsapp: '51999888777',
+      cantidad: 1,
+      gramosResina: 300,
+      horasResina: 8,
+      horasTrabajo: 6,
+      tamano: 'mediana',
+      envio: 'recojo',
+    },
+    overrideAccess: true,
+  })
+  apuntar('presupuestos', presu.id as number)
+  assert.ok(presu.precioFinal && presu.precioFinal > 0, 'el presupuesto calcula un precio')
+
+  // 2. La cotizacion: copia del presupuesto lo que ve el cliente.
+  const cot = await payload.create({
+    collection: 'cotizaciones',
+    data: { estado: 'borrador', presupuesto: presu.id, titulo: 'Cadena de prueba' },
+    overrideAccess: true,
+  })
+  apuntar('cotizaciones', cot.id as number)
+
+  assert.strictEqual(cot.cliente, 'Cliente de prueba')
+  assert.strictEqual(cot.clienteWhatsapp, '51999888777')
+  assert.strictEqual(cot.precioBase, presu.precioFinal)
+  assert.strictEqual(cot.total, presu.precioFinal)
+  assert.ok(cot.lineas?.length, 'copia el desglose que ve el cliente')
+  assert.ok(cot.token, 'y tiene su enlace')
+
+  // Subtotal + IGV suman el total exactamente. Antes no: la diferencia era
+  // la renta, y el cliente que sumaba no le cuadraba.
+  assert.strictEqual(r2(cot.subtotal! + cot.igv!), cot.total, 'subtotal + IGV = total')
+  assert.strictEqual(cot.subtotal, r2(cot.total! / (1 + cot.pctIgv! / 100)))
+
+  // 3. El ajuste vive aqui, no en el presupuesto.
+  const conDescuento = await payload.update({
+    collection: 'cotizaciones',
+    id: cot.id,
+    data: { ajuste: -50 },
+    overrideAccess: true,
+  })
+  assert.strictEqual(conDescuento.total, r2(cot.total! - 50), 'el descuento baja el total')
+  assert.strictEqual(
+    r2(conDescuento.subtotal! + conDescuento.igv!),
+    conDescuento.total,
+    'y las tres cifras siguen cuadrando',
+  )
+  // El presupuesto no se entera: es un borrador, la cotizacion ya es suya.
+  const presuReleido = await payload.findByID({ collection: 'presupuestos', id: presu.id })
+  assert.strictEqual(presuReleido.precioFinal, presu.precioFinal)
+
+  // 4. El pedido nace de la cotizacion.
+  const pedido = await payload.create({
+    collection: 'pedidos',
+    data: { cotizacion: cot.id, estado: 'cotizado', comprobante: 'boleta', entrega: 'olva' },
+    overrideAccess: true,
+  })
+  apuntar('pedidos', pedido.id as number)
+
+  assert.strictEqual(pedido.clienteNombre, 'Cliente de prueba')
+  assert.strictEqual(pedido.clienteWhatsapp, '51999888777')
+  assert.strictEqual(pedido.items?.length, 1)
+  assert.strictEqual(pedido.items?.[0].descripcion, 'Cadena de prueba')
+  assert.strictEqual(pedido.items?.[0].precioUnit, conDescuento.precioUnitario)
+  // El envio de la cotizacion era recojo, y ya iba dentro de su precio.
+  assert.strictEqual(pedido.entrega, 'recojo')
+  assert.strictEqual(pedido.costoEnvio ?? 0, 0)
+  assert.ok(pedido.token, 'y su enlace de seguimiento')
+
+  // Lo corregido a mano no se pisa al volver a guardar.
+  await payload.update({
+    collection: 'pedidos',
+    id: pedido.id,
+    data: { clienteNombre: 'Nombre corregido' },
+    overrideAccess: true,
+  })
+  const releido = await payload.update({
+    collection: 'pedidos',
+    id: pedido.id,
+    data: { notasInternas: 'otra cosa' },
+    overrideAccess: true,
+  })
+  assert.strictEqual(releido.clienteNombre, 'Nombre corregido')
+
+  // 5. Sin cotizacion, el pedido sigue pidiendo los datos.
+  await assert.rejects(
+    payload.create({
+      collection: 'pedidos',
+      data: { estado: 'cotizado', comprobante: 'boleta', entrega: 'olva' },
+      overrideAccess: true,
+    }),
+    'un pedido sin cotizacion y sin datos no deberia guardarse',
+  )
+
+  console.log('bien: presupuesto -> cotizacion -> pedido')
+} finally {
+  for (const { col, id } of creados) {
+    await payload.delete({ collection: col, id, overrideAccess: true }).catch(() => {})
+  }
+}
+process.exit(0)
