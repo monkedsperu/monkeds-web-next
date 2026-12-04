@@ -335,6 +335,7 @@ export interface FolderInterface {
  */
 export interface Solicitude {
   id: number;
+  etiqueta?: string | null;
   estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
   servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
   pieza?: (number | null) | Pieza;
@@ -379,6 +380,7 @@ export interface Solicitude {
  */
 export interface Presupuesto {
   id: number;
+  etiqueta?: string | null;
   estado: 'borrador' | 'enviado' | 'aceptado' | 'rechazado';
   precioFinal?: number | null;
   token?: string | null;
@@ -473,6 +475,7 @@ export interface Presupuesto {
  */
 export interface Cotizacione {
   id: number;
+  etiqueta?: string | null;
   estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
   total?: number | null;
   token?: string | null;
@@ -540,6 +543,7 @@ export interface Cotizacione {
  */
 export interface Pedido {
   id: number;
+  etiqueta?: string | null;
   codigo?: string | null;
   estado:
     | 'cotizado'
@@ -1032,6 +1036,7 @@ export interface PiezasSelect<T extends boolean = true> {
  * via the `definition` "solicitudes_select".
  */
 export interface SolicitudesSelect<T extends boolean = true> {
+  etiqueta?: T;
   estado?: T;
   servicio?: T;
   pieza?: T;
@@ -1066,6 +1071,7 @@ export interface SolicitudesSelect<T extends boolean = true> {
  * via the `definition` "presupuestos_select".
  */
 export interface PresupuestosSelect<T extends boolean = true> {
+  etiqueta?: T;
   estado?: T;
   precioFinal?: T;
   token?: T;
@@ -1130,6 +1136,7 @@ export interface PresupuestosSelect<T extends boolean = true> {
  * via the `definition` "cotizaciones_select".
  */
 export interface CotizacionesSelect<T extends boolean = true> {
+  etiqueta?: T;
   estado?: T;
   total?: T;
   token?: T;
@@ -1176,6 +1183,7 @@ export interface CotizacionesSelect<T extends boolean = true> {
  * via the `definition` "pedidos_select".
  */
 export interface PedidosSelect<T extends boolean = true> {
+  etiqueta?: T;
   codigo?: T;
   estado?: T;
   token?: T;
