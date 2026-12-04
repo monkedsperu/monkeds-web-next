@@ -60,6 +60,21 @@ export type Costeo = {
   /** Reparto del material, para saber de un vistazo qué se usó. */
   mezcla: { resina: number; filamento: number }
   lineas: Linea[]
+  /**
+   * Las mismas lineas agrupadas en los tres monton que se entienden.
+   *
+   * Hace falta porque `subtotal` incluye tu propia mano de obra, y
+   * llamarlo "materiales y maquina" era mentir: una parte de ese coste
+   * es sueldo que acaba en tu bolsillo, no gasto que se va.
+   */
+  grupos: {
+    /** Resina, filamento, fallas, insumos, pinturas, empaque. */
+    materiales: number
+    /** Depreciacion de la impresora y electricidad. */
+    maquina: number
+    /** Lo que te pagas por las horas: tecnico mas comercial. */
+    trabajo: number
+  }
   subtotal: number
   utilidad: number
   valorNeto: number
@@ -70,6 +85,16 @@ export type Costeo = {
   igv: number
   renta: number
   precioFinal: number
+  /** Lo que habria costado sin forzar el precio. Igual a precioFinal si no se forzo. */
+  precioCalculado: number
+  /** Si el precio se puso a mano en vez de salir del calculo. */
+  forzado: boolean
+  /**
+   * Lo que de verdad acaba en tu bolsillo: el sueldo de tus horas mas la
+   * ganancia de la empresa, menos el impuesto a la renta. La utilidad
+   * sola no lo dice, porque tu trabajo se cobra como coste.
+   */
+  teLlevas: number
   /** Lo que cuesta cada unidad si son varias. */
   precioUnitario: number
 }
@@ -150,7 +175,13 @@ export function adicionalesDe(
   return lista
 }
 
-export function costear(p: Proyecto, t: Tarifas, adicionales: Adicional[] = []): Costeo {
+export function costear(
+  p: Proyecto,
+  t: Tarifas,
+  adicionales: Adicional[] = [],
+  /** Precio puesto a mano. Cede la ganancia, nunca los costes ni los impuestos. */
+  precioForzado?: number | null,
+): Costeo {
   const unidades = Math.max(1, p.cantidad || 1)
 
   const costeGramoResina = (t.resinaPrecioKgUsd * t.tipoCambio) / 1000
@@ -194,19 +225,54 @@ export function costear(p: Proyecto, t: Tarifas, adicionales: Adicional[] = []):
   )
 
   const subtotal = r2(lineas.reduce((s, l) => s + l.monto, 0))
-  const utilidad = r2(subtotal * (t.pctGanancia / 100))
-  const valorNeto = r2(subtotal + utilidad)
-
   const sumaAdicionales = r2(adicionales.reduce((s, a) => s + (a.monto || 0), 0))
-  const baseImponible = r2(valorNeto + sumaAdicionales)
 
+  const natural = {
+    utilidad: r2(subtotal * (t.pctGanancia / 100)),
+  }
+  const valorNetoNatural = r2(subtotal + natural.utilidad)
+  const baseNatural = r2(valorNetoNatural + sumaAdicionales)
+  // Se redondea cada impuesto y luego se suma, no al reves: sumar primero
+  // y redondear al final mueve el total un centimo, y ese centimo es la
+  // diferencia entre que la hoja de calculo cuadre o no.
+  const igvNatural = r2(baseNatural * (t.pctIgv / 100))
+  const rentaNatural = r2(baseNatural * (t.pctRenta / 100))
+  const precioCalculado = r2(baseNatural + igvNatural + rentaNatural)
+
+  /*
+   * Si el precio se pone a mano, lo que cede es la ganancia, no los
+   * costes ni los impuestos.
+   *
+   * Los materiales, la maquina y tus horas cuestan lo que cuestan: no
+   * bajan porque tu cobres menos. Y el IGV y la renta son un porcentaje
+   * de la base, asi que tienen que salir del precio nuevo hacia atras:
+   *   precio = base * (1 + igv% + renta%)
+   * De ahi la base, y lo que sobra por encima del coste es la ganancia,
+   * que puede quedar en negativo. Ensenyarla en negativo es el aviso de
+   * que estas vendiendo por debajo de lo que te cuesta.
+   */
+  const forzado = Number.isFinite(precioForzado) && (precioForzado ?? 0) > 0
+  const precioFinal = forzado ? r2(precioForzado as number) : precioCalculado
+
+  const baseImponible = forzado
+    ? r2(precioFinal / (1 + t.pctIgv / 100 + t.pctRenta / 100))
+    : baseNatural
   const igv = r2(baseImponible * (t.pctIgv / 100))
   const renta = r2(baseImponible * (t.pctRenta / 100))
-  const precioFinal = r2(baseImponible + igv + renta)
+  const valorNeto = r2(baseImponible - sumaAdicionales)
+  const utilidad = forzado ? r2(valorNeto - subtotal) : natural.utilidad
 
   return {
     mezcla,
     lineas,
+    grupos: {
+      materiales: r2(
+        material + material * (t.pctFallas / 100) + t.insumosTaller +
+          tam.pinturas * unidades + tam.packaging * unidades,
+      ),
+      maquina: r2(depreciacion + electricidad),
+      trabajo: r2(manoObra),
+    },
     subtotal,
     utilidad,
     valorNeto,
@@ -215,6 +281,9 @@ export function costear(p: Proyecto, t: Tarifas, adicionales: Adicional[] = []):
     igv,
     renta,
     precioFinal,
+    precioCalculado,
+    forzado,
+    teLlevas: r2(manoObra + utilidad - renta),
     precioUnitario: r2(precioFinal / unidades),
   }
 }

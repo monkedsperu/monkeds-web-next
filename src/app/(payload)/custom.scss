@@ -427,3 +427,31 @@
     }
   }
 }
+
+/* ── El desglose del precio, en tres montones ─────────────────────────── */
+.mk-desglose {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--theme-elevation-100);
+
+  &__t {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.5;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  /* El ultimo monton es la respuesta, no un paso mas. */
+  &--fin {
+    border-bottom: 0;
+
+    p {
+      margin: 6px 0 0;
+      font-size: 11px;
+      line-height: 1.5;
+      opacity: 0.6;
+    }
+  }
+}

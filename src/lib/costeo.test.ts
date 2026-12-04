@@ -95,3 +95,63 @@ assert.ok(
 )
 
 console.log('costeo: extras y envio tambien cuadran. Con LED y Lima:', conExtras.precioFinal)
+
+// ── Precio forzado ──────────────────────────────────────────────────────
+// Al poner el precio a mano, lo que cede es la ganancia: los materiales,
+// la maquina y tus horas cuestan lo mismo, y los impuestos salen del
+// precio nuevo hacia atras.
+{
+  const natural = costear(HOJA, TARIFAS)
+  const forzado = costear(HOJA, TARIFAS, [], 200)
+
+  assert.strictEqual(forzado.precioFinal, 200)
+  assert.strictEqual(forzado.precioCalculado, natural.precioCalculado)
+  assert.ok(forzado.forzado)
+
+  // Los costes no se mueven: no bajan porque tu cobres menos.
+  assert.strictEqual(forzado.subtotal, natural.subtotal)
+  assert.strictEqual(forzado.grupos.materiales, natural.grupos.materiales)
+  assert.strictEqual(forzado.grupos.trabajo, natural.grupos.trabajo)
+
+  // Base + IGV + renta tiene que dar el precio que escribiste.
+  assert.ok(
+    Math.abs(forzado.baseImponible + forzado.igv + forzado.renta - 200) < 0.02,
+    `base+igv+renta = ${forzado.baseImponible + forzado.igv + forzado.renta}`,
+  )
+
+  // Y la ganancia es lo que sobra. Bajando de 251 a 200, baja.
+  assert.ok(forzado.utilidad < natural.utilidad, 'forzar hacia abajo baja la ganancia')
+  assert.ok(forzado.teLlevas < natural.teLlevas, 'y lo que te llevas')
+}
+
+// Forzar por debajo del coste deja la ganancia en negativo, que es el
+// aviso de que estas vendiendo perdiendo dinero.
+{
+  const c = costear(HOJA, TARIFAS, [], 50)
+  assert.ok(c.utilidad < 0, `utilidad ${c.utilidad} deberia ser negativa`)
+}
+
+// Sin forzar, nada cambia respecto a lo de siempre.
+{
+  const c = costear(HOJA, TARIFAS)
+  assert.strictEqual(c.forzado, false)
+  assert.strictEqual(c.precioFinal, c.precioCalculado)
+  assert.strictEqual(c.precioFinal, 251.16)
+}
+
+// Los tres montones suman el coste: nada se pierde al agrupar.
+{
+  const c = costear(HOJA, TARIFAS)
+  const suma = c.grupos.materiales + c.grupos.maquina + c.grupos.trabajo
+  assert.ok(Math.abs(suma - c.subtotal) < 0.02, `grupos ${suma} vs subtotal ${c.subtotal}`)
+}
+
+// Lo que te llevas es tu sueldo mas la ganancia menos la renta. La
+// utilidad sola no lo dice: tu trabajo se cobra dentro del coste.
+{
+  const c = costear(HOJA, TARIFAS)
+  assert.strictEqual(c.teLlevas, Math.round((c.grupos.trabajo + c.utilidad - c.renta) * 100) / 100)
+  assert.ok(c.teLlevas > c.utilidad, 'tiene que ser mas que la utilidad sola')
+}
+
+console.log('costeo: precio forzado, grupos y lo que te llevas')

@@ -22,6 +22,7 @@ const soles = (n: number) =>
   'S/ ' + n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 const num = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0)
+const r2 = (n: number) => Math.round(n * 100) / 100
 
 type Globales = {
   costos: Record<string, unknown>
@@ -66,12 +67,14 @@ export function PrecioResumen() {
     },
     tarifasDesdeGlobal(globales.costos),
     adicionalesDe(globales.precios, campos.extras, campos.envio),
+    campos.manual,
   )
 
-  const final = campos.manual || c.precioFinal
-  // Lo que de verdad te queda: la utilidad menos el impuesto a la renta.
-  const limpio = c.utilidad - c.renta
+  const final = c.precioFinal
   const aviso = ofrecido ? encaje(final, ofrecido) : null
+  // Cuanto te separas del precio que salia del calculo.
+  const desvio = c.forzado ? r2(final - c.precioCalculado) : 0
+  const pctDesvio = c.precioCalculado ? Math.round((desvio / c.precioCalculado) * 100) : 0
 
   const fila = (k: string, v: string, fuerte = false) => (
     <div
@@ -106,16 +109,47 @@ export function PrecioResumen() {
       >
         <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1 }}>{soles(final)}</div>
         <div style={{ fontSize: 11, opacity: 0.65, marginTop: 2 }}>
-          {campos.manual ? 'forzado a mano' : 'calculado'}
+          {c.forzado ? 'puesto a mano' : 'calculado'}
           {campos.cantidad > 1 && ` · ${soles(final / campos.cantidad)} por unidad`}
         </div>
+        {/* Al forzar, lo util no es el numero sino cuanto te separa del
+            que salia: un 20% abajo se decide distinto que un 2%. */}
+        {c.forzado && (
+          <div style={{ fontSize: 11, marginTop: 6, opacity: 0.85 }}>
+            El calculo daba {soles(c.precioCalculado)} ·{' '}
+            <b style={{ color: desvio < 0 ? '#ffb4a2' : '#b7e4c7' }}>
+              {desvio < 0 ? '−' : '+'}
+              {soles(Math.abs(desvio))} ({pctDesvio > 0 ? '+' : ''}
+              {pctDesvio}%)
+            </b>
+          </div>
+        )}
       </div>
 
-      {fila('Materiales y maquina', soles(c.subtotal))}
-      {fila('Utilidad', soles(c.utilidad))}
-      {fila('IGV', soles(c.igv))}
-      {fila('Renta RER', soles(c.renta))}
-      {fila('Te queda limpio', soles(limpio), true)}
+      <div className="mk-desglose">
+        <div className="mk-desglose__t">Lo que cuesta hacerla</div>
+        {fila('Materiales', soles(c.grupos.materiales))}
+        {fila('Maquina (desgaste y luz)', soles(c.grupos.maquina))}
+        {fila('Tus horas de trabajo', soles(c.grupos.trabajo))}
+        {fila('Cuesta hacerla', soles(c.subtotal), true)}
+      </div>
+
+      <div className="mk-desglose">
+        <div className="mk-desglose__t">Lo que le cobras encima</div>
+        {fila('Ganancia de la empresa', soles(c.utilidad))}
+        {c.adicionales > 0 && fila('Extras y envio', soles(c.adicionales))}
+        {fila('IGV', soles(c.igv))}
+        {fila('Renta RER', soles(c.renta))}
+      </div>
+
+      <div className="mk-desglose mk-desglose--fin">
+        {fila('Te llevas', soles(c.teLlevas), true)}
+        <p>
+          Tus horas ({soles(c.grupos.trabajo)}) mas la ganancia ({soles(c.utilidad)}) menos la
+          renta ({soles(c.renta)}). Tu trabajo se cobra como coste, asi que la ganancia sola no
+          dice lo que acabas llevandote.
+        </p>
+      </div>
 
       {aviso && (
         <div className={`mk-encaje mk-encaje--${aviso.nivel}`}>

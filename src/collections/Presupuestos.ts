@@ -85,6 +85,7 @@ export const Presupuestos: CollectionConfig = {
           },
           tarifasDesdeGlobal(costos as unknown as Record<string, unknown>),
           adicionales,
+          data.precioManual,
         )
 
         // Se guardan calculados y no virtuales a propósito: un presupuesto
@@ -100,26 +101,20 @@ export const Presupuestos: CollectionConfig = {
         data.baseImponible = c.baseImponible
         data.igv = c.igv
         data.renta = c.renta
-        data.precioCalculado = c.precioFinal
 
-        // El precio que se cobra: el calculado, salvo que lo pises a mano.
-        // El descuento y el redondeo ya no viven aqui: van en la cotizacion,
-        // que es el papel que ve el cliente.
-        //
-        // Si el total deja de ser el calculado, el IGV se recalcula hacia
-        // atras: lo que ve el cliente tiene que sumar exactamente lo que le
-        // cobras, o la primera pregunta que hace es por que no cuadra.
-        const r2 = (n: number) => Math.round(n * 100) / 100
-        const partida = data.precioManual || c.precioFinal
-        const final = Math.max(0, r2(partida))
-        data.precioFinal = final
-        if (final !== c.precioFinal) {
-          const factor = c.precioFinal ? final / c.precioFinal : 1
-          data.igv = r2(c.igv * factor)
-          data.baseImponible = r2(final - data.igv)
-        }
-        data.precioUnitario = r2(final / Math.max(1, data.cantidad || 1))
-        data.etiqueta = rotulo(data.titulo, final, data.cliente, dia(data.createdAt))
+        /*
+         * Forzar el precio cede la ganancia, no los costes.
+         *
+         * Lo resuelve `costear`, que recalcula la base, el IGV, la renta
+         * y la utilidad a partir del precio puesto a mano. Antes se
+         * escalaba el IGV en proporcion y la utilidad se quedaba como
+         * estaba: el panel seguia diciendo que ganabas lo mismo despues
+         * de rebajar, que es mentir justo donde mas importa.
+         */
+        data.precioFinal = c.precioFinal
+        data.precioCalculado = c.precioCalculado
+        data.precioUnitario = c.precioUnitario
+        data.etiqueta = rotulo(data.titulo, c.precioFinal, data.cliente, dia(data.createdAt))
 
         return data
       },
