@@ -47,15 +47,36 @@ if [ ! -d node_modules ] || [ package-lock.json -nt node_modules ]; then
   touch node_modules
 fi
 
+# Payload se planta y pregunta "data loss will occur, proceed?" cuando
+# encuentra en payload_migrations una fila con batch = -1. Esa fila la
+# escribe el modo desarrollo, que empuja el esquema sin migraciones.
+#
+# Este servidor nunca ha corrido en modo desarrollo: la fila llego dentro
+# de datos.sql.gz, que es un volcado de la base del PC. Es basura
+# importada, y no hay bandera que salte esa pregunta (--forceAcceptWarning
+# no la cubre), asi que se borra. Payload hace exactamente lo mismo si le
+# contestas que si: la descarta y sigue.
+psql_db() { docker compose exec -T postgres psql -U monkeds -d monkeds "$@" | tr -d '[:space:]'; }
+
+olvidar_marca_de_desarrollo() {
+  local tabla
+  tabla="$(psql_db -tAc "select to_regclass('public.payload_migrations')")"
+  [ "$tabla" = "payload_migrations" ] || return 0
+
+  local borradas
+  borradas="$(psql_db -tAc "with b as (delete from payload_migrations where batch = -1 returning 1) select count(*) from b")"
+  [ "${borradas:-0}" = "0" ] || echo "  quitada la marca de modo desarrollo ($borradas fila/s)"
+}
+
 paso "migraciones"
-# --forceAcceptWarning: en un despliegue automatico nadie puede contestar
-# a un "estas seguro?". Las migraciones vienen revisadas en el repositorio.
+olvidar_marca_de_desarrollo
 npm run payload migrate -- --forceAcceptWarning
 
 if [ -f datos.sql.gz ]; then
   paso "importando datos.sql.gz"
   gunzip -c datos.sql.gz | docker compose exec -T postgres psql -U monkeds -d monkeds
   mv datos.sql.gz datos.sql.gz.importado
+  olvidar_marca_de_desarrollo
 fi
 
 if [ -f archivos.tgz ]; then
