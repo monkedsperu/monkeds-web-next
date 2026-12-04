@@ -203,16 +203,35 @@ export const Cotizaciones: CollectionConfig = {
         {
           label: 'Cotizacion',
           fields: [
-            { name: 'titulo', type: 'text', required: true, label: 'Titulo de la pieza' },
+            {
+              name: 'titulo',
+              type: 'text',
+              label: 'Titulo de la pieza',
+              admin: { description: 'Con un presupuesto enlazado se copia solo al guardar.' },
+              validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+                if (typeof valor === 'string' && valor.trim()) return true
+                if (data?.presupuesto) return true
+                return 'Ponle un titulo, o enlaza arriba el presupuesto del que sale.'
+              },
+            },
             {
               type: 'row',
               fields: [
-                { name: 'cliente', type: 'text', label: 'Cliente', admin: { width: '50%' } },
+                {
+                  name: 'cliente',
+                  type: 'text',
+                  label: 'Cliente',
+                  admin: { width: '50%', description: 'Se copia del presupuesto.' },
+                },
                 {
                   name: 'clienteWhatsapp',
                   type: 'text',
                   label: 'WhatsApp',
-                  admin: { width: '50%', placeholder: '987654321' },
+                  admin: {
+                    width: '50%',
+                    placeholder: '987654321',
+                    description: 'Se copia del presupuesto.',
+                  },
                 },
               ],
             },

@@ -25,6 +25,14 @@ type Presupuesto = {
   subtotal?: number | null
   utilidad?: number | null
   renta?: number | null
+  desglose?: { concepto?: string | null; monto?: number | null }[] | null
+}
+
+/** Lo que te pagas por tus horas, que va dentro del coste. */
+function trabajoDe(p: Presupuesto) {
+  return (p.desglose ?? [])
+    .filter((l) => (l.concepto ?? '').toLowerCase().startsWith('trabajo'))
+    .reduce((s, l) => s + (l.monto ?? 0), 0)
 }
 
 export function ResumenCotizacion() {
@@ -51,12 +59,16 @@ export function ResumenCotizacion() {
   const total = Math.max(0, r2(campos.base + campos.ajuste))
   const subtotal = r2(total / (1 + pctIgv / 100))
   const igv = r2(total - subtotal)
-  // Lo que queda despues de bajar el precio: la utilidad del presupuesto,
-  // menos la renta, menos lo que le acabas de descontar al cliente.
-  const limpio =
-    presu && presu.utilidad != null
-      ? presu.utilidad - (presu.renta ?? 0) + Math.min(0, campos.ajuste)
-      : null
+  /*
+   * Lo que acabas llevandote: tus horas, que van dentro del coste, mas la
+   * ganancia, menos la renta, menos lo que le rebajaste al cliente.
+   *
+   * La ganancia sola nunca lo dijo, porque tu trabajo se cobra como
+   * coste y una parte de ese "coste" es tu sueldo.
+   */
+  const teLlevas = presu
+    ? r2(trabajoDe(presu) + (presu.utilidad ?? 0) - (presu.renta ?? 0) + Math.min(0, campos.ajuste))
+    : null
 
   const fila = (k: string, v: string, fuerte = false) => (
     <div
@@ -96,7 +108,14 @@ export function ResumenCotizacion() {
         </div>
       </div>
 
-      {fila('Precio del presupuesto', soles(campos.base))}
+      {campos.base === 0 && campos.presupuesto ? (
+        <p style={{ fontSize: 12, opacity: 0.7, margin: '0 0 6px', lineHeight: 1.5 }}>
+          Al guardar se copia aqui todo lo del presupuesto: la pieza, la ficha, el desglose y
+          el precio ({soles(presu?.precioFinal ?? 0)}). No hace falta escribirlo.
+        </p>
+      ) : (
+        fila('Precio del presupuesto', soles(campos.base))
+      )}
       {campos.ajuste !== 0 &&
         fila(campos.ajuste < 0 ? 'Descuento' : 'Redondeo', soles(campos.ajuste))}
       {fila(`Subtotal sin IGV`, soles(subtotal))}
@@ -117,10 +136,13 @@ export function ResumenCotizacion() {
           >
             Del presupuesto · solo para mirar
           </div>
-          {fila('Materiales y maquina', soles(presu.subtotal ?? 0))}
-          {fila('Utilidad', soles(presu.utilidad ?? 0))}
-          {limpio !== null && fila('Te queda limpio', soles(limpio), true)}
-          {campos.base !== (presu.precioFinal ?? 0) && (
+          {fila('Cuesta hacerla', soles(presu.subtotal ?? 0))}
+          {fila('Ganancia de la empresa', soles(presu.utilidad ?? 0))}
+          {teLlevas !== null && fila('Te llevas', soles(teLlevas), true)}
+          {/* Antes de guardar por primera vez no hay nada copiado todavia:
+              avisar de que "no coincide" ahi es gritar por lo que aun no
+              ha pasado. */}
+          {campos.base > 0 && campos.base !== (presu.precioFinal ?? 0) && (
             <p style={{ fontSize: 11, color: 'var(--theme-error-500)', marginTop: 8 }}>
               El precio de arriba no coincide con el del presupuesto (
               {soles(presu.precioFinal ?? 0)}). Lo cambiaste a mano, o el presupuesto se

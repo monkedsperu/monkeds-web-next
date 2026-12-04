@@ -135,10 +135,16 @@ export function PrecioResumen() {
       </div>
 
       <div className="mk-desglose">
-        <div className="mk-desglose__t">Lo que le cobras encima</div>
-        {fila('Ganancia de la empresa', soles(c.utilidad))}
-        {c.adicionales > 0 && fila('Extras y envio', soles(c.adicionales))}
-        {fila('IGV', soles(c.igv))}
+        <div className="mk-desglose__t">Tu ganancia</div>
+        {fila('Ganancia de la empresa', soles(c.utilidad), true)}
+        {c.adicionales > 0 && fila('Extras y envio (van al proveedor)', soles(c.adicionales))}
+      </div>
+
+      {/* Separados de la ganancia a proposito: esto se cobra al cliente
+          pero no es dinero tuyo, se le entrega a SUNAT. */}
+      <div className="mk-desglose">
+        <div className="mk-desglose__t">Impuestos · no son tuyos</div>
+        {fila('IGV que cobras y entregas', soles(c.igv))}
         {fila('Renta RER', soles(c.renta))}
       </div>
 
