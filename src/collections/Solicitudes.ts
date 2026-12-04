@@ -118,6 +118,28 @@ export const Solicitudes: CollectionConfig = {
       ],
     },
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'estimadoDesde',
+          type: 'number',
+          label: 'Le ofrecimos desde (S/)',
+          admin: {
+            width: '50%',
+            readOnly: true,
+            description:
+              'El rango que la calculadora de la web le enseño antes de escribirte. Es lo que el cliente tiene en la cabeza: tu presupuesto deberia caer cerca, ni bastante menos ni bastante mas.',
+          },
+        },
+        {
+          name: 'estimadoHasta',
+          type: 'number',
+          label: 'hasta (S/)',
+          admin: { width: '50%', readOnly: true },
+        },
+      ],
+    },
+    {
       name: 'referencias',
       type: 'array',
       label: 'Imagenes de referencia',

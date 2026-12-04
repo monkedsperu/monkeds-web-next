@@ -39,7 +39,9 @@ export function PrecioResumen() {
     extras: (fields?.extras?.value as string[]) ?? [],
     envio: fields?.envio?.value as string | undefined,
     manual: num(fields?.precioManual?.value),
+    solicitud: fields?.cotizacion?.value as number | string | undefined,
   }))
+  const ofrecido = useOfrecido(campos.solicitud)
   const globales = useGlobales()
 
   if (!globales) {
@@ -113,12 +115,84 @@ export function PrecioResumen() {
       {fila('Renta RER', soles(c.renta))}
       {fila('Te queda limpio', soles(limpio), true)}
 
+      {ofrecido && (
+        <div
+          style={{
+            borderTop: '1px solid var(--theme-elevation-150)',
+            marginTop: 10,
+            paddingTop: 8,
+            fontSize: 12,
+          }}
+        >
+          <div style={{ opacity: 0.6, marginBottom: 4 }}>
+            En la web se le ofrecio {soles(ofrecido.desde)} – {soles(ofrecido.hasta)}
+          </div>
+          <div style={{ fontWeight: 700, color: colorEncaje(final, ofrecido) }}>
+            {textoEncaje(final, ofrecido)}
+          </div>
+        </div>
+      )}
+
       <p style={{ fontSize: 11, opacity: 0.55, marginTop: 10, lineHeight: 1.5 }}>
         Se recalcula mientras escribes. Al guardar se vuelve a calcular en el servidor, que es
         el que manda.
       </p>
     </div>
   )
+}
+
+type Rango = { desde: number; hasta: number }
+
+/**
+ * Como queda tu precio frente a lo que la web le prometio.
+ *
+ * Importan los dos lados. Pasarse hace que el cliente se sienta
+ * enganyado; quedarse corto es regalar trabajo, y encima le confirma que
+ * el numero de la web era el bueno.
+ */
+function textoEncaje(precio: number, r: Rango) {
+  if (precio < r.desde) {
+    const dif = Math.round(((r.desde - precio) / r.desde) * 100)
+    return `Te quedas ${dif}% por debajo de lo que esperaba pagar`
+  }
+  if (precio > r.hasta) {
+    const dif = Math.round(((precio - r.hasta) / r.hasta) * 100)
+    return `Te pasas ${dif}% de lo que se le ofrecio`
+  }
+  return 'Cae dentro de lo que se le ofrecio'
+}
+
+function colorEncaje(precio: number, r: Rango) {
+  if (precio < r.desde) return 'var(--theme-warning-500, #d8a200)'
+  if (precio > r.hasta) return 'var(--theme-error-500, #e2563c)'
+  return 'var(--theme-success-500, #3cb371)'
+}
+
+/** El rango que la calculadora de la web le enseño a este cliente. */
+function useOfrecido(id: number | string | undefined) {
+  const [traido, setTraido] = useState<{ para: number | string; rango: Rango | null }>()
+
+  useEffect(() => {
+    if (!id) return
+    let vigente = true
+    fetch(`/api/solicitudes/${id}?depth=0`, { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!vigente) return
+        const desde = Number(d?.estimadoDesde)
+        const hasta = Number(d?.estimadoHasta)
+        setTraido({
+          para: id,
+          rango: desde > 0 && hasta > 0 ? { desde, hasta } : null,
+        })
+      })
+      .catch(() => vigente && setTraido({ para: id, rango: null }))
+    return () => {
+      vigente = false
+    }
+  }, [id])
+
+  return id && traido?.para === id ? traido.rango : null
 }
 
 /** Las tarifas, una sola vez. No cambian mientras rellenas un presupuesto. */

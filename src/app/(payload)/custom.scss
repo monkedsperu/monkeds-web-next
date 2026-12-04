@@ -283,3 +283,25 @@
   line-height: 1.5;
   margin: 0;
 }
+
+/* ── La marca en el panel ───────────────────────────────────────────────
+   Un <svg> sin width ni height propios se pinta a su tamaño por defecto y
+   se sale del contenedor por mucho que este mida lo que deba. Hay que
+   dimensionar el svg, no la caja. */
+.mk-logo svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.mk-iso {
+  display: block;
+  width: 100%;
+  height: 100%;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

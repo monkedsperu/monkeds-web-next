@@ -12,6 +12,11 @@ import path from 'path'
  *
  * El isotipo es distinto: lleva sus colores fijos (#111 y rojo), asi que
  * va sobre un cuadro amarillo, igual que el icono de la pestaña.
+ *
+ * Las clases mk-logo y mk-iso existen porque el <svg> incrustado hay que
+ * dimensionarlo a el, no a su contenedor: sin width y height propios, un
+ * SVG se pinta a su tamaño por defecto y se sale de la caja. Un estilo en
+ * linea no puede apuntar a un hijo, asi que van en custom.scss.
  */
 
 async function leerSvg(...partes: string[]) {
@@ -32,6 +37,7 @@ export async function LogoMonkeds() {
   return (
     <div
       aria-label="Monkeds"
+      className="mk-logo"
       style={{ width: 'min(280px, 70vw)', color: 'var(--theme-elevation-1000)' }}
       dangerouslySetInnerHTML={{ __html: svg }}
     />
@@ -58,10 +64,7 @@ export async function IconoMonkeds() {
         boxSizing: 'border-box',
       }}
     >
-      <span
-        style={{ display: 'block', width: '100%', height: '100%' }}
-        dangerouslySetInnerHTML={{ __html: svg }}
-      />
+      <span className="mk-iso" dangerouslySetInnerHTML={{ __html: svg }} />
     </span>
   )
 }

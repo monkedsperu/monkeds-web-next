@@ -344,6 +344,11 @@ export interface Solicitude {
   mensaje?: string | null;
   escala?: ('1/4' | '1/6' | '1/8' | '1/10' | 'indeciso') | null;
   presupuesto?: number | null;
+  /**
+   * El rango que la calculadora de la web le enseño antes de escribirte. Es lo que el cliente tiene en la cabeza: tu presupuesto deberia caer cerca, ni bastante menos ni bastante mas.
+   */
+  estimadoDesde?: number | null;
+  estimadoHasta?: number | null;
   referencias?:
     | {
         imagen: number | Media;
@@ -377,6 +382,10 @@ export interface Presupuesto {
   estado: 'borrador' | 'enviado' | 'aceptado' | 'rechazado';
   precioFinal?: number | null;
   token?: string | null;
+  /**
+   * Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.
+   */
+  cotizacion?: (number | null) | Solicitude;
   titulo: string;
   cliente?: string | null;
   clienteWhatsapp?: string | null;
@@ -453,7 +462,6 @@ export interface Presupuesto {
   igv?: number | null;
   renta?: number | null;
   precioCalculado?: number | null;
-  cotizacion?: (number | null) | Solicitude;
   updatedAt: string;
   createdAt: string;
 }
@@ -469,11 +477,11 @@ export interface Cotizacione {
   total?: number | null;
   token?: string | null;
   /**
-   * De donde sale el precio. Al guardar copia sus datos aqui.
+   * Tu borrador con los gramos y las horas. Al guardar, esta cotizacion copia de el la pieza, la ficha y el precio, y sus numeros salen al lado para que veas que margen te queda.
    */
   presupuesto?: (number | null) | Presupuesto;
   /**
-   * Si vino de una. Opcional.
+   * Opcional, y solo para dejar constancia: si este cliente empezo rellenando el formulario de "Arma tu pedido", enlazalo aqui y quedan atados. No cambia nada del precio.
    */
   solicitud?: (number | null) | Solicitude;
   titulo: string;
@@ -1033,6 +1041,8 @@ export interface SolicitudesSelect<T extends boolean = true> {
   mensaje?: T;
   escala?: T;
   presupuesto?: T;
+  estimadoDesde?: T;
+  estimadoHasta?: T;
   referencias?:
     | T
     | {
@@ -1059,6 +1069,7 @@ export interface PresupuestosSelect<T extends boolean = true> {
   estado?: T;
   precioFinal?: T;
   token?: T;
+  cotizacion?: T;
   titulo?: T;
   cliente?: T;
   clienteWhatsapp?: T;
@@ -1111,7 +1122,6 @@ export interface PresupuestosSelect<T extends boolean = true> {
   igv?: T;
   renta?: T;
   precioCalculado?: T;
-  cotizacion?: T;
   updatedAt?: T;
   createdAt?: T;
 }

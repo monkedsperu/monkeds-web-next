@@ -47,6 +47,14 @@ export async function POST(req: Request) {
   const whatsapp = String(cuerpo.whatsapp ?? '').replace(/\D/g, '')
   const email = String(cuerpo.email ?? '').trim()
   const mensaje = String(cuerpo.mensaje ?? '').trim()
+  /* Lo que manda el navegador no se guarda tal cual: un numero, y dentro
+     de un rango creible. Un millon de soles en este campo no rompe nada,
+     pero ensucia la comparacion con el presupuesto, que es para lo unico
+     que sirve. */
+  const soles = (v: unknown) => {
+    const n = Number(v)
+    return Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined
+  }
   const servicio = SERVICIOS.includes(cuerpo.servicio as (typeof SERVICIOS)[number])
     ? (cuerpo.servicio as (typeof SERVICIOS)[number])
     : 'figura'
@@ -74,6 +82,10 @@ export async function POST(req: Request) {
       contactoWhatsapp: whatsapp,
       contactoEmail: email || undefined,
       mensaje: mensaje || undefined,
+      // El rango que la calculadora le enseño. Se limpia igual que todo lo
+      // que llega de fuera: un numero, positivo y dentro de lo creible.
+      estimadoDesde: soles(cuerpo.estimadoDesde),
+      estimadoHasta: soles(cuerpo.estimadoHasta),
       notasInternas: `Enviado desde la web. IP ${ip}.`,
     },
   })

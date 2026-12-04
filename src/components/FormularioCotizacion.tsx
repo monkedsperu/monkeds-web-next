@@ -9,7 +9,18 @@ type Estado = 'quieto' | 'enviando' | 'listo' | 'error'
 const HAY_CAPTCHA = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
 
 /** Alternativa a WhatsApp para quien prefiere que le escribamos nosotros. */
-export function FormularioCotizacion({ resumen }: { resumen?: string }) {
+export function FormularioCotizacion({
+  resumen,
+  desde,
+  hasta,
+}: {
+  resumen?: string
+  /* El rango que la calculadora le acaba de enseñar. Viaja como numero y
+     no solo dentro del texto del resumen, para poder comparar despues el
+     presupuesto de verdad contra lo que se le ofrecio. */
+  desde?: number
+  hasta?: number
+}) {
   const [estado, setEstado] = useState<Estado>('quieto')
   const [error, setError] = useState('')
   const [token, setToken] = useState('')
@@ -40,6 +51,8 @@ export function FormularioCotizacion({ resumen }: { resumen?: string }) {
           ...datos,
           captcha: token,
           mensaje: [resumen, datos.mensaje].filter(Boolean).join('\n\n'),
+          estimadoDesde: desde,
+          estimadoHasta: hasta,
         }),
       })
       const data = (await r.json()) as { ok?: boolean; error?: string }

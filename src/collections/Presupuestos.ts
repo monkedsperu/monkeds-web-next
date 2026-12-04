@@ -144,6 +144,22 @@ export const Presupuestos: CollectionConfig = {
             'Con esto ya sale un precio, y se ve a la derecha mientras escribes. El desgaste de la maquina, la luz, el margen por fallas, las pinturas y el empaque salen solos de estas horas y estos gramos: sus tarifas estan en Ventas > Costos de produccion. Lo demas es opcional.',
           fields: [
             {
+              /*
+               * El campo se llama `cotizacion` por historia: era el nombre
+               * de la coleccion de peticiones de la web antes de pasar a
+               * llamarse Solicitudes. Apunta a `solicitudes`, que es lo que
+               * importa; renombrar la columna no valia una migracion.
+               */
+              name: 'cotizacion',
+              type: 'relationship',
+              relationTo: 'solicitudes',
+              label: 'Peticion de la web de la que sale',
+              admin: {
+                description:
+                  'Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.',
+              },
+            },
+            {
               name: 'titulo',
               type: 'text',
               required: true,
@@ -441,12 +457,6 @@ export const Presupuestos: CollectionConfig = {
               type: 'number',
               label: 'Precio calculado (S/)',
               admin: { readOnly: true },
-            },
-            {
-              name: 'cotizacion',
-              type: 'relationship',
-              relationTo: 'solicitudes',
-              label: 'Viene de esta solicitud de la web',
             },
           ],
         },
