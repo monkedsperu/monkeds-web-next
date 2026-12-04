@@ -487,8 +487,17 @@ export interface Cotizacione {
    * Opcional, y solo para dejar constancia: si este cliente empezo rellenando el formulario de "Arma tu pedido", enlazalo aqui y quedan atados. No cambia nada del precio.
    */
   solicitud?: (number | null) | Solicitude;
-  titulo: string;
+  /**
+   * Con un presupuesto enlazado se copia solo al guardar.
+   */
+  titulo?: string | null;
+  /**
+   * Se copia del presupuesto.
+   */
   cliente?: string | null;
+  /**
+   * Se copia del presupuesto.
+   */
   clienteWhatsapp?: string | null;
   /**
    * Se copia del presupuesto. A mano si no hay ninguno.
@@ -590,6 +599,14 @@ export interface Pedido {
     | null;
   entrega: 'olva' | 'recojo' | 'feria' | 'shalom';
   direccion?: string | null;
+  /**
+   * Sale de la cotizacion.
+   */
+  semanas?: number | null;
+  /**
+   * Se calcula sola al apuntar el adelanto, sumando el plazo. Puedes cambiarla: si la tocas, deja de calcularse.
+   */
+  fechaEntrega?: string | null;
   tracking?: string | null;
   notaCliente?: string | null;
   costoEnvio?: number | null;
@@ -1205,6 +1222,8 @@ export interface PedidosSelect<T extends boolean = true> {
       };
   entrega?: T;
   direccion?: T;
+  semanas?: T;
+  fechaEntrega?: T;
   tracking?: T;
   notaCliente?: T;
   costoEnvio?: T;

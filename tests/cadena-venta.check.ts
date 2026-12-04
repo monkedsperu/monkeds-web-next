@@ -103,6 +103,23 @@ try {
   assert.strictEqual(pedido.entrega, 'recojo')
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
   assert.ok(pedido.token, 'y su enlace de seguimiento')
+  // El plazo viaja, pero la fecha no se fija hasta que entra el adelanto:
+  // lo prometido es "tantas semanas desde el adelanto".
+  assert.strictEqual(pedido.semanas, cot.semanas ?? 4, 'el plazo viene de la cotizacion')
+  assert.ok(!pedido.fechaEntrega, 'sin adelanto todavia no hay fecha')
+
+  const pagado = await payload.update({
+    collection: 'pedidos',
+    id: pedido.id,
+    data: { pagos: [{ concepto: 'adelanto', metodo: 'yape', monto: 100, fecha: '2026-12-04' }] },
+    overrideAccess: true,
+  })
+  assert.ok(pagado.fechaEntrega, 'al apuntar el adelanto se fija la fecha')
+  assert.strictEqual(
+    new Date(pagado.fechaEntrega!).toISOString().slice(0, 10),
+    '2027-01-01',
+    'cuatro semanas despues del adelanto',
+  )
 
   // Y el seguimiento la alcanza a traves de la cotizacion, que es de
   // donde la saca la pagina del cliente.

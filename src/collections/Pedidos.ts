@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { randomUUID } from 'crypto'
 import { soloStaff, soloSuperadmin } from '@/access'
 import { dia, rotulo } from '@/lib/etiqueta'
+import { entregaEstimada, fechaDelAdelanto } from '@/lib/entrega-pedido'
 
 export const ESTADOS_PEDIDO = [
   { label: '1. Cotizado', value: 'cotizado' },
@@ -70,6 +71,7 @@ export const Pedidos: CollectionConfig = {
           .catch(() => null)
         if (!p) return data
 
+        if (!data.semanas && p.semanas) data.semanas = p.semanas
         if (!data.clienteNombre && p.cliente) data.clienteNombre = p.cliente
         if (!data.clienteWhatsapp && p.clienteWhatsapp) data.clienteWhatsapp = p.clienteWhatsapp
 
@@ -113,6 +115,18 @@ export const Pedidos: CollectionConfig = {
         data.saldo = data.total - data.adelantoMonto
         // El codigo MK- necesita el id, que al crear todavia no existe:
         // la primera vez sale sin el y en el guardado siguiente ya entra.
+        /*
+         * La fecha de entrega se fija cuando entra el adelanto, no antes.
+         * Lo prometido es "tantas semanas desde el adelanto": si el pedido
+         * lleva dos semanas esperando el pago, la fecha se mueve con el.
+         *
+         * Solo si esta vacia, asi que cambiarla a mano la deja quieta.
+         */
+        if (!data.fechaEntrega) {
+          const fecha = entregaEstimada(data.semanas ?? 0, fechaDelAdelanto(data.pagos))
+          if (fecha) data.fechaEntrega = fecha.toISOString()
+        }
+
         const codigo = id ? `MK-${String(id).padStart(4, '0')}` : null
         data.etiqueta = rotulo(codigo, data.clienteNombre, data.total, dia(data.createdAt))
         return data
@@ -316,6 +330,30 @@ export const Pedidos: CollectionConfig = {
               type: 'textarea',
               label: 'Direccion o agencia',
               admin: { condition: (data) => data?.entrega === 'olva' || data?.entrega === 'shalom' },
+            },
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'semanas',
+                  type: 'number',
+                  min: 1,
+                  max: 52,
+                  label: 'Plazo prometido (semanas)',
+                  admin: { width: '50%', description: 'Sale de la cotizacion.' },
+                },
+                {
+                  name: 'fechaEntrega',
+                  type: 'date',
+                  label: 'Entrega estimada',
+                  admin: {
+                    width: '50%',
+                    date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+                    description:
+                      'Se calcula sola al apuntar el adelanto, sumando el plazo. Puedes cambiarla: si la tocas, deja de calcularse.',
+                  },
+                },
+              ],
             },
             {
               name: 'tracking',

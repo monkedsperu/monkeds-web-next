@@ -938,6 +938,10 @@
 .digital__t svg { width: 1.1em; height: 1.1em; flex: none; color: var(--cat-hondo); }
 .digital a { color: var(--texto); text-decoration: underline; }
 
+/* La letra chica bajo un dato del resumen del seguimiento. */
+.segui__fino { margin-top: .15rem; font-size: var(--paso--2, .78rem);
+  color: var(--texto-tenue); line-height: 1.3; }
+
 /* La foto de referencia de la pieza, al empezar el seguimiento. Mientras
    no hay avances subidos es lo unico que el cliente reconoce de su
    pedido. */

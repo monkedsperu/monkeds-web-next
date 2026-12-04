@@ -278,7 +278,7 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
         </p>
       </footer>
 
-      <BotonImprimir whatsapp={cfg.whatsapp} titulo={p.titulo} />
+      <BotonImprimir whatsapp={cfg.whatsapp} titulo={p.titulo ?? 'tu pieza'} />
     </main>
   )
 }

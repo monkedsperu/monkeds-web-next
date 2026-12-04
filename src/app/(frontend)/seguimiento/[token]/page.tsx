@@ -4,6 +4,7 @@ import { getConfiguracion, getPedidoPorToken } from '@/lib/datos'
 import { imagen, soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
 import { etapasDe } from '@/lib/pedido'
+import { comoVaLaEntrega } from '@/lib/entrega-pedido'
 import { Icono } from '@/components/Iconos'
 
 export const metadata: Metadata = { title: 'Seguimiento de tu pedido', robots: { index: false } }
@@ -33,6 +34,7 @@ export default async function Seguimiento({ params }: Props) {
    * reconoce su pieza desde el primer dia.
    */
   const foto = imagen(cot?.imagen, 'card', true)
+  const entrega = comoVaLaEntrega(pedido)
   const etapas = etapasDe(pedido)
   const indiceActual = etapas.findIndex((e) => e.valor === pedido.estado)
   const cancelado = pedido.estado === 'cancelado'
@@ -110,6 +112,28 @@ export default async function Seguimiento({ params }: Props) {
               {pedido.entrega}
             </div>
           </div>
+          {/* Lo primero que quiere saber quien abre esto cada semana. */}
+          {entrega && (
+            <div>
+              <div className="spec__k">
+                {entrega.tipo === 'vencida' ? 'Plazo' : 'Entrega estimada'}
+              </div>
+              <div className="spec__v">
+                {entrega.tipo === 'sin-adelanto' && `${entrega.semanas} semanas`}
+                {entrega.tipo === 'estimada' &&
+                  entrega.fecha.toLocaleDateString('es-PE', { day: 'numeric', month: 'long' })}
+                {/* Una fecha vencida en su propia pagina enfada mas que no
+                    dar ninguna: se dice lo que pasa, no el dia que paso. */}
+                {entrega.tipo === 'vencida' && 'Nos pasamos'}
+              </div>
+              {entrega.tipo === 'sin-adelanto' && (
+                <div className="segui__fino">desde el adelanto</div>
+              )}
+              {entrega.tipo === 'vencida' && (
+                <div className="segui__fino">te escribimos para darte una fecha nueva</div>
+              )}
+            </div>
+          )}
           {pedido.tracking && (
             <div>
               <div className="spec__k">Tracking</div>
