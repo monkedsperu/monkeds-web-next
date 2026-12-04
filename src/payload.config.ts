@@ -46,8 +46,12 @@ export default buildConfig({
     },
   },
   i18n: { supportedLanguages: { es }, fallbackLanguage: 'es' },
-  collections: [Piezas, Pedidos, Cotizaciones, Presupuestos, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
-  globals: [Configuracion, Portada, Precios, Costos],
+  // El orden manda en la barra lateral del panel: los grupos salen en el
+  // orden en que aparece su primera coleccion. Primero el dia a dia
+  // (catalogo y ventas), luego lo digital, el contenido, y al final las
+  // herramientas internas y el sistema.
+  collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Presupuestos, Users, Intentos],
+  globals: [Portada, Precios, Costos, Configuracion],
   // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
   // vista de cuadricula y miniaturas, y el boton de cambiar de vista.
   folders: { collectionSpecific: true },

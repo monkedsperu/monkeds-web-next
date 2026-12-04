@@ -12,7 +12,7 @@ export const Costos: GlobalConfig = {
   slug: 'costos',
   label: 'Costos de producción',
   admin: {
-    group: 'Ventas',
+    group: 'Utilitarios',
     description:
       'Las tarifas con las que se calculan tus presupuestos. Cámbialas cuando suba la resina o el dólar, y todos los presupuestos nuevos salen con los números al día.',
   },

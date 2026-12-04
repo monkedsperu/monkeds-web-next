@@ -9,6 +9,8 @@ export const Cotizaciones: CollectionConfig = {
     useAsTitle: 'contactoNombre',
     defaultColumns: ['contactoNombre', 'servicio', 'estado', 'createdAt'],
     group: 'Ventas',
+    description:
+      'Lo que te pide la gente desde la web: el formulario de "Arma tu pedido" y el de contacto. Para calcular cuanto cobrar por una de estas, ve a Utilitarios > Presupuestos.',
   },
   access: {
     // Nada de create publico: el formulario pasa por /api/cotizar, que valida

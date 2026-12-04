@@ -19,8 +19,9 @@ export const Presupuestos: CollectionConfig = {
   admin: {
     useAsTitle: 'titulo',
     defaultColumns: ['titulo', 'cliente', 'precioFinal', 'estado', 'updatedAt'],
-    group: 'Ventas',
-    description: 'Calcula el coste real de una pieza y genera el enlace para el cliente.',
+    group: 'Utilitarios',
+    description:
+      'Tu calculadora: metes gramos, horas y extras, y te dice el coste real, lo que te queda limpio y a que precio venderla. De ahi sale un enlace limpio para mandarle al cliente, sin tus costes.',
   },
   access: {
     read: soloStaff,
