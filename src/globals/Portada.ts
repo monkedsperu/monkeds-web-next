@@ -1,4 +1,5 @@
 import type { GlobalConfig } from 'payload'
+import { revalidar } from '@/lib/revalidar'
 import { soloStaff } from '@/access'
 
 /**
@@ -28,14 +29,6 @@ const ICONOS = [
   'modelado',
 ]
 
-async function revalidarInicio() {
-  try {
-    const { revalidatePath } = await import('next/cache')
-    revalidatePath('/')
-  } catch {
-    /* fuera de Next no hay cache que invalidar */
-  }
-}
 
 export const Portada: GlobalConfig = {
   slug: 'portada',
@@ -45,7 +38,7 @@ export const Portada: GlobalConfig = {
     description: 'Lo primero que se ve al entrar a monkeds.com.',
   },
   access: { read: () => true, update: soloStaff },
-  hooks: { afterChange: [async () => void (await revalidarInicio())] },
+  hooks: { afterChange: [() => void revalidar('/')] },
   fields: [
     {
       type: 'row',

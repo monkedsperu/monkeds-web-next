@@ -1,11 +1,14 @@
 import type { GlobalConfig } from 'payload'
 import { publico, soloStaff } from '@/access'
+import { revalidarSitio } from '@/lib/revalidar'
 
 export const Configuracion: GlobalConfig = {
   slug: 'configuracion',
   label: 'Configuracion del sitio',
   admin: { group: 'Sistema' },
   access: { read: publico, update: soloStaff },
+  // El telefono, las redes y los datos de pago salen en todas las paginas.
+  hooks: { afterChange: [() => void revalidarSitio()] },
   fields: [
     {
       type: 'tabs',

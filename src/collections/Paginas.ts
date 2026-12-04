@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff } from '@/access'
+import { revalidar } from '@/lib/revalidar'
 
 /**
  * Los textos de las paginas fijas: quienes somos, terminos, preguntas
@@ -16,21 +17,6 @@ import { soloStaff } from '@/access'
 export const rutaDePagina = (slug: string) =>
   slug === 'nosotros' ? '/nosotros' : `/legal/${slug}`
 
-/**
- * Las paginas se prerenderizan en el build, asi que un cambio en el panel no
- * se ve hasta que Next reconstruye esa ruta. Esto se la marca al guardar.
- *
- * El import es dinamico y va envuelto: los scripts de `payload run` cargan
- * esta coleccion fuera de Next, donde no hay nada que revalidar.
- */
-async function revalidar(slug: string) {
-  try {
-    const { revalidatePath } = await import('next/cache')
-    revalidatePath(rutaDePagina(slug))
-  } catch {
-    /* fuera de Next no hay cache que invalidar */
-  }
-}
 
 export const Paginas: CollectionConfig = {
   slug: 'paginas',
@@ -51,8 +37,8 @@ export const Paginas: CollectionConfig = {
   },
   versions: { drafts: true },
   hooks: {
-    afterChange: [async ({ doc }) => void (await revalidar(String(doc.slug)))],
-    afterDelete: [async ({ doc }) => void (await revalidar(String(doc.slug)))],
+    afterChange: [({ doc }) => void revalidar(rutaDePagina(String(doc.slug)))],
+    afterDelete: [({ doc }) => void revalidar(rutaDePagina(String(doc.slug)))],
   },
   fields: [
     { name: 'titulo', type: 'text', required: true, label: 'Título' },

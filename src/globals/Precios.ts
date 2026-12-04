@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { publico, soloStaff } from '@/access'
+import { revalidar } from '@/lib/revalidar'
 
 /**
  * Tabla de precios de referencia. La leen la pagina de servicios y el
@@ -10,6 +11,8 @@ export const Precios: GlobalConfig = {
   label: 'Precios de referencia',
   admin: { group: 'Catálogo' },
   access: { read: publico, update: soloStaff },
+  // Las dos paginas que leen estos precios se prerenderizan en el build.
+  hooks: { afterChange: [() => void revalidar('/servicios', '/cotizar')] },
   fields: [
     {
       name: 'escalas',

@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 import { publico, soloStaff } from '@/access'
+import { revalidarSitio } from '@/lib/revalidar'
 
 /**
  * El cartel que salta al entrar a la web: una promoción, una feria, un aviso
@@ -15,6 +16,8 @@ export const Aviso: GlobalConfig = {
     description: 'El cartel que aparece al entrar a la web. Si lo apagas, no sale nada.',
   },
   access: { read: publico, update: soloStaff },
+  // El cartel sale en todas las paginas: apagarlo tiene que apagarlo en todas.
+  hooks: { afterChange: [() => void revalidarSitio()] },
   fields: [
     {
       name: 'activo',

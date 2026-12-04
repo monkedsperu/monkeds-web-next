@@ -116,10 +116,10 @@ export default async function FichaModelo({ params }: Props) {
               </div>
 
               <p className="nota">
-                <b>Cómo funciona:</b> nos escribes, pagas por Yape o transferencia, y te mandamos
-                el archivo. Lo guardamos de nuestro lado: si lo pierdes, escríbenos y te lo
-                reenviamos, también dentro de dos años. Los archivos digitales no tienen
-                devolución: pregúntanos todo lo que necesites antes de pagar.
+                <b>Cómo funciona:</b> nos escribes, pagas por Yape o transferencia, y te mandamos el
+                archivo. Lo guardamos de nuestro lado: si lo pierdes, escríbenos y te lo reenviamos,
+                también dentro de 6 meses. Los archivos digitales no tienen devolución: pregúntanos
+                todo lo que necesites antes de pagar.
               </p>
             </div>
           </div>

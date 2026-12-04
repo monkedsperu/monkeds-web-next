@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff } from '@/access'
 import { slugField } from '@/fields/slug'
+import { revalidar } from '@/lib/revalidar'
 
 /**
  * Archivos STL a la venta. El archivo vive en una colección aparte con
@@ -33,6 +34,14 @@ export const Modelos: CollectionConfig = {
     create: soloStaff,
     update: soloStaff,
     delete: soloStaff,
+  },
+  /**
+   * /modelos se prerenderiza en el build. Sin esto, marcar "Visible en la
+   * tienda" guarda el dato pero el visitante sigue viendo la lista vieja.
+   */
+  hooks: {
+    afterChange: [({ doc }) => void revalidar('/modelos', `/modelo/${doc.slug}`)],
+    afterDelete: [({ doc }) => void revalidar('/modelos', `/modelo/${doc.slug}`)],
   },
   fields: [
     { name: 'titulo', type: 'text', required: true, label: 'Titulo' },
