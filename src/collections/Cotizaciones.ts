@@ -198,15 +198,11 @@ export const Cotizaciones: CollectionConfig = {
       ],
     },
     {
-      // Invisible: su trabajo es rellenar los campos de abajo en cuanto
-      // eliges el presupuesto, para no mirar un formulario en blanco.
-      name: 'copiarDelPresupuesto',
+      // Invisible: rellena los campos de abajo en cuanto eliges el
+      // origen, para no mirar un formulario en blanco.
+      name: 'copiarAlElegir',
       type: 'ui',
-      admin: {
-        components: {
-          Field: '@/components/admin/CopiarDelPresupuesto#CopiarDelPresupuesto',
-        },
-      },
+      admin: { components: { Field: '@/components/admin/Copiar#CopiarDelPresupuesto' } },
     },
     {
       type: 'tabs',

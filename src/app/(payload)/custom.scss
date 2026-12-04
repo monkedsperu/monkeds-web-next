@@ -455,3 +455,28 @@
     }
   }
 }
+
+/* ── Campos heredados de la ficha anterior ───────────────────────────────
+   Resaltados mientras no los toques: asi se ve de un vistazo que vino
+   solo y que escribiste tu. Al primer tecleo se apaga, porque desde ese
+   momento el valor ya es tuyo. */
+.mk-heredado {
+  position: relative;
+
+  input,
+  textarea,
+  .rs__control {
+    border-color: var(--theme-success-500, #3cb371) !important;
+    background: color-mix(in srgb, var(--theme-success-500, #3cb371) 7%, transparent);
+  }
+
+  > .field-label::after {
+    content: 'viene de la ficha anterior';
+    margin-left: 0.5em;
+    font-size: 10px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--theme-success-500, #3cb371);
+  }
+}

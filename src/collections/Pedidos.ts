@@ -121,6 +121,13 @@ export const Pedidos: CollectionConfig = {
   },
   fields: [
     {
+      // Invisible: rellena los campos de abajo en cuanto eliges el
+      // origen, para no mirar un formulario en blanco.
+      name: 'copiarAlElegir',
+      type: 'ui',
+      admin: { components: { Field: '@/components/admin/Copiar#CopiarDeLaCotizacion' } },
+    },
+    {
       // Lo que se lee en los desplegables. Lo arma el hook de arriba.
       name: 'etiqueta',
       type: 'text',

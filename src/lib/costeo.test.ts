@@ -121,7 +121,6 @@ console.log('costeo: extras y envio tambien cuadran. Con LED y Lima:', conExtras
 
   // Y la ganancia es lo que sobra. Bajando de 251 a 200, baja.
   assert.ok(forzado.utilidad < natural.utilidad, 'forzar hacia abajo baja la ganancia')
-  assert.ok(forzado.teLlevas < natural.teLlevas, 'y lo que te llevas')
 }
 
 // Forzar por debajo del coste deja la ganancia en negativo, que es el
@@ -142,16 +141,8 @@ console.log('costeo: extras y envio tambien cuadran. Con LED y Lima:', conExtras
 // Los tres montones suman el coste: nada se pierde al agrupar.
 {
   const c = costear(HOJA, TARIFAS)
-  const suma = c.grupos.materiales + c.grupos.maquina + c.grupos.trabajo
+  const suma = c.grupos.materiales + c.grupos.luz + c.grupos.maquina + c.grupos.trabajo
   assert.ok(Math.abs(suma - c.subtotal) < 0.02, `grupos ${suma} vs subtotal ${c.subtotal}`)
 }
 
-// Lo que te llevas es tu sueldo mas la ganancia menos la renta. La
-// utilidad sola no lo dice: tu trabajo se cobra dentro del coste.
-{
-  const c = costear(HOJA, TARIFAS)
-  assert.strictEqual(c.teLlevas, Math.round((c.grupos.trabajo + c.utilidad - c.renta) * 100) / 100)
-  assert.ok(c.teLlevas > c.utilidad, 'tiene que ser mas que la utilidad sola')
-}
-
-console.log('costeo: precio forzado, grupos y lo que te llevas')
+console.log('costeo: precio forzado y los cuatro montones del coste')

@@ -70,7 +70,9 @@ export type Costeo = {
   grupos: {
     /** Resina, filamento, fallas, insumos, pinturas, empaque. */
     materiales: number
-    /** Depreciacion de la impresora y electricidad. */
+    /** La luz que se come imprimiendo. */
+    luz: number
+    /** Lo que se gasta la impresora por usarla. */
     maquina: number
     /** Lo que te pagas por las horas: tecnico mas comercial. */
     trabajo: number
@@ -89,12 +91,6 @@ export type Costeo = {
   precioCalculado: number
   /** Si el precio se puso a mano en vez de salir del calculo. */
   forzado: boolean
-  /**
-   * Lo que de verdad acaba en tu bolsillo: el sueldo de tus horas mas la
-   * ganancia de la empresa, menos el impuesto a la renta. La utilidad
-   * sola no lo dice, porque tu trabajo se cobra como coste.
-   */
-  teLlevas: number
   /** Lo que cuesta cada unidad si son varias. */
   precioUnitario: number
 }
@@ -270,7 +266,8 @@ export function costear(
         material + material * (t.pctFallas / 100) + t.insumosTaller +
           tam.pinturas * unidades + tam.packaging * unidades,
       ),
-      maquina: r2(depreciacion + electricidad),
+      luz: r2(electricidad),
+      maquina: r2(depreciacion),
       trabajo: r2(manoObra),
     },
     subtotal,
@@ -283,7 +280,6 @@ export function costear(
     precioFinal,
     precioCalculado,
     forzado,
-    teLlevas: r2(manoObra + utilidad - renta),
     precioUnitario: r2(precioFinal / unidades),
   }
 }

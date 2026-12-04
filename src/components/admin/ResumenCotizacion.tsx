@@ -28,13 +28,6 @@ type Presupuesto = {
   desglose?: { concepto?: string | null; monto?: number | null }[] | null
 }
 
-/** Lo que te pagas por tus horas, que va dentro del coste. */
-function trabajoDe(p: Presupuesto) {
-  return (p.desglose ?? [])
-    .filter((l) => (l.concepto ?? '').toLowerCase().startsWith('trabajo'))
-    .reduce((s, l) => s + (l.monto ?? 0), 0)
-}
-
 export function ResumenCotizacion() {
   const campos = useFormFields(([fields]) => ({
     base: num(fields?.precioBase?.value),
@@ -59,17 +52,6 @@ export function ResumenCotizacion() {
   const total = Math.max(0, r2(campos.base + campos.ajuste))
   const subtotal = r2(total / (1 + pctIgv / 100))
   const igv = r2(total - subtotal)
-  /*
-   * Lo que acabas llevandote: tus horas, que van dentro del coste, mas la
-   * ganancia, menos la renta, menos lo que le rebajaste al cliente.
-   *
-   * La ganancia sola nunca lo dijo, porque tu trabajo se cobra como
-   * coste y una parte de ese "coste" es tu sueldo.
-   */
-  const teLlevas = presu
-    ? r2(trabajoDe(presu) + (presu.utilidad ?? 0) - (presu.renta ?? 0) + Math.min(0, campos.ajuste))
-    : null
-
   const fila = (k: string, v: string, fuerte = false) => (
     <div
       key={k}
@@ -136,9 +118,8 @@ export function ResumenCotizacion() {
           >
             Del presupuesto · solo para mirar
           </div>
-          {fila('Cuesta hacerla', soles(presu.subtotal ?? 0))}
-          {fila('Ganancia de la empresa', soles(presu.utilidad ?? 0))}
-          {teLlevas !== null && fila('Te llevas', soles(teLlevas), true)}
+          {fila('Precio de produccion', soles(presu.subtotal ?? 0))}
+          {fila('Ganancia de la empresa', soles(presu.utilidad ?? 0), true)}
           {/* Antes de guardar por primera vez no hay nada copiado todavia:
               avisar de que "no coincide" ahi es gritar por lo que aun no
               ha pasado. */}

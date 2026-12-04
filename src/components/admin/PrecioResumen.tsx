@@ -74,6 +74,7 @@ export function PrecioResumen() {
   const aviso = ofrecido ? encaje(final, ofrecido) : null
   // Cuanto te separas del precio que salia del calculo.
   const desvio = c.forzado ? r2(final - c.precioCalculado) : 0
+  const pctGanancia = Math.round(Number(globales.costos.pctGanancia) || 0)
   const pctDesvio = c.precioCalculado ? Math.round((desvio / c.precioCalculado) * 100) : 0
 
   const fila = (k: string, v: string, fuerte = false) => (
@@ -127,34 +128,27 @@ export function PrecioResumen() {
       </div>
 
       <div className="mk-desglose">
-        <div className="mk-desglose__t">Lo que cuesta hacerla</div>
+        <div className="mk-desglose__t">Precio de produccion</div>
         {fila('Materiales', soles(c.grupos.materiales))}
-        {fila('Maquina (desgaste y luz)', soles(c.grupos.maquina))}
-        {fila('Tus horas de trabajo', soles(c.grupos.trabajo))}
-        {fila('Cuesta hacerla', soles(c.subtotal), true)}
+        {fila('Consumo de luz', soles(c.grupos.luz))}
+        {fila('Maquinas (desgaste)', soles(c.grupos.maquina))}
+        {fila('Trabajo', soles(c.grupos.trabajo))}
+        {fila('Produccion', soles(c.subtotal), true)}
       </div>
 
       <div className="mk-desglose">
-        <div className="mk-desglose__t">Tu ganancia</div>
-        {fila('Ganancia de la empresa', soles(c.utilidad), true)}
-        {c.adicionales > 0 && fila('Extras y envio (van al proveedor)', soles(c.adicionales))}
+        {/* El margen se calcula sobre el coste, nunca sobre el total con
+            impuestos: cobrar margen sobre el IGV seria ganar dinero por
+            el dinero que le entregas a SUNAT. */}
+        {fila(`Ganancia de la empresa (${pctGanancia}% sobre produccion)`, soles(c.utilidad))}
+        {c.adicionales > 0 && fila('Envio y extras', soles(c.adicionales))}
+        {fila('Subtotal', soles(c.baseImponible), true)}
       </div>
 
-      {/* Separados de la ganancia a proposito: esto se cobra al cliente
-          pero no es dinero tuyo, se le entrega a SUNAT. */}
       <div className="mk-desglose">
-        <div className="mk-desglose__t">Impuestos · no son tuyos</div>
-        {fila('IGV que cobras y entregas', soles(c.igv))}
-        {fila('Renta RER', soles(c.renta))}
-      </div>
-
-      <div className="mk-desglose mk-desglose--fin">
-        {fila('Te llevas', soles(c.teLlevas), true)}
-        <p>
-          Tus horas ({soles(c.grupos.trabajo)}) mas la ganancia ({soles(c.utilidad)}) menos la
-          renta ({soles(c.renta)}). Tu trabajo se cobra como coste, asi que la ganancia sola no
-          dice lo que acabas llevandote.
-        </p>
+        {fila('IGV', soles(c.igv))}
+        {fila('Impuesto a la renta', soles(c.renta))}
+        {fila('Total', soles(final), true)}
       </div>
 
       {aviso && (
