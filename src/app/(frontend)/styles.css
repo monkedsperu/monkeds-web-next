@@ -163,15 +163,19 @@
   .aviso::backdrop { background: var(--velo); backdrop-filter: blur(4px); }
   .aviso__caja { position: relative; display: flex; flex-direction: column;
     border-radius: var(--radio); background: var(--superficie);
-    box-shadow: var(--sombra-alta); overflow: hidden; }
+    box-shadow: var(--sombra-alta); overflow: hidden auto; max-height: calc(100dvh - 2rem); }
   .aviso[open] .aviso__caja { animation: avisoEntra var(--modal-open-dur) var(--ease-smooth-out); }
   @keyframes avisoEntra { from { opacity: 0; transform: translateY(14px) scale(var(--modal-scale)); } }
   .aviso__x { position: absolute; top: .6rem; inset-inline-end: .6rem; z-index: 2;
     display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: 0; cursor: pointer;
     border-radius: 999px; background: rgb(0 0 0 / .45); backdrop-filter: blur(10px); color: #fff; }
   .aviso__x svg { width: 1rem; height: 1rem; }
-  .aviso__foto { margin: 0; aspect-ratio: 1200 / 630; background: #000; }
-  .aviso__foto img { width: 100%; height: 100%; object-fit: cover; }
+  /* Sin proporcion fija: un banner de 1200x630 sale entero, y la foto
+     vertical de una pieza destacada se recorta al llegar al tope en vez de
+     empujar los botones fuera de la pantalla. El tope va en dvh porque lo
+     que estorba es el alto del movil, no el de la imagen. */
+  .aviso__foto { margin: 0; background: #000; flex: none; max-height: 46dvh; }
+  .aviso__foto img { display: block; width: 100%; max-height: 46dvh; object-fit: cover; }
   .aviso__cuerpo { display: flex; flex-direction: column; gap: .8rem;
     padding: clamp(1.25rem, 4vw, 1.75rem); }
   .aviso__et { align-self: flex-start; padding: .25em .7em; border-radius: 999px;
@@ -181,6 +185,9 @@
   .aviso__et, .aviso__cuerpo h2 { padding-inline-end: 2.2rem; }
   .aviso__cuerpo h2 { font-size: var(--paso-2); }
   .aviso__cuerpo p { color: var(--texto-suave); white-space: pre-line; }
+  /* El precio de la pieza destacada: es la cifra que decide, no un parrafo mas. */
+  .aviso__cuerpo p.aviso__precio { color: var(--texto); font-size: var(--paso-2);
+    font-weight: 800; letter-spacing: -.02em; margin: -.2rem 0 0; }
   .aviso__acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
   .aviso__acciones .btn { flex: 1 1 auto; }
 

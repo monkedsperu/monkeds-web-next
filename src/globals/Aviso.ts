@@ -64,11 +64,24 @@ export const Aviso: GlobalConfig = {
       label: 'Mensaje',
     },
     {
+      name: 'pieza',
+      type: 'relationship',
+      relationTo: 'piezas',
+      label: 'Destacar una pieza',
+      admin: {
+        description:
+          'Para anunciar una pieza nueva. El cartel saca su foto, su precio y un boton que lleva a su ficha, sin que tengas que rellenar nada mas. Al cambiar de pieza el cartel vuelve a salirle a todo el mundo, incluso a quien ya habia cerrado el anterior.',
+      },
+    },
+    {
       name: 'imagen',
       type: 'upload',
       relationTo: 'media',
       label: 'Imagen (opcional)',
-      admin: { description: 'Horizontal, 1200 x 630. Sale arriba del texto.' },
+      admin: {
+        description:
+          'Horizontal, 1200 x 630. Sale arriba del texto. Si destacas una pieza y dejas esto vacio, se usa la foto de la pieza.',
+      },
     },
     {
       type: 'row',
@@ -77,13 +90,19 @@ export const Aviso: GlobalConfig = {
           name: 'botonTexto',
           type: 'text',
           label: 'Texto del boton',
-          admin: { width: '50%', description: 'Vacio = solo el boton de cerrar.' },
+          admin: {
+            width: '50%',
+            description: 'Vacio = solo el boton de cerrar, o "Ver la pieza" si destacas una.',
+          },
         },
         {
           name: 'botonEnlace',
           type: 'text',
           label: 'Enlace del boton',
-          admin: { width: '50%', description: 'Ej. /catalogo?filtro=oferta' },
+          admin: {
+            width: '50%',
+            description: 'Ej. /catalogo?filtro=oferta. Con una pieza destacada se rellena solo.',
+          },
         },
       ],
     },

@@ -19,9 +19,10 @@ export const getConfiguracion = cache(async (): Promise<Configuracion> => {
   return payload.findGlobal({ slug: 'configuracion', depth: 1 })
 })
 
+/** Depth 2: la pieza destacada trae dentro su propia portada. */
 export async function getAviso(): Promise<Aviso> {
   const payload = await payloadCliente()
-  return payload.findGlobal({ slug: 'aviso', depth: 1 })
+  return payload.findGlobal({ slug: 'aviso', depth: 2 })
 }
 
 export async function getPortada(): Promise<Portada> {

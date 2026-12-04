@@ -9,6 +9,7 @@ import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Icono } from '@/components/Iconos'
 import { AvisoEmergente } from '@/components/AvisoEmergente'
 import { menuVisible } from '@/lib/menu'
+import { datosAviso } from '@/lib/aviso'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
@@ -64,21 +65,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Barra logo={logo} wa={wa} enlaces={menuVisible(config)} />
         <main id="principal">{children}</main>
         <Pie config={config} />
-        {aviso.activo && (
-          <AvisoEmergente
-            aviso={{
-              version: aviso.version,
-              titulo: aviso.titulo,
-              etiqueta: aviso.etiqueta,
-              mensaje: aviso.mensaje,
-              donde: aviso.donde,
-              retrasoSeg: aviso.retrasoSeg,
-              botonTexto: aviso.botonTexto,
-              botonEnlace: aviso.botonEnlace,
-              imagen: imagen(aviso.imagen, 'card'),
-            }}
-          />
-        )}
+        {aviso.activo && <AvisoEmergente aviso={datosAviso(aviso)} />}
         <a
           className="flota"
           href={wa}

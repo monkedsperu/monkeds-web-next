@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { getConfiguracion, getPieza, getPiezas, getUrlSitio } from '@/lib/datos'
-import { descuento, disponibilidad, galeriaDe, imagen, soles } from '@/lib/formato'
+import { descuento, disponibilidad, galeriaDe, imagen, plazoDe, soles } from '@/lib/formato'
 import { mensajePieza, waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
 import { PiezaCard } from '@/components/PiezaCard'
@@ -91,7 +91,7 @@ export default async function FichaPieza({ params }: Props) {
                 <div>
                   <div className="spec__k">Entrega</div>
                   <div className="spec__v">
-                    {pieza.modoVenta === 'stock' ? 'Inmediata' : `${pieza.plazoSemanas ?? 3} semanas`}
+                    {pieza.modoVenta === 'stock' ? 'Inmediata' : plazoDe(pieza).largo}
                   </div>
                 </div>
               </div>

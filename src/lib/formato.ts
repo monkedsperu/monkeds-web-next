@@ -31,12 +31,52 @@ export const ALTO_POR_ESCALA: Record<string, number> = {
 }
 
 /** Etiqueta de disponibilidad. Nunca decimos "agotado": se vende por encargo. */
+/**
+ * Cuando se entrega una pieza por encargo.
+ *
+ * Hay dos formas de decirlo y conviven: el plazo en semanas, que cuenta
+ * desde el adelanto, y una fecha fija, que es la que sirve para juntar
+ * pedidos y armarlos en tanda ("primera entrega, 15 de diciembre").
+ *
+ * La fecha manda mientras no haya pasado. En cuanto pasa se vuelve al plazo
+ * en semanas solo: una ficha que anuncia una entrega de la semana pasada es
+ * peor que no decir nada, y nadie se acuerda de ir a borrar el campo.
+ */
+export function plazoDe(p: Pieza, hoy = new Date()) {
+  const fecha = p.fechaEntrega ? new Date(p.fechaEntrega) : null
+  // Se compara contra el principio del dia: una entrega fechada hoy vale
+  // hasta medianoche, no hasta la hora exacta en que se guardo el campo.
+  const desde = new Date(hoy)
+  desde.setHours(0, 0, 0, 0)
+  const vigente = fecha && !Number.isNaN(fecha.getTime()) && fecha >= desde ? fecha : null
+  const semanas = p.plazoSemanas ?? 4
+
+  if (!vigente) return { corto: `${semanas} sem`, largo: `${semanas} semanas` }
+
+  const dia = vigente.getDate()
+  // En minuscula: en espanyol los meses no se capitalizan, y el ICU de Node
+  // los devuelve con mayuscula inicial segun la version.
+  const nombreMes = (formato: 'long' | 'short') =>
+    vigente.toLocaleDateString('es-PE', { month: formato }).replace('.', '').toLowerCase()
+  const mes = nombreMes('long')
+  const mesCorto = nombreMes('short')
+  // El año solo si no es este: "15 de diciembre" se lee mejor que
+  // "15 de diciembre de 2026", y en enero deja de ser ambiguo.
+  const anyo = vigente.getFullYear() === hoy.getFullYear() ? '' : ` de ${vigente.getFullYear()}`
+
+  return { corto: `${dia} ${mesCorto}`, largo: `${dia} de ${mes}${anyo}` }
+}
+
 export function disponibilidad(p: Pieza) {
   if (p.modoVenta === 'stock' && (p.stock ?? 0) > 0) {
     return { clase: 'sello--stock', texto: (p.stock ?? 0) > 1 ? `${p.stock} en stock` : 'En stock' }
   }
   if (p.modoVenta === 'cotizar') return { clase: '', texto: 'A cotizar' }
-  return { clase: 'sello--encargo', texto: `Por encargo · ${p.plazoSemanas ?? 4} sem` }
+  const plazo = plazoDe(p)
+  return {
+    clase: 'sello--encargo',
+    texto: p.fechaEntrega ? `Entrega ${plazo.corto}` : `Por encargo · ${plazo.corto}`,
+  }
 }
 
 export type ImagenSrc = {

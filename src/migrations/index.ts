@@ -2,6 +2,7 @@ import * as migration_20261202_205448_inicial from './20261202_205448_inicial';
 import * as migration_20261203_210314_presupuestos from './20261203_210314_presupuestos';
 import * as migration_20261203_214610_ficha_presupuesto from './20261203_214610_ficha_presupuesto';
 import * as migration_20261204_022744_menu_configurable from './20261204_022744_menu_configurable';
+import * as migration_20261204_025548_entrega_y_destacado from './20261204_025548_entrega_y_destacado';
 
 export const migrations = [
   {
@@ -22,6 +23,11 @@ export const migrations = [
   {
     up: migration_20261204_022744_menu_configurable.up,
     down: migration_20261204_022744_menu_configurable.down,
-    name: '20261204_022744_menu_configurable'
+    name: '20261204_022744_menu_configurable',
+  },
+  {
+    up: migration_20261204_025548_entrega_y_destacado.up,
+    down: migration_20261204_025548_entrega_y_destacado.down,
+    name: '20261204_025548_entrega_y_destacado'
   },
 ];

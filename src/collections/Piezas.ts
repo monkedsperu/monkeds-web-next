@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { publico, soloStaff } from '@/access'
+import { soloStaff } from '@/access'
 import { slugField } from '@/fields/slug'
 
 export const Piezas: CollectionConfig = {
@@ -152,13 +152,33 @@ export const Piezas: CollectionConfig = {
               admin: { condition: (data) => data?.modoVenta === 'stock' },
             },
             {
-              name: 'plazoSemanas',
-              type: 'number',
-              min: 1,
-              max: 52,
-              defaultValue: 4,
-              label: 'Plazo de produccion (semanas)',
+              type: 'row',
               admin: { condition: (data) => data?.modoVenta === 'encargo' },
+              fields: [
+                {
+                  name: 'plazoSemanas',
+                  type: 'number',
+                  min: 1,
+                  max: 52,
+                  defaultValue: 4,
+                  label: 'Plazo de produccion (semanas)',
+                  admin: {
+                    width: '50%',
+                    description: 'Cuanto tardas contando desde que el cliente deja el adelanto.',
+                  },
+                },
+                {
+                  name: 'fechaEntrega',
+                  type: 'date',
+                  label: 'O una fecha de entrega concreta',
+                  admin: {
+                    width: '50%',
+                    date: { pickerAppearance: 'dayOnly', displayFormat: 'd MMM yyyy' },
+                    description:
+                      'Para juntar pedidos y armarlos en tanda: la web dira "Entrega el 15 de diciembre" en vez de las semanas. Cuando la fecha pasa vuelve sola al plazo en semanas, asi que la ficha nunca anuncia una fecha vencida.',
+                  },
+                },
+              ],
             },
             {
               name: 'destacada',

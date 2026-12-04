@@ -17,6 +17,8 @@ export type DatosAviso = {
   botonTexto?: string | null
   botonEnlace?: string | null
   imagen?: { src: string; alt: string; width: number; height: number } | null
+  /** Ya formateado ("S/ 450"). Solo cuando el cartel destaca una pieza. */
+  precio?: string | null
 }
 
 /**
@@ -91,6 +93,7 @@ export function AvisoEmergente({ aviso }: { aviso: DatosAviso }) {
           {aviso.etiqueta && <span className="aviso__et">{aviso.etiqueta}</span>}
           <h2 id="aviso-titulo">{aviso.titulo}</h2>
           <p>{aviso.mensaje}</p>
+          {aviso.precio && <p className="aviso__precio">{aviso.precio}</p>}
 
           <div className="aviso__acciones">
             {aviso.botonTexto && aviso.botonEnlace && (

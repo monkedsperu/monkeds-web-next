@@ -201,7 +201,14 @@ export interface Pieza {
    */
   precioAntes?: number | null;
   stock?: number | null;
+  /**
+   * Cuanto tardas contando desde que el cliente deja el adelanto.
+   */
   plazoSemanas?: number | null;
+  /**
+   * Para juntar pedidos y armarlos en tanda: la web dira "Entrega el 15 de diciembre" en vez de las semanas. Cuando la fecha pasa vuelve sola al plazo en semanas, asi que la ficha nunca anuncia una fecha vencida.
+   */
+  fechaEntrega?: string | null;
   destacada?: boolean | null;
   /**
    * Se muestra con el sello "Hecho por encargo - pide la tuya".
@@ -829,6 +836,7 @@ export interface PiezasSelect<T extends boolean = true> {
   precioAntes?: T;
   stock?: T;
   plazoSemanas?: T;
+  fechaEntrega?: T;
   destacada?: T;
   yaVendida?: T;
   portada?: T;
@@ -1521,15 +1529,19 @@ export interface Aviso {
   etiqueta?: string | null;
   mensaje: string;
   /**
-   * Horizontal, 1200 x 630. Sale arriba del texto.
+   * Para anunciar una pieza nueva. El cartel saca su foto, su precio y un boton que lleva a su ficha, sin que tengas que rellenar nada mas. Al cambiar de pieza el cartel vuelve a salirle a todo el mundo, incluso a quien ya habia cerrado el anterior.
+   */
+  pieza?: (number | null) | Pieza;
+  /**
+   * Horizontal, 1200 x 630. Sale arriba del texto. Si destacas una pieza y dejas esto vacio, se usa la foto de la pieza.
    */
   imagen?: (number | null) | Media;
   /**
-   * Vacio = solo el boton de cerrar.
+   * Vacio = solo el boton de cerrar, o "Ver la pieza" si destacas una.
    */
   botonTexto?: string | null;
   /**
-   * Ej. /catalogo?filtro=oferta
+   * Ej. /catalogo?filtro=oferta. Con una pieza destacada se rellena solo.
    */
   botonEnlace?: string | null;
   donde: 'portada' | 'todas';
@@ -1729,6 +1741,7 @@ export interface AvisoSelect<T extends boolean = true> {
   titulo?: T;
   etiqueta?: T;
   mensaje?: T;
+  pieza?: T;
   imagen?: T;
   botonTexto?: T;
   botonEnlace?: T;
