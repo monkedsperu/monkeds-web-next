@@ -59,7 +59,19 @@ export default buildConfig({
   folders: { collectionSpecific: true },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
-  typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
+  typescript: {
+    outputFile: path.resolve(dirname, 'payload-types.ts'),
+    /*
+     * Payload reescribe este archivo al arrancar siempre que NODE_ENV no
+     * sea production. En el servidor eso pasaba al correr las migraciones:
+     * el archivo quedaba modificado y el `git pull` del siguiente
+     * despliegue se negaba a seguir por no pisar cambios locales.
+     *
+     * Es un archivo generado y versionado: se actualiza a proposito con
+     * `npm run generate:types`, no por sorpresa a medio despliegue.
+     */
+    autoGenerate: false,
+  },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || '' },
     // En desarrollo Payload empuja los cambios del esquema a la base solo.

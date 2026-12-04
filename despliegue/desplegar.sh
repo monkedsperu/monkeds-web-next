@@ -2,7 +2,10 @@
 #
 # Despliega Monkeds. Sirve igual para la primera vez y para cada cambio:
 #
-#   cd ~/monkeds-web-next && git pull && ./despliegue/desplegar.sh
+#   cd ~/monkeds-web-next && ./despliegue/desplegar.sh
+#
+# El git pull lo hace el propio script. Con SIN_PULL=1 se lo salta, para
+# desplegar a proposito lo que haya en el disco.
 #
 # Se puede repetir las veces que haga falta, no rompe nada si ya esta hecho.
 # Si dejas datos.sql.gz o archivos.tgz en la carpeta del proyecto, los
@@ -27,6 +30,20 @@ case "$(node -v)" in
   v22.*|v23.*|v24.*) ;;
   *) morir "node $(node -v); hace falta la 22. Revisa $NODE_22" ;;
 esac
+
+if [ "${SIN_PULL:-0}" != "1" ] && [ -d .git ]; then
+  paso "trayendo los cambios"
+  # Estos dos los genera Payload y van versionados. Si algo en el servidor
+  # los reescribe, el pull se niega a seguir por no pisar cambios locales
+  # y el despliegue se queda a medias sin que nadie lo note hasta dias
+  # despues. Son generados: lo que diga el repositorio es lo correcto.
+  git checkout -- src/payload-types.ts 'src/app/(payload)/admin/importMap.js' 2>/dev/null || true
+  # --ff-only: si alguien edito codigo en el servidor, que falle aqui y se
+  # vea, en vez de abrir una fusion a medias en una maquina sin nadie
+  # delante.
+  git pull --ff-only || morir "el pull no pudo avanzar. Mira 'git status'."
+fi
+echo "  desplegando $(git log --oneline -1 2>/dev/null || echo 'sin git')"
 
 paso "carpetas de subidas"
 mkdir -p media archivos-modelo

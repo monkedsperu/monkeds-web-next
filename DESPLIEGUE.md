@@ -649,11 +649,19 @@ y subido a GitHub:
 ```bash
 ssh ubuntu@34.225.2.242
 cd ~/monkeds-web-next
-git pull
-npm ci                      # solo si cambiaron las dependencias
-npm run payload migrate     # solo si hay migraciones nuevas
-npm run build
-pm2 reload monkeds-web
+./despliegue/desplegar.sh
+```
+
+El script hace el `git pull` él solo, instala dependencias si cambiaron,
+corre las migraciones que falten, compila y recarga pm2. Antes de tirar del
+repositorio descarta los cambios de `payload-types.ts` e `importMap.js`, que
+son archivos generados: si algo en el servidor los reescribe, el pull se
+niega a avanzar y el despliegue se queda a medias sin que nadie se entere.
+
+Si alguna vez quieres desplegar lo que haya en el disco sin traer nada:
+
+```bash
+SIN_PULL=1 ./despliegue/desplegar.sh
 ```
 
 Son unos dos minutos, y el sitio está caído los últimos cinco segundos.
