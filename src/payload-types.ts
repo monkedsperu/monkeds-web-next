@@ -75,6 +75,7 @@ export interface Config {
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
     paginas: Pagina;
+    aviso: Aviso;
     media: Media;
     users: User;
     intentos: Intento;
@@ -98,6 +99,7 @@ export interface Config {
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
     paginas: PaginasSelect<false> | PaginasSelect<true>;
+    aviso: AvisoSelect<false> | AvisoSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     intentos: IntentosSelect<false> | IntentosSelect<true>;
@@ -116,14 +118,12 @@ export interface Config {
     portada: Portada;
     precios: Precio;
     costos: Costo;
-    aviso: Aviso;
   };
   globalsSelect: {
     configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
     portada: PortadaSelect<false> | PortadaSelect<true>;
     precios: PreciosSelect<false> | PreciosSelect<true>;
     costos: CostosSelect<false> | CostosSelect<true>;
-    aviso: AvisoSelect<false> | AvisoSelect<true>;
   };
   locale: null;
   widgets: {
@@ -696,6 +696,67 @@ export interface Pagina {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * El cartel que salta al entrar a la web. Puedes tener los que quieras guardados, pero solo uno encendido: al encender uno se apagan los demas.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aviso".
+ */
+export interface Aviso {
+  id: number;
+  /**
+   * Lo que se lee en grande. Tambien es el nombre en esta lista.
+   */
+  titulo: string;
+  /**
+   * La pieza saca su foto, su precio y un boton a su ficha sin que rellenes nada mas.
+   */
+  tipo: 'descuento' | 'info' | 'pieza';
+  pieza?: (number | null) | Pieza;
+  /**
+   * Dos o tres lineas. Esto se lee de pie y con prisa.
+   */
+  mensaje: string;
+  /**
+   * Opcional. Sale en un recuadro con un boton para copiarlo.
+   */
+  codigo?: string | null;
+  /**
+   * Ej. Oferta, Feria, Novedad. Opcional.
+   */
+  etiqueta?: string | null;
+  /**
+   * Horizontal, 1200 x 630. Opcional. En un aviso de pieza, vacio = la foto de la pieza.
+   */
+  imagen?: (number | null) | Media;
+  /**
+   * Vacio = solo cerrar, o "Ver la pieza".
+   */
+  botonTexto?: string | null;
+  /**
+   * Ej. /catalogo?filtro=oferta.
+   */
+  botonEnlace?: string | null;
+  /**
+   * Vacio = desde ya.
+   */
+  desde?: string | null;
+  /**
+   * Vacio = hasta que lo apagues. Se apaga al acabar ese dia.
+   */
+  hasta?: string | null;
+  donde: 'portada' | 'todas';
+  /**
+   * Tres segundos dejan leer la portada antes de taparla.
+   */
+  retrasoSeg: number;
+  /**
+   * Solo uno a la vez: al encender este se apagan los demas.
+   */
+  activo?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "intentos".
  */
@@ -760,6 +821,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'paginas';
         value: number | Pagina;
+      } | null)
+    | ({
+        relationTo: 'aviso';
+        value: number | Aviso;
       } | null)
     | ({
         relationTo: 'media';
@@ -1087,6 +1152,28 @@ export interface PaginasSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "aviso_select".
+ */
+export interface AvisoSelect<T extends boolean = true> {
+  titulo?: T;
+  tipo?: T;
+  pieza?: T;
+  mensaje?: T;
+  codigo?: T;
+  etiqueta?: T;
+  imagen?: T;
+  botonTexto?: T;
+  botonEnlace?: T;
+  desde?: T;
+  hasta?: T;
+  donde?: T;
+  retrasoSeg?: T;
+  activo?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1507,52 +1594,6 @@ export interface Costo {
   createdAt?: string | null;
 }
 /**
- * El cartel que aparece al entrar a la web. Si lo apagas, no sale nada.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "aviso".
- */
-export interface Aviso {
-  id: number;
-  /**
-   * Apagado no sale nada. Es lo primero que ve el cliente: usalo poco.
-   */
-  activo?: boolean | null;
-  /**
-   * Cambialo (aviso-2, navidad-2026...) cuando pongas un aviso nuevo: a quien ya cerro el anterior le volvera a salir este.
-   */
-  version: string;
-  titulo: string;
-  /**
-   * Ej. Oferta, Feria, Aviso. Opcional.
-   */
-  etiqueta?: string | null;
-  mensaje: string;
-  /**
-   * Para anunciar una pieza nueva. El cartel saca su foto, su precio y un boton que lleva a su ficha, sin que tengas que rellenar nada mas. Al cambiar de pieza el cartel vuelve a salirle a todo el mundo, incluso a quien ya habia cerrado el anterior.
-   */
-  pieza?: (number | null) | Pieza;
-  /**
-   * Horizontal, 1200 x 630. Sale arriba del texto. Si destacas una pieza y dejas esto vacio, se usa la foto de la pieza.
-   */
-  imagen?: (number | null) | Media;
-  /**
-   * Vacio = solo el boton de cerrar, o "Ver la pieza" si destacas una.
-   */
-  botonTexto?: string | null;
-  /**
-   * Ej. /catalogo?filtro=oferta. Con una pieza destacada se rellena solo.
-   */
-  botonEnlace?: string | null;
-  donde: 'portada' | 'todas';
-  /**
-   * Cuanto espera antes de salir. Tres segundos deja leer la portada primero.
-   */
-  retrasoSeg: number;
-  updatedAt?: string | null;
-  createdAt?: string | null;
-}
-/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "configuracion_select".
  */
@@ -1727,26 +1768,6 @@ export interface CostosSelect<T extends boolean = true> {
         id?: T;
       };
   condiciones?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "aviso_select".
- */
-export interface AvisoSelect<T extends boolean = true> {
-  activo?: T;
-  version?: T;
-  titulo?: T;
-  etiqueta?: T;
-  mensaje?: T;
-  pieza?: T;
-  imagen?: T;
-  botonTexto?: T;
-  botonEnlace?: T;
-  donde?: T;
-  retrasoSeg?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

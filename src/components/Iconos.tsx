@@ -97,6 +97,12 @@ const TRAZOS: Record<string, React.ReactNode> = {
     </>
   ),
   check: <path d="M7 16.5l6 6 12-13" />,
+  copiar: (
+    <>
+      <rect x="11.5" y="11.5" width="16" height="16" rx="3" />
+      <path d="M22.5 7.5a3 3 0 0 0-3-3h-12a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3" />
+    </>
+  ),
   usuario: (
     <>
       <circle cx="16" cy="11" r="5.5" />

@@ -3,6 +3,8 @@ import * as migration_20261203_210314_presupuestos from './20261203_210314_presu
 import * as migration_20261203_214610_ficha_presupuesto from './20261203_214610_ficha_presupuesto';
 import * as migration_20261204_022744_menu_configurable from './20261204_022744_menu_configurable';
 import * as migration_20261204_025548_entrega_y_destacado from './20261204_025548_entrega_y_destacado';
+import * as migration_20261204_032458_aviso_coleccion from './20261204_032458_aviso_coleccion';
+import * as migration_20261204_032511_aviso_sin_version from './20261204_032511_aviso_sin_version';
 
 export const migrations = [
   {
@@ -28,6 +30,16 @@ export const migrations = [
   {
     up: migration_20261204_025548_entrega_y_destacado.up,
     down: migration_20261204_025548_entrega_y_destacado.down,
-    name: '20261204_025548_entrega_y_destacado'
+    name: '20261204_025548_entrega_y_destacado',
+  },
+  {
+    up: migration_20261204_032458_aviso_coleccion.up,
+    down: migration_20261204_032458_aviso_coleccion.down,
+    name: '20261204_032458_aviso_coleccion',
+  },
+  {
+    up: migration_20261204_032511_aviso_sin_version.up,
+    down: migration_20261204_032511_aviso_sin_version.down,
+    name: '20261204_032511_aviso_sin_version'
   },
 ];

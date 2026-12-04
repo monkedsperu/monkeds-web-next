@@ -188,6 +188,19 @@
   /* El precio de la pieza destacada: es la cifra que decide, no un parrafo mas. */
   .aviso__cuerpo p.aviso__precio { color: var(--texto); font-size: var(--paso-2);
     font-weight: 800; letter-spacing: -.02em; margin: -.2rem 0 0; }
+  /* El codigo de descuento: monoespaciado y separado, que se copia a mano
+     tantas veces como se pulsa el boton. */
+  .aviso__codigo { display: flex; align-items: center; gap: .6rem;
+    border: 1px dashed var(--borde); border-radius: var(--radio-chico, 10px);
+    padding: .5rem .5rem .5rem .9rem; background: var(--fondo-alt); }
+  .aviso__codigo code { flex: 1; min-width: 0; font-family: ui-monospace, monospace;
+    font-size: var(--paso-1); font-weight: 700; letter-spacing: .06em;
+    color: var(--texto); overflow-wrap: anywhere; }
+  .aviso__codigo button { display: inline-flex; align-items: center; gap: .35rem;
+    flex: none; border: 0; cursor: pointer; border-radius: 999px;
+    padding: .45rem .85rem; background: var(--cat); color: #0e0e10;
+    font: inherit; font-size: var(--paso--1); font-weight: 800; }
+  .aviso__codigo button svg { width: 1em; height: 1em; }
   .aviso__acciones { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .4rem; }
   .aviso__acciones .btn { flex: 1 1 auto; }
 

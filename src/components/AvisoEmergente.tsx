@@ -7,6 +7,38 @@ import { Icono } from './Iconos'
 
 const LLAVE = 'monkeds-aviso'
 
+/**
+ * El codigo de descuento, con un boton para copiarlo.
+ *
+ * El boton no es un adorno: en el movil, copiar texto de un parrafo es
+ * mantener pulsado y pelearse con las asas de seleccion, y ahi es donde se
+ * pierden los codigos que nadie llega a usar. Si el navegador no deja
+ * copiar (sin https, o permiso denegado) el codigo sigue ahi para leerlo.
+ */
+function Codigo({ valor }: { valor: string }) {
+  const [copiado, setCopiado] = useState(false)
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(valor)
+      setCopiado(true)
+      setTimeout(() => setCopiado(false), 2000)
+    } catch {
+      /* sin portapapeles: queda el codigo a la vista */
+    }
+  }
+
+  return (
+    <div className="aviso__codigo">
+      <code>{valor}</code>
+      <button type="button" onClick={copiar} aria-label={`Copiar el codigo ${valor}`}>
+        <Icono nombre={copiado ? 'check' : 'copiar'} grosor={2} />
+        {copiado ? 'Copiado' : 'Copiar'}
+      </button>
+    </div>
+  )
+}
+
 export type DatosAviso = {
   version: string
   titulo: string
@@ -19,6 +51,8 @@ export type DatosAviso = {
   imagen?: { src: string; alt: string; width: number; height: number } | null
   /** Ya formateado ("S/ 450"). Solo cuando el cartel destaca una pieza. */
   precio?: string | null
+  /** Codigo de descuento, en un recuadro con boton de copiar. */
+  codigo?: string | null
 }
 
 /**
@@ -94,6 +128,7 @@ export function AvisoEmergente({ aviso }: { aviso: DatosAviso }) {
           <h2 id="aviso-titulo">{aviso.titulo}</h2>
           <p>{aviso.mensaje}</p>
           {aviso.precio && <p className="aviso__precio">{aviso.precio}</p>}
+          {aviso.codigo && <Codigo valor={aviso.codigo} />}
 
           <div className="aviso__acciones">
             {aviso.botonTexto && aviso.botonEnlace && (

@@ -6,7 +6,7 @@
 import assert from 'assert'
 import type { Aviso, Pieza } from '@/payload-types'
 import { plazoDe } from './formato'
-import { datosAviso } from './aviso'
+import { datosAviso, vigente } from './aviso'
 
 const pieza = (extra: Partial<Pieza> = {}) =>
   ({ modoVenta: 'encargo', plazoSemanas: 4, ...extra }) as Pieza
@@ -42,45 +42,82 @@ assert.strictEqual(plazoDe(pieza({ fechaEntrega: 'no-es-una-fecha' }), HOY).larg
 
 // ── El cartel ───────────────────────────────────────────────────────────
 const base = {
-  version: 'aviso-1',
+  id: 7,
+  tipo: 'descuento',
   titulo: 'Hola',
   mensaje: 'Que tal',
   donde: 'portada',
   retrasoSeg: 3,
+  updatedAt: '2026-12-04T02:00:00.000Z',
+  createdAt: '2026-12-01T02:00:00.000Z',
 } as Aviso
 
-// Sin pieza destacada se queda como estaba.
-const simple = datosAviso(base)
-assert.strictEqual(simple.version, 'aviso-1')
-assert.strictEqual(simple.botonEnlace, null)
-assert.strictEqual(simple.precio, null)
+// La version lleva id y fecha de cambio: un aviso nuevo, o uno corregido,
+// le vuelve a salir a quien ya habia cerrado el anterior.
+assert.strictEqual(datosAviso(base).version, '7-2026-12-04T02:00:00.000Z')
 
-// Con pieza: boton, enlace y precio salen solos, y la version cambia para
-// que vuelva a verlo quien ya habia cerrado el cartel anterior.
-const conPieza = datosAviso({
-  ...base,
-  pieza: { id: 24, slug: 'la-mascara', modoVenta: 'encargo', precio: 380 } as Pieza,
-} as Aviso)
-assert.strictEqual(conPieza.version, 'aviso-1-24')
+// Tipo descuento o info: el codigo sale, y no se inventa precio ni boton.
+const conCodigo = datosAviso({ ...base, tipo: 'info', codigo: 'NAVIDAD20' } as Aviso)
+assert.strictEqual(conCodigo.codigo, 'NAVIDAD20')
+assert.strictEqual(conCodigo.precio, null)
+assert.strictEqual(conCodigo.botonEnlace, null)
+
+// Tipo pieza: foto, precio y boton salen de la pieza.
+const laPieza = { id: 24, slug: 'la-mascara', modoVenta: 'encargo', precio: 380 } as Pieza
+const conPieza = datosAviso({ ...base, tipo: 'pieza', pieza: laPieza } as Aviso)
 assert.strictEqual(conPieza.botonTexto, 'Ver la pieza')
 assert.strictEqual(conPieza.botonEnlace, '/pieza/la-mascara')
 assert.strictEqual(conPieza.precio, 'S/ 380')
 
+// Un codigo olvidado en un aviso que luego se cambio a tipo pieza no se cuela.
+assert.strictEqual(
+  datosAviso({ ...base, tipo: 'pieza', pieza: laPieza, codigo: 'VIEJO' } as Aviso).codigo,
+  null,
+)
+
 // Lo escrito a mano pisa a lo de la pieza.
 const pisado = datosAviso({
   ...base,
+  tipo: 'pieza',
+  pieza: laPieza,
   botonTexto: 'Lo quiero',
   botonEnlace: '/catalogo',
-  pieza: { id: 24, slug: 'la-mascara', modoVenta: 'encargo', precio: 380 } as Pieza,
 } as Aviso)
 assert.strictEqual(pisado.botonTexto, 'Lo quiero')
 assert.strictEqual(pisado.botonEnlace, '/catalogo')
 
 // Una pieza sin precio publico no inventa una cifra.
-const sinPrecio = datosAviso({
-  ...base,
-  pieza: { id: 9, slug: 'x', modoVenta: 'cotizar', precio: 500 } as Pieza,
-} as Aviso)
-assert.strictEqual(sinPrecio.precio, null)
+assert.strictEqual(
+  datosAviso({
+    ...base,
+    tipo: 'pieza',
+    pieza: { id: 9, slug: 'x', modoVenta: 'cotizar', precio: 500 } as Pieza,
+  } as Aviso).precio,
+  null,
+)
 
-console.log('bien: entrega y cartel')
+// -- Las fechas del aviso -----------------------------------------------
+const EL_10 = new Date('2026-12-10T09:00:00-05:00')
+
+// Sin fechas, siempre.
+assert.ok(vigente(base, EL_10))
+
+// Empieza hoy: sale desde el primer minuto del dia, no desde la hora que
+// quedo guardada en la base.
+assert.ok(vigente({ ...base, desde: '2026-12-10T05:00:00.000Z' } as Aviso, EL_10))
+// Termina hoy: aguanta todo el dia.
+assert.ok(vigente({ ...base, hasta: '2026-12-10T05:00:00.000Z' } as Aviso, EL_10))
+
+// Fuera de ventana por los dos lados.
+assert.ok(!vigente({ ...base, desde: '2026-12-11T05:00:00.000Z' } as Aviso, EL_10))
+assert.ok(!vigente({ ...base, hasta: '2026-12-09T05:00:00.000Z' } as Aviso, EL_10))
+
+// Ventana completa.
+const feria = { ...base, desde: '2026-12-05T05:00:00.000Z', hasta: '2026-12-15T05:00:00.000Z' }
+assert.ok(vigente(feria as Aviso, EL_10))
+assert.ok(!vigente(feria as Aviso, new Date('2026-12-20T09:00:00-05:00')))
+
+// Una fecha corrupta no apaga el aviso ni revienta la portada.
+assert.ok(vigente({ ...base, desde: 'cualquier cosa' } as Aviso, EL_10))
+
+console.log('bien: entrega, tipos de aviso y fechas')

@@ -205,25 +205,29 @@ export async function seed() {
   }
 
   // ── Aviso emergente ───────────────────────────────────────
-  // Apagado a proposito: queda listo para que el admin solo marque la casilla.
-  await payload.updateGlobal({
-    slug: 'aviso',
-    data: {
-      activo: false,
-      version: 'aviso-1',
-      etiqueta: 'Oferta',
-      titulo: 'Piezas en oferta este mes',
-      mensaje: [
-        'Tenemos algunas figuras terminadas con descuento, listas para enviar.',
-        'Escribe el texto que quieras: esto se edita en el panel.',
-      ].join('\n'),
-      donde: 'portada',
-      retrasoSeg: 3,
-      botonTexto: 'Ver las ofertas',
-      botonEnlace: '/catalogo?filtro=oferta',
-    },
-  })
-  payload.logger.info('aviso emergente listo (apagado)')
+  // Un aviso de ejemplo, apagado a proposito: queda listo para que el
+  // admin solo marque la casilla de encendido.
+  const { totalDocs: avisos } = await payload.count({ collection: 'aviso' })
+  if (avisos === 0) {
+    await payload.create({
+      collection: 'aviso',
+      data: {
+        activo: false,
+        tipo: 'descuento',
+        etiqueta: 'Oferta',
+        titulo: 'Piezas en oferta este mes',
+        mensaje: [
+          'Tenemos algunas figuras terminadas con descuento, listas para enviar.',
+          'Escribe el texto que quieras: esto se edita en el panel.',
+        ].join('\n'),
+        donde: 'portada',
+        retrasoSeg: 3,
+        botonTexto: 'Ver las ofertas',
+        botonEnlace: '/catalogo?filtro=oferta',
+      },
+    })
+    payload.logger.info('aviso de ejemplo creado (apagado)')
+  }
 
   payload.logger.info('seed terminado')
 }

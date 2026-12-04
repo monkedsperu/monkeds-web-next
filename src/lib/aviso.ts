@@ -3,30 +3,54 @@ import type { DatosAviso } from '@/components/AvisoEmergente'
 import { imagen, soles } from './formato'
 
 /**
- * Lo que el cartel emergente le enseña al visitante.
+ * ¿Toca mostrar este aviso hoy?
  *
- * Cuando el admin destaca una pieza, el cartel se rellena solo con su foto,
- * su precio y un botón a su ficha. Lo que escriba a mano manda: la imagen y
- * el botón del formulario pisan a los de la pieza, para poder anunciar una
- * pieza con una foto distinta de la de catálogo.
+ * Las dos fechas se comparan por día, no por hora. Un aviso que empieza el
+ * 15 sale desde el primer minuto del 15, y uno que termina el 20 sigue
+ * saliendo hasta la medianoche del 20: el admin eligió un día en un
+ * calendario, no un instante, y esperar lo otro sería traicionarlo.
+ */
+export function vigente(aviso: Aviso, hoy = new Date()): boolean {
+  const dia = (valor: unknown) => {
+    const d = typeof valor === 'string' || valor instanceof Date ? new Date(valor) : null
+    if (!d || Number.isNaN(d.getTime())) return null
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+  }
+  const hoyDia = dia(hoy)!
+  const desde = dia(aviso.desde)
+  const hasta = dia(aviso.hasta)
+  if (desde !== null && hoyDia < desde) return false
+  if (hasta !== null && hoyDia > hasta) return false
+  return true
+}
+
+/**
+ * Lo que el cartel le enseña al visitante, según su tipo.
+ *
+ * En un aviso de pieza se rellenan solos la foto, el precio y el botón a su
+ * ficha. Lo que el admin escriba a mano manda siempre: así puede anunciar
+ * una pieza con una foto distinta de la del catálogo.
  */
 export function datosAviso(aviso: Aviso): DatosAviso {
-  const pieza = typeof aviso.pieza === 'object' && aviso.pieza ? aviso.pieza : null
+  const pieza =
+    aviso.tipo === 'pieza' && typeof aviso.pieza === 'object' && aviso.pieza ? aviso.pieza : null
   const foto = imagen(aviso.imagen, 'card') ?? (pieza ? imagen(pieza.portada, 'card', true) : null)
 
   return {
     /*
-     * Cambiar de pieza destacada es un aviso nuevo, aunque el admin no toque
-     * el campo de versión: si no, quien cerró el cartel anterior no volvería
-     * a verlo nunca y el lanzamiento se lo perdería justo la gente que más
-     * entra a la web.
+     * La versión decide a quién se le vuelve a mostrar. Lleva el id, así que
+     * un aviso nuevo le sale a todo el mundo aunque alguien hubiera cerrado
+     * el anterior; y lleva la fecha de modificación, así que corregir el
+     * mensaje también cuenta como aviso nuevo. Antes esto era un campo que
+     * había que acordarse de cambiar a mano.
      */
-    version: pieza ? `${aviso.version}-${pieza.id}` : aviso.version,
+    version: `${aviso.id}-${aviso.updatedAt}`,
     titulo: aviso.titulo,
     etiqueta: aviso.etiqueta,
     mensaje: aviso.mensaje,
     donde: aviso.donde,
     retrasoSeg: aviso.retrasoSeg,
+    codigo: aviso.tipo === 'pieza' ? null : aviso.codigo,
     botonTexto: aviso.botonTexto || (pieza ? 'Ver la pieza' : null),
     botonEnlace: aviso.botonEnlace || (pieza ? `/pieza/${pieza.slug}` : null),
     imagen: foto,

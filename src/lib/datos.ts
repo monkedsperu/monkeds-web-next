@@ -19,10 +19,27 @@ export const getConfiguracion = cache(async (): Promise<Configuracion> => {
   return payload.findGlobal({ slug: 'configuracion', depth: 1 })
 })
 
-/** Depth 2: la pieza destacada trae dentro su propia portada. */
-export async function getAviso(): Promise<Aviso> {
+/**
+ * El aviso encendido, si hay alguno.
+ *
+ * Encendido solo puede haber uno (lo fuerza un hook de la coleccion), asi
+ * que esto trae una fila o ninguna. Si esta dentro de sus fechas se decide
+ * fuera, en `vigente`: es una comparacion de dias, y en SQL eso obliga a
+ * pelearse con la zona horaria para algo que en JavaScript son tres lineas
+ * y se puede probar.
+ *
+ * Depth 2: un aviso de pieza trae dentro la pieza y, dentro de ella, su
+ * portada.
+ */
+export async function getAviso(): Promise<Aviso | null> {
   const payload = await payloadCliente()
-  return payload.findGlobal({ slug: 'aviso', depth: 2 })
+  const res = await payload.find({
+    collection: 'aviso',
+    where: { activo: { equals: true } },
+    depth: 2,
+    limit: 1,
+  })
+  return res.docs[0] ?? null
 }
 
 export async function getPortada(): Promise<Portada> {
