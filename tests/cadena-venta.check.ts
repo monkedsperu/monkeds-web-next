@@ -32,6 +32,9 @@ try {
       horasTrabajo: 6,
       tamano: 'mediana',
       envio: 'recojo',
+      // La foto de la pieza tiene que llegar hasta el seguimiento: es lo
+      // unico que el cliente reconoce de su pedido antes del primer avance.
+      imagen: 1,
     },
     overrideAccess: true,
   })
@@ -55,6 +58,10 @@ try {
   assert.strictEqual(cot.total, presu.precioFinal)
   assert.ok(cot.lineas?.length, 'copia el desglose que ve el cliente')
   assert.ok(cot.token, 'y tiene su enlace')
+  // Payload devuelve la relacion poblada o como id segun la profundidad,
+  // asi que se acepta cualquiera de las dos formas.
+  const idImagen = typeof cot.imagen === 'object' ? cot.imagen?.id : cot.imagen
+  assert.strictEqual(idImagen, 1, 'la cotizacion hereda la foto del presupuesto')
   assert.ok(cot.etiqueta?.includes('S/'), 'y su rotulo lleva el monto')
 
   // Subtotal + IGV suman el total exactamente. Antes no: la diferencia era
@@ -96,6 +103,16 @@ try {
   assert.strictEqual(pedido.entrega, 'recojo')
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
   assert.ok(pedido.token, 'y su enlace de seguimiento')
+
+  // Y el seguimiento la alcanza a traves de la cotizacion, que es de
+  // donde la saca la pagina del cliente.
+  const conFoto = await payload.findByID({ collection: 'pedidos', id: pedido.id, depth: 2 })
+  const suCot = conFoto.cotizacion
+  assert.ok(typeof suCot === 'object' && suCot, 'el pedido trae su cotizacion poblada')
+  assert.ok(
+    typeof suCot.imagen === 'object' && suCot.imagen?.url,
+    'y dentro, la foto con su url lista para pintar',
+  )
   assert.ok(pedido.etiqueta?.includes('Cliente de prueba'), 'y su rotulo, el cliente')
 
   // Lo corregido a mano no se pisa al volver a guardar.
