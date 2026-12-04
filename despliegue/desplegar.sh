@@ -94,9 +94,24 @@ SITIO=/etc/nginx/sites-available/monkeds-web
 HOST="$(sed -n 's/^ADMIN_HOSTS=\([^,]*\).*/\1/p' .env | tr -d '[:space:]')"
 [ -n "$HOST" ] || morir "ADMIN_HOSTS esta vacio en .env; no se que nombre poner en el certificado"
 
-if [ ! -d "/etc/letsencrypt/live/$HOST" ]; then
+# /etc/letsencrypt/live lo tiene root con permisos 0700, asi que un
+# `[ -d ... ]` desde el usuario ubuntu da falso aunque el certificado
+# exista: por eso certbot corria en cada despliegue y preguntaba si
+# renovar. Se le pregunta a certbot, que ademas no depende de como se
+# llame la carpeta del linaje (monkeds.com, monkeds.com-0001...).
+tiene_certificado() {
+  sudo certbot certificates 2>/dev/null \
+    | grep -qE "^[[:space:]]*Domains:.*(^| )$1( |$)"
+}
+
+if tiene_certificado "$HOST"; then
+  echo "  certificado de $HOST ya emitido; no se toca"
+else
   paso "certificado para $HOST"
-  sudo certbot certonly --nginx -d "$HOST" \
+  # --non-interactive: esto corre dentro de un despliegue y no hay nadie
+  # para contestar. Sin la bandera, una pregunta lo deja colgado.
+  sudo certbot certonly --nginx --non-interactive --agree-tos \
+    --keep-until-expiring --cert-name "$HOST" -d "$HOST" \
     || morir "certbot fallo. Revisa que el puerto 80 este abierto en Lightsail."
 fi
 

@@ -34,12 +34,24 @@ Si acabas de cambiarlo, el DNS de esta maquina puede tener la respuesta
 vieja guardada: espera el TTL que tenias puesto."
 done
 
+# /etc/letsencrypt/live lo tiene root con permisos 0700, asi que un
+# `[ -d ... ]` desde el usuario ubuntu da falso aunque el certificado
+# exista: por eso certbot corria cada vez y preguntaba si renovar. Se le
+# pregunta a certbot, que ademas no depende de como se llame la carpeta
+# del linaje (monkeds.com, monkeds.com-0001...).
+tiene_certificado() {
+  sudo certbot certificates 2>/dev/null \
+    | grep -qE "^[[:space:]]*Domains:.*(^| )$1( |$)"
+}
+
 paso "certificado para $DOMINIO y www.$DOMINIO"
-if [ ! -d "/etc/letsencrypt/live/$DOMINIO" ]; then
-  sudo certbot certonly --nginx -d "$DOMINIO" -d "www.$DOMINIO" \
-    || morir "certbot fallo. Revisa que el puerto 80 este abierto en Lightsail."
-else
+if tiene_certificado "www.$DOMINIO"; then
   echo "  ya existe, no se toca"
+else
+  # --non-interactive: no hay nadie mirando para contestar una pregunta.
+  sudo certbot certonly --nginx --non-interactive --agree-tos \
+    --keep-until-expiring --cert-name "$DOMINIO" -d "$DOMINIO" -d "www.$DOMINIO" \
+    || morir "certbot fallo. Revisa que el puerto 80 este abierto en Lightsail."
 fi
 
 paso "apuntando la aplicacion al dominio"
