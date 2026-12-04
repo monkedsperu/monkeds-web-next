@@ -27,6 +27,24 @@ export default async function Modelos() {
             lo reenviamos.
           </p>
 
+          {/* Antes de que vea un solo precio: esto no son figuras. */}
+          <div className="digital" style={{ maxWidth: '58ch' }}>
+            <p className="digital__t">
+              <Icono nombre="cubo" grosor={2} />
+              Aquí se venden archivos, no figuras
+            </p>
+            <p>
+              Lo que compras es el STL para imprimirlo tú mismo: no se envía nada físico y
+              necesitas tu propia impresora 3D. Si lo que quieres es la figura ya hecha y pintada,
+              está en <Link href="/catalogo">el catálogo</Link>.
+            </p>
+            <p>
+              Salvo que diga lo contrario, la licencia es de <b>uso personal</b>: imprime las que
+              quieras para ti, pero no para venderlas. Para imprimir y vender, escríbenos: hay una
+              licencia comercial con otro precio.
+            </p>
+          </div>
+
           {modelos.length === 0 ? (
             <div className="vacio">
               <Icono nombre="cubo" grosor={1.4} />

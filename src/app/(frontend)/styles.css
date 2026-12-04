@@ -921,6 +921,19 @@
 }
 
 
+/* Aviso de archivo digital en los modelos 3D. Amarillo y con borde: la
+   confusion "crei que me llegaba la figura" se paga con una devolucion
+   que no existe, asi que tiene que verse antes del boton de comprar. */
+.digital { border: 1px solid var(--cat); border-radius: var(--radio);
+  background: color-mix(in srgb, var(--cat) 10%, transparent);
+  padding: 1rem 1.1rem; margin: 1.5rem 0; display: grid; gap: .5rem; }
+.digital p { margin: 0; font-size: var(--paso--1); line-height: 1.55;
+  color: var(--texto-suave); }
+.digital__t { display: flex; align-items: center; gap: .5rem;
+  font-size: var(--paso-0) !important; font-weight: 800; color: var(--texto) !important; }
+.digital__t svg { width: 1.1em; height: 1.1em; flex: none; color: var(--cat-hondo); }
+.digital a { color: var(--texto); text-decoration: underline; }
+
 /* Lo que pidio el cliente, al principio de su seguimiento: antes la
    pagina decia cuanto costaba y en que etapa iba, pero no que era. */
 .segui__que { list-style: none; margin: 1.75rem 0 0; padding: 0; }

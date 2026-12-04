@@ -49,7 +49,7 @@ export default async function FichaModelo({ params }: Props) {
       : `${modelo.archivos?.length} archivos STL listos para cortar`,
     modelo.licencia === 'comercial'
       ? 'Licencia comercial: puedes imprimir y vender las copias'
-      : 'Licencia de uso personal: imprime las que quieras para ti',
+      : 'Licencia de uso personal: imprime las que quieras para ti, no para vender',
     'Te lo reenviamos siempre que lo pierdas',
   ]
 
@@ -107,6 +107,33 @@ export default async function FichaModelo({ params }: Props) {
                   ))}
                 </ul>
               )}
+
+              {/* Lo primero que hay que entender antes de pagar: que no llega
+                  una figura, y hasta donde llega la licencia. Va antes del
+                  boton de comprar a proposito. */}
+              <div className="digital">
+                <p className="digital__t">
+                  <Icono nombre="cubo" grosor={2} />
+                  Esto es un archivo digital, no una figura
+                </p>
+                <p>
+                  Recibes el STL para imprimirlo tu mismo. No se envia nada fisico: ni la pieza,
+                  ni resina, ni soportes. Necesitas tu propia impresora 3D.
+                </p>
+                {modelo.licencia === 'comercial' ? (
+                  <p>
+                    <b>Licencia comercial.</b> Puedes imprimir y vender las copias que hagas. No
+                    puedes revender ni compartir el archivo.
+                  </p>
+                ) : (
+                  <p>
+                    <b>Solo licencia de uso personal.</b> Imprime todas las que quieras para ti,
+                    pero no para venderlas. Si quieres imprimirlas para vender, escribenos antes:
+                    hay una licencia comercial con otro precio. Tampoco se puede revender ni
+                    compartir el archivo.
+                  </p>
+                )}
+              </div>
 
               <div className="hero__acciones">
                 <a className="btn btn--wa" href={wa} target="_blank" rel="noopener noreferrer">
