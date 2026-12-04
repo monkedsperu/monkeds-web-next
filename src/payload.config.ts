@@ -19,6 +19,7 @@ import { Presupuestos } from './collections/Presupuestos'
 import { ArchivosModelo, Licencias, Modelos } from './collections/Modelos'
 import { Configuracion } from './globals/Configuracion'
 import { Costos } from './globals/Costos'
+import { Escalas } from './globals/Escalas'
 import { Portada } from './globals/Portada'
 import { Precios } from './globals/Precios'
 
@@ -51,7 +52,7 @@ export default buildConfig({
   // (catalogo y ventas), luego lo digital, el contenido, y al final las
   // herramientas internas y el sistema.
   collections: [Piezas, Pedidos, Cotizaciones, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Presupuestos, Users, Intentos],
-  globals: [Portada, Precios, Costos, Configuracion],
+  globals: [Portada, Precios, Costos, Escalas, Configuracion],
   // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
   // vista de cuadricula y miniaturas, y el boton de cambiar de vista.
   folders: { collectionSpecific: true },

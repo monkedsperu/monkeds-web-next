@@ -70,13 +70,13 @@ export interface Config {
     piezas: Pieza;
     pedidos: Pedido;
     cotizaciones: Cotizacione;
-    presupuestos: Presupuesto;
     modelos: Modelo;
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
     paginas: Pagina;
     aviso: Aviso;
     media: Media;
+    presupuestos: Presupuesto;
     users: User;
     intentos: Intento;
     'payload-kv': PayloadKv;
@@ -94,13 +94,13 @@ export interface Config {
     piezas: PiezasSelect<false> | PiezasSelect<true>;
     pedidos: PedidosSelect<false> | PedidosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
-    presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     modelos: ModelosSelect<false> | ModelosSelect<true>;
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
     paginas: PaginasSelect<false> | PaginasSelect<true>;
     aviso: AvisoSelect<false> | AvisoSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     intentos: IntentosSelect<false> | IntentosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -114,16 +114,18 @@ export interface Config {
   };
   fallbackLocale: null;
   globals: {
-    configuracion: Configuracion;
     portada: Portada;
     precios: Precio;
     costos: Costo;
+    escalas: Escala;
+    configuracion: Configuracion;
   };
   globalsSelect: {
-    configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
     portada: PortadaSelect<false> | PortadaSelect<true>;
     precios: PreciosSelect<false> | PreciosSelect<true>;
     costos: CostosSelect<false> | CostosSelect<true>;
+    escalas: EscalasSelect<false> | EscalasSelect<true>;
+    configuracion: ConfiguracionSelect<false> | ConfiguracionSelect<true>;
   };
   locale: null;
   widgets: {
@@ -415,7 +417,7 @@ export interface Pedido {
   createdAt: string;
 }
 /**
- * Calcula el coste real de una pieza y genera el enlace para el cliente.
+ * Tu calculadora: metes gramos, horas y extras, y te dice el coste real, lo que te queda limpio y a que precio venderla. De ahi sale un enlace limpio para mandarle al cliente, sin tus costes.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "presupuestos".
@@ -506,6 +508,8 @@ export interface Presupuesto {
   createdAt: string;
 }
 /**
+ * Lo que te pide la gente desde la web: el formulario de "Arma tu pedido" y el de contacto. Para calcular cuanto cobrar por una de estas, ve a Utilitarios > Presupuestos.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "cotizaciones".
  */
@@ -810,10 +814,6 @@ export interface PayloadLockedDocument {
         value: number | Cotizacione;
       } | null)
     | ({
-        relationTo: 'presupuestos';
-        value: number | Presupuesto;
-      } | null)
-    | ({
         relationTo: 'modelos';
         value: number | Modelo;
       } | null)
@@ -836,6 +836,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'presupuestos';
+        value: number | Presupuesto;
       } | null)
     | ({
         relationTo: 'users';
@@ -1027,70 +1031,6 @@ export interface CotizacionesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "presupuestos_select".
- */
-export interface PresupuestosSelect<T extends boolean = true> {
-  estado?: T;
-  precioFinal?: T;
-  token?: T;
-  titulo?: T;
-  cliente?: T;
-  clienteWhatsapp?: T;
-  tamano?: T;
-  cantidad?: T;
-  horasTrabajo?: T;
-  gramosResina?: T;
-  horasResina?: T;
-  gramosFilamento?: T;
-  horasFilamento?: T;
-  escala?: T;
-  personajes?: T;
-  alturaCm?: T;
-  base?: T;
-  acabado?: T;
-  piezasIntercambiables?: T;
-  semanas?: T;
-  extras?: T;
-  envio?: T;
-  descripcion?: T;
-  imagen?: T;
-  incluye?:
-    | T
-    | {
-        punto?: T;
-        id?: T;
-      };
-  precioManual?: T;
-  precioUnitario?: T;
-  mezclaResina?: T;
-  mezclaFilamento?: T;
-  desglose?:
-    | T
-    | {
-        concepto?: T;
-        monto?: T;
-        id?: T;
-      };
-  lineasCliente?:
-    | T
-    | {
-        concepto?: T;
-        monto?: T;
-        id?: T;
-      };
-  subtotal?: T;
-  utilidad?: T;
-  valorNeto?: T;
-  baseImponible?: T;
-  igv?: T;
-  renta?: T;
-  precioCalculado?: T;
-  cotizacion?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "modelos_select".
  */
 export interface ModelosSelect<T extends boolean = true> {
@@ -1240,6 +1180,70 @@ export interface MediaSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "presupuestos_select".
+ */
+export interface PresupuestosSelect<T extends boolean = true> {
+  estado?: T;
+  precioFinal?: T;
+  token?: T;
+  titulo?: T;
+  cliente?: T;
+  clienteWhatsapp?: T;
+  tamano?: T;
+  cantidad?: T;
+  horasTrabajo?: T;
+  gramosResina?: T;
+  horasResina?: T;
+  gramosFilamento?: T;
+  horasFilamento?: T;
+  escala?: T;
+  personajes?: T;
+  alturaCm?: T;
+  base?: T;
+  acabado?: T;
+  piezasIntercambiables?: T;
+  semanas?: T;
+  extras?: T;
+  envio?: T;
+  descripcion?: T;
+  imagen?: T;
+  incluye?:
+    | T
+    | {
+        punto?: T;
+        id?: T;
+      };
+  precioManual?: T;
+  precioUnitario?: T;
+  mezclaResina?: T;
+  mezclaFilamento?: T;
+  desglose?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  lineasCliente?:
+    | T
+    | {
+        concepto?: T;
+        monto?: T;
+        id?: T;
+      };
+  subtotal?: T;
+  utilidad?: T;
+  valorNeto?: T;
+  baseImponible?: T;
+  igv?: T;
+  renta?: T;
+  precioCalculado?: T;
+  cotizacion?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
@@ -1324,55 +1328,6 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "configuracion".
- */
-export interface Configuracion {
-  id: number;
-  marca: string;
-  tagline: string;
-  descripcionCorta?: string | null;
-  logo?: (number | null) | Media;
-  /**
-   * La miniatura que sale cuando pegas el link de monkeds.com en WhatsApp o Instagram. Horizontal, con una pieza bien iluminada. Las piezas usan su propia foto.
-   */
-  ogImagen?: (number | null) | Media;
-  /**
-   * Sale sola y grande en "Quiénes somos", en formato vertical (3:4). La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
-   */
-  fotoTaller?: (number | null) | Media;
-  menuServicios?: boolean | null;
-  menuCatalogo?: boolean | null;
-  menuModelos?: boolean | null;
-  menuCotizar?: boolean | null;
-  menuNosotros?: boolean | null;
-  /**
-   * Formato internacional sin + ni espacios.
-   */
-  whatsapp: string;
-  /**
-   * Se muestra junto al boton de WhatsApp.
-   */
-  horarioNota?: string | null;
-  email?: string | null;
-  instagram?: string | null;
-  tiktok?: string | null;
-  facebook?: string | null;
-  cults3d?: string | null;
-  yapeNumero?: string | null;
-  yapeTitular?: string | null;
-  yapeQR?: (number | null) | Media;
-  banco?: string | null;
-  bancoTitular?: string | null;
-  cuenta?: string | null;
-  cci?: string | null;
-  razonSocial?: string | null;
-  ruc?: string | null;
-  direccionFiscal?: string | null;
-  updatedAt?: string | null;
-  createdAt?: string | null;
 }
 /**
  * Lo primero que se ve al entrar a monkeds.com.
@@ -1603,41 +1558,68 @@ export interface Costo {
   createdAt?: string | null;
 }
 /**
+ * Cuanto mide la figura en cada escala, y a que porcentaje escalar en el laminador un STL que ya tienes para llegar a otra.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "configuracion_select".
+ * via the `definition` "escalas".
  */
-export interface ConfiguracionSelect<T extends boolean = true> {
-  marca?: T;
-  tagline?: T;
-  descripcionCorta?: T;
-  logo?: T;
-  ogImagen?: T;
-  fotoTaller?: T;
-  menuServicios?: T;
-  menuCatalogo?: T;
-  menuModelos?: T;
-  menuCotizar?: T;
-  menuNosotros?: T;
-  whatsapp?: T;
-  horarioNota?: T;
-  email?: T;
-  instagram?: T;
-  tiktok?: T;
-  facebook?: T;
-  cults3d?: T;
-  yapeNumero?: T;
-  yapeTitular?: T;
-  yapeQR?: T;
-  banco?: T;
-  bancoTitular?: T;
-  cuenta?: T;
-  cci?: T;
-  razonSocial?: T;
-  ruc?: T;
-  direccionFiscal?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  globalType?: T;
+export interface Escala {
+  id: number;
+  /**
+   * Separadas por comas. Se puede escribir 6 o 1:6, da igual. Se ordenan solas y las repetidas no salen dos veces.
+   */
+  escalas: string;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "configuracion".
+ */
+export interface Configuracion {
+  id: number;
+  marca: string;
+  tagline: string;
+  descripcionCorta?: string | null;
+  logo?: (number | null) | Media;
+  /**
+   * La miniatura que sale cuando pegas el link de monkeds.com en WhatsApp o Instagram. Horizontal, con una pieza bien iluminada. Las piezas usan su propia foto.
+   */
+  ogImagen?: (number | null) | Media;
+  /**
+   * Sale sola y grande en "Quiénes somos", en formato vertical (3:4). La mesa de trabajo, el aerógrafo, las piezas a medio pintar: lo que demuestra que esto se hace a mano.
+   */
+  fotoTaller?: (number | null) | Media;
+  menuServicios?: boolean | null;
+  menuCatalogo?: boolean | null;
+  menuModelos?: boolean | null;
+  menuCotizar?: boolean | null;
+  menuNosotros?: boolean | null;
+  /**
+   * Formato internacional sin + ni espacios.
+   */
+  whatsapp: string;
+  /**
+   * Se muestra junto al boton de WhatsApp.
+   */
+  horarioNota?: string | null;
+  email?: string | null;
+  instagram?: string | null;
+  tiktok?: string | null;
+  facebook?: string | null;
+  cults3d?: string | null;
+  yapeNumero?: string | null;
+  yapeTitular?: string | null;
+  yapeQR?: (number | null) | Media;
+  banco?: string | null;
+  bancoTitular?: string | null;
+  cuenta?: string | null;
+  cci?: string | null;
+  razonSocial?: string | null;
+  ruc?: string | null;
+  direccionFiscal?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1777,6 +1759,53 @@ export interface CostosSelect<T extends boolean = true> {
         id?: T;
       };
   condiciones?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "escalas_select".
+ */
+export interface EscalasSelect<T extends boolean = true> {
+  escalas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "configuracion_select".
+ */
+export interface ConfiguracionSelect<T extends boolean = true> {
+  marca?: T;
+  tagline?: T;
+  descripcionCorta?: T;
+  logo?: T;
+  ogImagen?: T;
+  fotoTaller?: T;
+  menuServicios?: T;
+  menuCatalogo?: T;
+  menuModelos?: T;
+  menuCotizar?: T;
+  menuNosotros?: T;
+  whatsapp?: T;
+  horarioNota?: T;
+  email?: T;
+  instagram?: T;
+  tiktok?: T;
+  facebook?: T;
+  cults3d?: T;
+  yapeNumero?: T;
+  yapeTitular?: T;
+  yapeQR?: T;
+  banco?: T;
+  bancoTitular?: T;
+  cuenta?: T;
+  cci?: T;
+  razonSocial?: T;
+  ruc?: T;
+  direccionFiscal?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

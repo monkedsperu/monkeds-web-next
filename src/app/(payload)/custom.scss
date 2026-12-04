@@ -189,3 +189,97 @@
 :root[data-vista='sm'] .table tbody .file__filename {
   display: none;
 }
+
+/* ── Calculador de escalas ──────────────────────────────────────────── */
+.mk-esc {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.mk-esc__entradas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 180px;
+  }
+
+  span {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--theme-elevation-150);
+    background: var(--theme-input-bg, var(--theme-elevation-50));
+    color: var(--theme-elevation-800);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    font-size: 11px;
+    opacity: 0.6;
+    line-height: 1.4;
+  }
+}
+
+.mk-esc__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    text-align: right;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--theme-elevation-100);
+  }
+
+  th:first-child,
+  td:first-child {
+    text-align: left;
+    font-weight: 700;
+  }
+
+  th {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    opacity: 0.6;
+    font-weight: 600;
+  }
+
+  /* La escala del STL que ya tienes: la referencia desde la que se mide
+     todo lo demas, asi que se marca en vez de perderse entre las otras. */
+  .es-origen {
+    background: var(--theme-elevation-50);
+
+    td {
+      font-weight: 700;
+    }
+
+    td:first-child::after {
+      content: ' · el que tienes';
+      font-weight: 400;
+      font-size: 11px;
+      opacity: 0.55;
+    }
+  }
+}
+
+.mk-esc__nota,
+.mk-esc__vacio {
+  font-size: 12px;
+  opacity: 0.7;
+  line-height: 1.5;
+  margin: 0;
+}

@@ -6,6 +6,7 @@ import * as migration_20261204_025548_entrega_y_destacado from './20261204_02554
 import * as migration_20261204_032458_aviso_coleccion from './20261204_032458_aviso_coleccion';
 import * as migration_20261204_032511_aviso_sin_version from './20261204_032511_aviso_sin_version';
 import * as migration_20261204_155904_pedido_enlaces_y_etapas from './20261204_155904_pedido_enlaces_y_etapas';
+import * as migration_20261204_165648_calculador_escalas from './20261204_165648_calculador_escalas';
 
 export const migrations = [
   {
@@ -46,6 +47,11 @@ export const migrations = [
   {
     up: migration_20261204_155904_pedido_enlaces_y_etapas.up,
     down: migration_20261204_155904_pedido_enlaces_y_etapas.down,
-    name: '20261204_155904_pedido_enlaces_y_etapas'
+    name: '20261204_155904_pedido_enlaces_y_etapas',
+  },
+  {
+    up: migration_20261204_165648_calculador_escalas.up,
+    down: migration_20261204_165648_calculador_escalas.down,
+    name: '20261204_165648_calculador_escalas'
   },
 ];
