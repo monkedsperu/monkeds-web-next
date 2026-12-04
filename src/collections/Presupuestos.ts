@@ -31,6 +31,31 @@ export const Presupuestos: CollectionConfig = {
     delete: soloSuperadmin,
   },
   hooks: {
+    /*
+     * Lo que el cliente ya habia escrito en la web no se vuelve a teclear.
+     * Solo lo que este vacio: si lo cambiaste a proposito (la escala que
+     * pidio no cabe en su presupuesto, por ejemplo) el siguiente guardado
+     * no te lo pisa. En la barra lateral se marca lo que quedo distinto.
+     */
+    beforeValidate: [
+      async ({ data, req }) => {
+        if (!data?.cotizacion) return data
+        const id =
+          typeof data.cotizacion === 'object'
+            ? (data.cotizacion as { id: number }).id
+            : data.cotizacion
+        const s = await req.payload
+          .findByID({ collection: 'solicitudes', id, depth: 0, req })
+          .catch(() => null)
+        if (!s) return data
+
+        if (!data.cliente && s.contactoNombre) data.cliente = s.contactoNombre
+        if (!data.clienteWhatsapp && s.contactoWhatsapp) data.clienteWhatsapp = s.contactoWhatsapp
+        // "indeciso" no es una escala: es que no supo cual queria.
+        if (!data.escala && s.escala && s.escala !== 'indeciso') data.escala = s.escala
+        return data
+      },
+    ],
     beforeChange: [
       async ({ data, req }) => {
         // El token del enlace público se calcula una vez y no cambia, para
@@ -132,6 +157,14 @@ export const Presupuestos: CollectionConfig = {
       },
     },
     {
+      name: 'resumenPeticion',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '@/components/admin/ResumenSolicitud#ResumenSolicitud' },
+      },
+    },
+    {
       name: 'token',
       type: 'text',
       label: 'Enlace antiguo',
@@ -165,13 +198,6 @@ export const Presupuestos: CollectionConfig = {
               admin: {
                 description:
                   'Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.',
-              },
-            },
-            {
-              name: 'resumenPeticion',
-              type: 'ui',
-              admin: {
-                components: { Field: '@/components/admin/ResumenSolicitud#ResumenSolicitud' },
               },
             },
             {

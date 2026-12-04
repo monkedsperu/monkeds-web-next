@@ -41,6 +41,8 @@ export const Solicitudes: CollectionConfig = {
           data.estimadoDesde && data.estimadoHasta
             ? `${soles(data.estimadoDesde)}-${soles(data.estimadoHasta)}`
             : null
+        // La fecha va siempre: con tres "Edgar Medina" en la lista es lo
+        // unico que los separa cuando no hay monto.
         data.etiqueta = rotulo(data.contactoNombre, rango, data.servicio, dia(data.createdAt))
         return data
       },

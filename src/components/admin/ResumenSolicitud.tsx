@@ -2,14 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import { useFormFields } from '@payloadcms/ui'
+import { rangoOfrecido } from '@/lib/solicitud'
 
 /**
- * Lo que el cliente puso en la web, al lado de donde lo presupuestas.
+ * Lo que el cliente puso en la web, en la barra lateral.
  *
- * Enlazar la peticion no servia de nada si para leerla habia que abrirla
- * en otra pestaña: aqui esta lo que eligio, lo que le ofrecimos y lo que
- * escribio, que es justo lo que hay que tener delante mientras se decide
- * el precio.
+ * En la barra y no dentro de una pestaña porque hace falta mirarlo
+ * mientras se rellena cualquiera de las tres: tenerlo en una sola obliga
+ * a ir y volver, que es justo lo que no se hace y por eso se presupuesta
+ * sin mirar lo que el cliente pidio.
+ *
+ * Lo que el cliente dijo y tu has puesto distinto sale marcado. No es que
+ * este mal cambiarlo (a veces la escala que pidio no cabe en su
+ * presupuesto), pero tiene que ser a proposito y no por descuido.
  */
 
 const soles = (n: number) => 'S/ ' + Math.round(n).toLocaleString('es-PE')
@@ -36,52 +41,80 @@ const SERVICIOS: Record<string, string> = {
 }
 
 export function ResumenSolicitud() {
-  const id = useFormFields(
-    ([fields]) => fields?.cotizacion?.value as number | string | undefined,
-  )
-  const s = useSolicitud(id)
+  const campos = useFormFields(([fields]) => ({
+    id: fields?.cotizacion?.value as number | string | undefined,
+    cliente: (fields?.cliente?.value as string) ?? '',
+    whatsapp: (fields?.clienteWhatsapp?.value as string) ?? '',
+    escala: (fields?.escala?.value as string) ?? '',
+  }))
+  const s = useSolicitud(campos.id)
+  const [abierto, setAbierto] = useState(false)
 
-  if (!id) return null
+  if (!campos.id) return null
   if (!s) {
     return (
-      <p style={{ fontSize: 12, opacity: 0.6, margin: '0 0 1rem' }}>Leyendo la peticion…</p>
+      <div className="field-type">
+        <label className="field-label">De la web</label>
+        <p style={{ fontSize: 12, opacity: 0.6, margin: 0 }}>Leyendo…</p>
+      </div>
     )
   }
 
-  const filas: [string, string][] = []
-  if (s.servicio) filas.push(['Pidio', SERVICIOS[s.servicio] ?? s.servicio])
-  if (s.escala && s.escala !== 'indeciso') filas.push(['Escala', s.escala])
-  if (s.escala === 'indeciso') filas.push(['Escala', 'No sabia cual'])
-  if (s.presupuesto) filas.push(['Dijo tener', soles(s.presupuesto)])
-  if (s.estimadoDesde && s.estimadoHasta) {
-    filas.push(['Le ofrecimos', `${soles(s.estimadoDesde)} – ${soles(s.estimadoHasta)}`])
+  const rango = rangoOfrecido(s)
+  // Lo que el cliente dijo, y si tu lo has dejado distinto.
+  const filas: { k: string; v: string; difiere?: boolean }[] = []
+  if (s.servicio) filas.push({ k: 'Pidio', v: SERVICIOS[s.servicio] ?? s.servicio })
+  if (s.escala && s.escala !== 'indeciso') {
+    filas.push({ k: 'Escala', v: s.escala, difiere: !!campos.escala && campos.escala !== s.escala })
   }
-  if (s.contactoWhatsapp) filas.push(['WhatsApp', s.contactoWhatsapp])
+  if (s.escala === 'indeciso') filas.push({ k: 'Escala', v: 'No sabia cual' })
+  if (s.contactoNombre) {
+    filas.push({
+      k: 'Cliente',
+      v: s.contactoNombre,
+      difiere: !!campos.cliente && campos.cliente !== s.contactoNombre,
+    })
+  }
+  if (s.contactoWhatsapp) {
+    filas.push({
+      k: 'WhatsApp',
+      v: s.contactoWhatsapp,
+      difiere: !!campos.whatsapp && campos.whatsapp !== s.contactoWhatsapp,
+    })
+  }
+  if (s.presupuesto) filas.push({ k: 'Dijo tener', v: soles(s.presupuesto) })
+  if (rango) filas.push({ k: 'Le ofrecimos', v: `${soles(rango.desde)} – ${soles(rango.hasta)}` })
   if (s.createdAt) {
-    filas.push([
-      'Escribio el',
-      new Date(s.createdAt).toLocaleDateString('es-PE', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }),
-    ])
+    filas.push({
+      k: 'Escribio el',
+      v: new Date(s.createdAt).toLocaleDateString('es-PE', { day: 'numeric', month: 'long' }),
+    })
   }
 
   return (
-    <div className="mk-peticion">
-      <div className="mk-peticion__t">Lo que puso en la web</div>
-      {filas.length > 0 && (
-        <dl>
-          {filas.map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+    <div className="field-type mk-peticion">
+      <label className="field-label">De la web</label>
+
+      <dl>
+        {filas.map((f) => (
+          <div key={f.k} className={f.difiere ? 'difiere' : undefined}>
+            <dt>{f.k}</dt>
+            <dd>
+              {f.v}
+              {f.difiere && <span title="Lo has cambiado">lo cambiaste</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      {s.mensaje && (
+        <>
+          <button type="button" onClick={() => setAbierto((v) => !v)}>
+            {abierto ? 'Ocultar lo que escribio' : 'Ver lo que escribio'}
+          </button>
+          {abierto && <pre>{s.mensaje}</pre>}
+        </>
       )}
-      {s.mensaje && <pre>{s.mensaje}</pre>}
     </div>
   )
 }
