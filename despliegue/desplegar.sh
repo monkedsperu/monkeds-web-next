@@ -41,7 +41,19 @@ if [ "${SIN_PULL:-0}" != "1" ] && [ -d .git ]; then
   # --ff-only: si alguien edito codigo en el servidor, que falle aqui y se
   # vea, en vez de abrir una fusion a medias en una maquina sin nadie
   # delante.
+  antes="$(git rev-parse HEAD)"
   git pull --ff-only || morir "el pull no pudo avanzar. Mira 'git status'."
+
+  # Si el pull cambio este mismo archivo hay que volver a empezar.
+  #
+  # Bash no lee el script entero de golpe: lo va leyendo por posicion
+  # segun ejecuta. Si el archivo cambia de tamano por debajo, sigue
+  # leyendo desde el byte donde iba y ejecuta lo que caiga ahi, que es
+  # media linea de otra cosa. Falla raro o, peor, no falla.
+  if [ "$(git rev-parse HEAD)" != "$antes" ]; then
+    echo "  el propio script cambio; reiniciando con la version nueva"
+    SIN_PULL=1 exec "$0" "$@"
+  fi
 fi
 echo "  desplegando $(git log --oneline -1 2>/dev/null || echo 'sin git')"
 
