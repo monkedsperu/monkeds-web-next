@@ -900,56 +900,100 @@
   .plegable > summary::after { display: none; }
 }
 
+
 /* ── El presupuesto en PDF ───────────────────────────────────────────────
-   Pensado para una hoja A4. Colores planos y tipografía grande: esto se
-   imprime o se manda por WhatsApp, y se lee en un móvil. */
-.presu { max-width: 740px; margin: 0 auto; padding: 3.5rem 2.5rem 5rem;
+   Una hoja A4, ni una mas. La informacion va en dos columnas (ficha junto
+   al precio, lo que incluye junto a como pagar) porque en una sola columna
+   lo mismo ocupaba tres paginas. Al imprimir se reduce la raiz a 12.5px:
+   todo el bloque esta en rem, asi que baja en conjunto sin recolocar nada. */
+.presu { max-width: 760px; margin: 0 auto; padding: 2.5rem 2rem 4rem;
   background: #fff; color: #111; }
-.presu section { margin-bottom: 2.25rem; }
-.presu__identidad { display: flex; align-items: center; gap: .9rem; }
-.presu__iso { width: 34px; flex: none; display: block; }
-.presu__iso svg { width: 100%; height: auto; display: block; }
+.presu section { margin-bottom: 1.5rem; }
+
+/* Cabecera */
 .presu__top { display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 2rem; flex-wrap: wrap; padding-bottom: 1.25rem; border-bottom: 3px solid var(--cat); }
-.presu__marca { font-size: 2rem; font-weight: 900; letter-spacing: .04em; line-height: 1; }
-.presu__sub { margin: .35rem 0 0; font-size: .85rem; color: #6b7280; }
-.presu__meta { text-align: right; font-size: .85rem; color: #6b7280; line-height: 1.7; }
+  gap: 1.5rem; flex-wrap: wrap; padding-bottom: .8rem; border-bottom: 3px solid var(--cat); }
+.presu__identidad { display: flex; align-items: center; gap: .75rem; }
+.presu__iso { width: 30px; flex: none; display: block; }
+.presu__iso svg { width: 100%; height: auto; display: block; }
+.presu__marca { font-size: 1.6rem; font-weight: 900; letter-spacing: .04em; line-height: 1; }
+.presu__sub { margin: .25rem 0 0; font-size: .78rem; color: #6b7280; }
+.presu__meta { text-align: right; font-size: .8rem; color: #6b7280; line-height: 1.5; }
 .presu__meta b { color: #111; }
 .presu__vence { color: #111; font-weight: 700; }
-.presu__para { margin: 1.5rem 0 0; font-size: 1rem; color: #6b7280; }
-.presu__para b { color: #111; }
 
-.presu__obra { display: flex; gap: 1.5rem; align-items: flex-start; margin: 1.25rem 0 2rem; }
-.presu__foto { width: 180px; height: 180px; object-fit: cover; border-radius: 10px; flex: none; }
-.presu__obra h1 { margin: 0 0 .5rem; font-size: 1.75rem; line-height: 1.15; }
-.presu__desc { margin: 0 0 .5rem; color: #374151; line-height: 1.6; white-space: pre-wrap; }
+/* La pieza */
+.presu__obra { display: flex; gap: 1.25rem; align-items: flex-start; margin: 1.1rem 0 1.5rem; }
+.presu__foto { width: 172px; height: 172px; object-fit: cover; border-radius: 10px; flex: none; }
+.presu__para { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em;
+  color: #6b7280; margin: 0 0 .25rem; }
+.presu__para b { color: #111; letter-spacing: 0; }
+.presu__obra h1 { margin: 0 0 .35rem; font-size: 1.5rem; line-height: 1.15; }
+.presu__desc { margin: 0; color: #374151; line-height: 1.5; font-size: .92rem;
+  white-space: pre-wrap; }
 
-.presu__precio { display: flex; gap: 1rem; flex-wrap: wrap;
-  background: #111; color: #fff; border-radius: 12px; padding: 1.5rem 1.75rem; }
+/* Dos columnas */
+.presu__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 2.25rem;
+  margin-bottom: 1.5rem; align-items: start; }
+.presu__cols > section { margin-bottom: 0; }
+
+.presu__h2 { margin: 0 0 .5rem; font-size: .8rem; text-transform: uppercase;
+  letter-spacing: .08em; color: #6b7280; font-weight: 700; }
+
+.presu__ficha, .presu__cuenta { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.presu__ficha th { text-align: left; font-weight: 400; color: #6b7280; width: 42%;
+  padding: .3rem .75rem .3rem 0; vertical-align: top; }
+.presu__ficha td { padding: .3rem 0; font-weight: 600; }
+.presu__cuenta td { padding: .3rem 0; }
+.presu__cuenta td:last-child { text-align: right; font-variant-numeric: tabular-nums;
+  white-space: nowrap; font-weight: 600; }
+.presu__ficha tr + tr th, .presu__ficha tr + tr td,
+.presu__cuenta tr + tr td { border-top: 1px solid #f3f4f6; }
+.presu__cuenta-sub td { font-weight: 700; border-top: 2px solid #e5e7eb !important; }
+
+/* El total */
+.presu__precio { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;
+  background: #111; color: #fff; border-radius: 12px; padding: 1.1rem 1.4rem; }
 .presu__precio > div { flex: 1 1 180px; }
-.presu__k { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; opacity: .6; }
-.presu__v { font-size: 2.75rem; font-weight: 900; line-height: 1.05; margin: .15rem 0;
+.presu__k { font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; opacity: .6; }
+.presu__v { font-size: 2.2rem; font-weight: 900; line-height: 1.05; margin: .1rem 0;
   color: var(--cat); }
-.presu__pv { font-size: 1.75rem; font-weight: 800; line-height: 1.2; margin: .15rem 0; }
+.presu__pv { font-size: 1.3rem; font-weight: 800; line-height: 1.2; margin: .1rem 0; }
 .presu__plazo { text-align: right; }
 
-.presu__h2 { margin: 2rem 0 .75rem; font-size: 1.05rem; text-transform: uppercase;
-  letter-spacing: .06em; color: #6b7280; }
-.presu__lista { margin: 0; padding: 0; list-style: none; }
-.presu__lista li { padding: .45rem 0 .45rem 1.6rem; position: relative; line-height: 1.5;
-  border-bottom: 1px solid #f3f4f6; }
-.presu__lista li::before { content: ''; position: absolute; left: .25rem; top: .95rem;
-  width: 7px; height: 7px; background: var(--cat); border-radius: 50%; }
-.presu__cond { margin: 0; white-space: pre-wrap; line-height: 1.7; color: #374151; }
+/* Que incluye */
+.presu__lista { margin: 0; padding: 0; list-style: none; font-size: .9rem; }
+.presu__lista li { padding: .22rem 0 .22rem 1.1rem; position: relative; line-height: 1.45; }
+.presu__lista li::before { content: ''; position: absolute; left: 0; top: .65rem;
+  width: 6px; height: 6px; background: var(--cat); border-radius: 50%; }
 
-.presu__pie { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid #e5e7eb;
-  font-size: .85rem; color: #6b7280; }
-.presu__pie p { margin: 0 0 .4rem; }
-.presu__fino { font-size: .78rem; color: #9ca3af; line-height: 1.5; }
-.presu__acciones { margin-top: 2.5rem; text-align: center; }
-.presu__acciones .presu__fino { margin-top: .75rem; }
+/* Como pagar */
+.presu__pagos { display: grid; gap: .6rem; }
+.presu__pago { border: 1px solid #e5e7eb; border-radius: 10px; padding: .7rem .85rem;
+  display: flex; gap: .85rem; align-items: center; }
+.presu__pago > div { min-width: 0; }
+.presu__pago-k { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em;
+  color: #6b7280; }
+.presu__pago-v { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.presu__qr { width: 86px; height: auto; flex: none; border-radius: 6px; margin-left: auto; }
+.presu__cuentas { display: grid; grid-template-columns: auto 1fr; gap: .1rem .75rem;
+  margin: .2rem 0 0; font-size: .85rem; }
+.presu__cuentas dt { color: #6b7280; }
+.presu__cuentas dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.presu__cond { margin: .5rem 0 0; white-space: pre-wrap; line-height: 1.5;
+  color: #374151; font-size: .85rem; }
 
-@media (max-width: 560px) {
+/* Pie */
+.presu__pie { margin-top: 1.25rem; padding-top: .8rem; border-top: 1px solid #e5e7eb;
+  font-size: .8rem; color: #6b7280; }
+.presu__pie p { margin: 0 0 .3rem; }
+.presu__fino { font-size: .75rem; color: #9ca3af; line-height: 1.45; }
+.presu__acciones { margin-top: 2rem; display: flex; gap: .75rem; flex-wrap: wrap;
+  justify-content: center; }
+.presu__acciones .presu__fino { flex: 1 0 100%; text-align: center; }
+
+@media (max-width: 620px) {
+  .presu__cols { grid-template-columns: 1fr; }
   .presu__obra { flex-direction: column; }
   .presu__foto { width: 100%; height: 220px; }
   .presu__plazo { text-align: left; }
@@ -957,41 +1001,13 @@
 
 @media print {
   /* Fuera todo lo que no es el documento: la barra, el pie del sitio, el
-     aviso emergente y el propio boton de imprimir. */
+     aviso emergente, el boton flotante de WhatsApp y el de imprimir. */
   .barra, .pie, .aviso, .flota, .no-imprimir { display: none !important; }
+  /* Al bajar la raiz baja todo el presupuesto a la vez: cabe en una hoja. */
+  html { font-size: 12.5px; }
   .presu { padding: 0; max-width: none; }
   .presu__precio { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .presu__lista li, .presu__obra, .presu__precio { break-inside: avoid; }
-  @page { margin: 14mm; }
+  .presu, .presu__cols, .presu section, .presu__obra, .presu__precio,
+  .presu__pago, .presu__lista li { break-inside: avoid; }
+  @page { size: A4; margin: 12mm; }
 }
-
-/* Ficha y cuenta del presupuesto */
-.presu__ficha { width: 100%; border-collapse: collapse; }
-.presu__ficha th { text-align: left; font-weight: 400; color: #6b7280; width: 38%;
-  padding: .45rem 1rem .45rem 0; vertical-align: top; font-size: .92rem; }
-.presu__ficha td { padding: .45rem 0; font-weight: 600; }
-.presu__ficha tr + tr th, .presu__ficha tr + tr td { border-top: 1px solid #f3f4f6; }
-
-.presu__cuenta { width: 100%; border-collapse: collapse; }
-.presu__cuenta td { padding: .5rem 0; }
-.presu__cuenta td:last-child { text-align: right; font-variant-numeric: tabular-nums;
-  white-space: nowrap; font-weight: 600; }
-.presu__cuenta tr + tr td { border-top: 1px solid #f3f4f6; }
-.presu__cuenta-sub td { font-weight: 700; border-top: 2px solid #e5e7eb !important; }
-
-.presu__pagos { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
-.presu__pago { flex: 1 1 240px; border: 1px solid #e5e7eb; border-radius: 10px;
-  padding: .9rem 1.1rem; }
-.presu__pago-k { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em;
-  color: #6b7280; margin-bottom: .2rem; }
-.presu__pago-v { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums;
-  margin-bottom: .15rem; }
-.presu__acciones { display: flex; gap: .75rem; flex-wrap: wrap; justify-content: center; }
-.presu__acciones .presu__fino { flex: 1 0 100%; text-align: center; }
-
-.presu__qr { display: block; width: 150px; height: auto; margin-top: .75rem;
-  border-radius: 8px; }
-.presu__cuentas { display: grid; grid-template-columns: auto 1fr; gap: .2rem .9rem;
-  margin: .5rem 0 .4rem; font-size: .92rem; }
-.presu__cuentas dt { color: #6b7280; }
-.presu__cuentas dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }

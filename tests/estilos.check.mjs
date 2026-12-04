@@ -27,8 +27,11 @@ function tsx(dir, salida = []) {
 
 const faltantes = []
 for (const archivo of tsx('src')) {
-  // El panel de Payload trae sus propios estilos; aquí solo miramos la web.
-  if (archivo.includes('(payload)')) continue
+  // El panel de Payload trae sus propios estilos, y los componentes que le
+  // metemos (src/components/admin) usan esas clases suyas: field-type,
+  // btn--style-primary y compañía. Aquí solo miramos la web pública.
+  const ruta = archivo.split('\\').join('/')
+  if (ruta.includes('(payload)') || ruta.includes('components/admin')) continue
   const codigo = readFileSync(archivo, 'utf8')
 
   for (const [, comillas, plantilla] of codigo.matchAll(

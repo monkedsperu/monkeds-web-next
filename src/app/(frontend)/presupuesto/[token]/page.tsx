@@ -15,6 +15,11 @@ import { BotonImprimir } from '@/components/BotonImprimir'
  * con el IGV desglosado, en cuánto tiempo, qué incluye y cómo pagar. Ni
  * gramos, ni horas, ni márgenes, ni el coste de producción.
  *
+ * Cabe en una hoja: la ficha va al lado del precio y lo que incluye al lado
+ * de cómo pagar, en dos columnas. Si una de las dos mitades no tiene nada
+ * que decir, la otra pasa a ocupar el ancho entero en vez de quedarse a
+ * media hoja.
+ *
  * Esta página consulta la colección saltándose el control de acceso porque
  * el token hace de llave; por eso los campos se eligen a mano uno por uno
  * en lugar de volcar el documento.
@@ -30,8 +35,8 @@ const BASES: Record<string, string> = {
 }
 const ACABADOS: Record<string, string> = {
   basico: 'Básico — colores planos y sellado mate',
-  medio: 'Medio — degradados con aerógrafo, luces y sombras',
-  premium: 'Premium — capas translúcidas, textura de piel y desgastes',
+  medio: 'Medio — aerógrafo, luces y sombras',
+  premium: 'Premium — capas translúcidas y desgastes',
 }
 const ENVIOS: Record<string, string> = {
   lima: 'Lima, tarifa plana',
@@ -84,10 +89,7 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
   if (p.base) ficha.push(['Base', BASES[p.base] ?? p.base])
   if (p.acabado) ficha.push(['Acabado', ACABADOS[p.acabado] ?? p.acabado])
   if (p.piezasIntercambiables) {
-    ficha.push([
-      'Piezas intercambiables',
-      `${p.piezasIntercambiables} (cabezas, manos o armas de repuesto)`,
-    ])
+    ficha.push(['Piezas intercambiables', `${p.piezasIntercambiables} de repuesto`])
   }
   if ((p.cantidad ?? 1) > 1) ficha.push(['Unidades', String(p.cantidad)])
   if (p.envio) ficha.push(['Entrega', ENVIOS[p.envio] ?? p.envio])
@@ -98,6 +100,9 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
   const trabajo =
     Math.round((base - extras.reduce((s, e) => s + (e.monto ?? 0), 0)) * 100) / 100
 
+  const hayPagos = Boolean(cfg.yapeNumero || cfg.banco)
+  // Dos columnas solo cuando hay dos cosas que poner una al lado de la otra.
+  const cols = (dos: boolean) => (dos ? 'presu__cols' : undefined)
 
   return (
     <main className="presu">
@@ -120,64 +125,65 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
         </div>
       </header>
 
-      {p.cliente && (
-        <p className="presu__para">
-          Para <b>{p.cliente}</b>
-        </p>
-      )}
-
       <section className="presu__obra">
         {imagen?.url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img className="presu__foto" src={imagen.url} alt={imagen.alt ?? p.titulo} />
         )}
         <div>
+          {p.cliente && (
+            <p className="presu__para">
+              Para <b>{p.cliente}</b>
+            </p>
+          )}
           <h1>{p.titulo}</h1>
           {p.descripcion && <p className="presu__desc">{p.descripcion}</p>}
         </div>
       </section>
 
-      {ficha.length > 0 && (
+      <div className={cols(ficha.length > 0)}>
+        {ficha.length > 0 && (
+          <section>
+            <h2 className="presu__h2">La pieza</h2>
+            <table className="presu__ficha">
+              <tbody>
+                {ficha.map(([k, v]) => (
+                  <tr key={k}>
+                    <th>{k}</th>
+                    <td>{v}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+
         <section>
-          <h2 className="presu__h2">La pieza</h2>
-          <table className="presu__ficha">
+          <h2 className="presu__h2">El precio</h2>
+          <table className="presu__cuenta">
             <tbody>
-              {ficha.map(([k, v]) => (
-                <tr key={k}>
-                  <th>{k}</th>
-                  <td>{v}</td>
+              <tr>
+                <td>Figura {(p.cantidad ?? 1) > 1 ? `· ${p.cantidad} unidades` : 'terminada'}</td>
+                <td>{solesExacto(trabajo)}</td>
+              </tr>
+              {extras.map((e, i) => (
+                <tr key={i}>
+                  <td>{e.concepto}</td>
+                  <td>{solesExacto(e.monto ?? 0)}</td>
                 </tr>
               ))}
+              <tr className="presu__cuenta-sub">
+                <td>Subtotal</td>
+                <td>{solesExacto(base)}</td>
+              </tr>
+              <tr>
+                <td>IGV ({costos.pctIgv ?? 18}%)</td>
+                <td>{solesExacto(igv)}</td>
+              </tr>
             </tbody>
           </table>
         </section>
-      )}
-
-      <section>
-        <h2 className="presu__h2">El precio</h2>
-        <table className="presu__cuenta">
-          <tbody>
-            <tr>
-              <td>Figura {(p.cantidad ?? 1) > 1 ? `· ${p.cantidad} unidades` : 'terminada'}</td>
-              <td>{solesExacto(trabajo)}</td>
-            </tr>
-            {extras.map((e, i) => (
-              <tr key={i}>
-                <td>{e.concepto}</td>
-                <td>{solesExacto(e.monto ?? 0)}</td>
-              </tr>
-            ))}
-            <tr className="presu__cuenta-sub">
-              <td>Subtotal</td>
-              <td>{solesExacto(base)}</td>
-            </tr>
-            <tr>
-              <td>IGV ({costos.pctIgv ?? 18}%)</td>
-              <td>{solesExacto(igv)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      </div>
 
       <section className="presu__precio">
         <div>
@@ -195,75 +201,78 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
         </div>
       </section>
 
-      {puntos.length > 0 && (
-        <section>
-          <h2 className="presu__h2">Qué incluye</h2>
-          <ul className="presu__lista">
-            {puntos.map((t, i) => (
-              <li key={i}>{t}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div className={cols(puntos.length > 0 && hayPagos)}>
+        {puntos.length > 0 && (
+          <section>
+            <h2 className="presu__h2">Qué incluye</h2>
+            <ul className="presu__lista">
+              {puntos.map((t, i) => (
+                <li key={i}>{t}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-      {(cfg.yapeNumero || cfg.banco) && (
-        <section>
-          <h2 className="presu__h2">Cómo pagar</h2>
-          <div className="presu__pagos">
-            {cfg.yapeNumero && (
-              <div className="presu__pago">
-                <div className="presu__pago-k">Yape</div>
-                <div className="presu__pago-v">{telefono(cfg.yapeNumero)}</div>
-                {cfg.yapeTitular && <div className="presu__fino">{cfg.yapeTitular}</div>}
-                {/* El QR vale más que el número: se escanea y ya. */}
-                {qr?.url && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img className="presu__qr" src={qr.url} alt="Código QR de Yape de Monkeds" />
-                )}
-              </div>
-            )}
-            {cfg.banco && (
-              <div className="presu__pago">
-                <div className="presu__pago-k">Transferencia bancaria</div>
-                <div className="presu__pago-v">{cfg.banco}</div>
-                <dl className="presu__cuentas">
-                  {cfg.cuenta && (
-                    <>
-                      <dt>Cuenta</dt>
-                      <dd>{cfg.cuenta}</dd>
-                    </>
+        {hayPagos && (
+          <section>
+            <h2 className="presu__h2">Cómo pagar</h2>
+            <div className="presu__pagos">
+              {cfg.yapeNumero && (
+                <div className="presu__pago">
+                  <div>
+                    <div className="presu__pago-k">Yape</div>
+                    <div className="presu__pago-v">{telefono(cfg.yapeNumero)}</div>
+                    {cfg.yapeTitular && <div className="presu__fino">{cfg.yapeTitular}</div>}
+                  </div>
+                  {/* El QR vale más que el número: se escanea y ya. */}
+                  {qr?.url && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img className="presu__qr" src={qr.url} alt="Código QR de Yape de Monkeds" />
                   )}
-                  {cfg.cci && (
-                    <>
-                      <dt>CCI</dt>
-                      <dd>{cfg.cci}</dd>
-                    </>
-                  )}
-                  {cfg.bancoTitular && (
-                    <>
-                      <dt>Titular</dt>
-                      <dd>{cfg.bancoTitular}</dd>
-                    </>
-                  )}
-                </dl>
-                <p className="presu__fino">
-                  El CCI es el que necesitas si transfieres desde otro banco.
-                </p>
-              </div>
-            )}
-          </div>
-          {costos.condiciones && <p className="presu__cond">{costos.condiciones}</p>}
-        </section>
-      )}
+                </div>
+              )}
+              {cfg.banco && (
+                <div className="presu__pago">
+                  <div>
+                    <div className="presu__pago-k">Transferencia · {cfg.banco}</div>
+                    <dl className="presu__cuentas">
+                      {cfg.cuenta && (
+                        <>
+                          <dt>Cuenta</dt>
+                          <dd>{cfg.cuenta}</dd>
+                        </>
+                      )}
+                      {cfg.cci && (
+                        <>
+                          <dt>CCI</dt>
+                          <dd>{cfg.cci}</dd>
+                        </>
+                      )}
+                      {cfg.bancoTitular && (
+                        <>
+                          <dt>Titular</dt>
+                          <dd>{cfg.bancoTitular}</dd>
+                        </>
+                      )}
+                    </dl>
+                    <p className="presu__fino">El CCI es el que necesitas desde otro banco.</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            {costos.condiciones && <p className="presu__cond">{costos.condiciones}</p>}
+          </section>
+        )}
+      </div>
 
       <footer className="presu__pie">
         <p>
           <b>Monkeds</b> · WhatsApp {telefono(cfg.whatsapp)} · monkeds.com
+          {cfg.razonSocial && cfg.ruc ? ` · ${cfg.razonSocial} · RUC ${cfg.ruc}` : ''}
         </p>
         <p className="presu__fino">
-          Precio válido hasta la fecha indicada. Los colores y acabados pueden variar ligeramente
-          respecto a las referencias: cada pieza se pinta a mano.
-          {cfg.razonSocial && cfg.ruc ? ` ${cfg.razonSocial} · RUC ${cfg.ruc}.` : ''}
+          Precio válido hasta la fecha indicada. Cada pieza se pinta a mano: los colores y
+          acabados pueden variar ligeramente respecto a las referencias.
         </p>
       </footer>
 
