@@ -19,6 +19,12 @@ export default async function Seguimiento({ params }: Props) {
   if (!pedido) notFound()
 
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
+  // El token del presupuesto, si el pedido salio de uno. Viene poblado
+  // porque la consulta pide depth 2.
+  const presupuesto =
+    typeof pedido.presupuesto === 'object' && pedido.presupuesto
+      ? pedido.presupuesto.token
+      : null
   const etapas = etapasDe(pedido)
   const indiceActual = etapas.findIndex((e) => e.valor === pedido.estado)
   const cancelado = pedido.estado === 'cancelado'
@@ -43,9 +49,25 @@ export default async function Seguimiento({ params }: Props) {
           Pedido {codigo}
         </h1>
         <p style={{ color: 'var(--texto-suave)', marginTop: '.5rem' }}>
-          Hola {pedido.clienteNombre}. Aquí ves en qué anda tu pieza. Vamos subiendo fotos
+          {/* El nombre puede faltar si el presupuesto del que sale no lo
+              tenia: mas vale un "Hola." seco que un "Hola ." con hueco. */}
+          Hola{pedido.clienteNombre ? ` ${pedido.clienteNombre}` : ''}. Aquí ves en qué anda tu pieza. Vamos subiendo fotos
           desde el taller conforme avanzamos.
         </p>
+
+        {pedido.items && pedido.items.length > 0 && (
+          <ul className="segui__que">
+            {pedido.items.map((it, i) => (
+              <li key={i}>
+                <span>
+                  {it.descripcion}
+                  {(it.cantidad ?? 1) > 1 && ` · ${it.cantidad} unidades`}
+                </span>
+                <b>{soles((it.cantidad ?? 1) * (it.precioUnit ?? 0))}</b>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="resumen" style={{ marginTop: '2rem' }}>
           <div>
@@ -122,6 +144,12 @@ export default async function Seguimiento({ params }: Props) {
             <Icono nombre="whatsapp" grosor={1.8} />
             Preguntar por este pedido
           </a>
+          {/* El presupuesto que acepto: ahi estan el detalle y que incluye. */}
+          {presupuesto && (
+            <a className="btn btn--linea" href={`/presupuesto/${presupuesto}`}>
+              Ver el presupuesto
+            </a>
+          )}
         </div>
       </div>
     </section>

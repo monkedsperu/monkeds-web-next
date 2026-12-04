@@ -83,17 +83,22 @@ export const Presupuestos: CollectionConfig = {
         data.renta = c.renta
         data.precioCalculado = c.precioFinal
 
-        // El precio que se cobra: el calculado, salvo que lo pises a mano.
-        // Si lo pisas, el IGV se recalcula hacia atrás, para que lo que ve
-        // el cliente sume exactamente el total que le cobras.
-        const final = data.precioManual || c.precioFinal
+        // El precio que se cobra: el calculado, salvo que lo pises a mano,
+        // mas el ajuste, que es el descuento o el redondeo.
+        //
+        // Si el total deja de ser el calculado, el IGV se recalcula hacia
+        // atras: lo que ve el cliente tiene que sumar exactamente lo que le
+        // cobras, o la primera pregunta que hace es por que no cuadra.
+        const r2 = (n: number) => Math.round(n * 100) / 100
+        const partida = data.precioManual || c.precioFinal
+        const final = Math.max(0, r2(partida + (data.ajuste ?? 0)))
         data.precioFinal = final
-        if (data.precioManual) {
+        if (final !== c.precioFinal) {
           const factor = c.precioFinal ? final / c.precioFinal : 1
-          data.igv = Math.round(c.igv * factor * 100) / 100
-          data.baseImponible = Math.round((final - data.igv) * 100) / 100
+          data.igv = r2(c.igv * factor)
+          data.baseImponible = r2(final - data.igv)
         }
-        data.precioUnitario = Math.round((final / Math.max(1, data.cantidad || 1)) * 100) / 100
+        data.precioUnitario = r2(final / Math.max(1, data.cantidad || 1))
 
         return data
       },
@@ -371,14 +376,24 @@ export const Presupuestos: CollectionConfig = {
                   label: 'Forzar el precio (S/)',
                   admin: {
                     width: '50%',
-                    description: 'Vacío = se usa el calculado. Para redondear.',
+                    description: 'Vacío = se usa el calculado. Esto fija el total entero.',
+                  },
+                },
+                {
+                  name: 'ajuste',
+                  type: 'number',
+                  label: 'Ajuste (S/)',
+                  admin: {
+                    width: '50%',
+                    description:
+                      'Se suma al total. En negativo es un descuento: -50 le rebaja cincuenta soles. En positivo redondea hacia arriba. El IGV se recalcula solo.',
                   },
                 },
                 {
                   name: 'precioUnitario',
                   type: 'number',
                   label: 'Por unidad (S/)',
-                  admin: { width: '50%', readOnly: true },
+                  admin: { width: '100%', readOnly: true },
                 },
               ],
             },

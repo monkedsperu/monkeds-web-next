@@ -7,6 +7,7 @@ import * as migration_20261204_032458_aviso_coleccion from './20261204_032458_av
 import * as migration_20261204_032511_aviso_sin_version from './20261204_032511_aviso_sin_version';
 import * as migration_20261204_155904_pedido_enlaces_y_etapas from './20261204_155904_pedido_enlaces_y_etapas';
 import * as migration_20261204_165648_calculador_escalas from './20261204_165648_calculador_escalas';
+import * as migration_20261204_174416_ajuste_y_pedido_desde_presupuesto from './20261204_174416_ajuste_y_pedido_desde_presupuesto';
 
 export const migrations = [
   {
@@ -52,6 +53,11 @@ export const migrations = [
   {
     up: migration_20261204_165648_calculador_escalas.up,
     down: migration_20261204_165648_calculador_escalas.down,
-    name: '20261204_165648_calculador_escalas'
+    name: '20261204_165648_calculador_escalas',
+  },
+  {
+    up: migration_20261204_174416_ajuste_y_pedido_desde_presupuesto.up,
+    down: migration_20261204_174416_ajuste_y_pedido_desde_presupuesto.down,
+    name: '20261204_174416_ajuste_y_pedido_desde_presupuesto'
   },
 ];

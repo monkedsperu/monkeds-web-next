@@ -921,6 +921,14 @@
 }
 
 
+/* Lo que pidio el cliente, al principio de su seguimiento: antes la
+   pagina decia cuanto costaba y en que etapa iba, pero no que era. */
+.segui__que { list-style: none; margin: 1.75rem 0 0; padding: 0; }
+.segui__que li { display: flex; justify-content: space-between; gap: 1rem;
+  padding: .7rem 0; border-bottom: 1px solid var(--borde); }
+.segui__que li:first-child { border-top: 1px solid var(--borde); }
+.segui__que b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 /* ── El presupuesto en PDF ───────────────────────────────────────────────
    Una hoja A4, ni una mas. La informacion va en dos columnas (ficha junto
    al precio, lo que incluye junto a como pagar) porque en una sola columna

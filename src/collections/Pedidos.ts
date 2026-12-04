@@ -45,6 +45,53 @@ export const Pedidos: CollectionConfig = {
     delete: soloSuperadmin,
   },
   hooks: {
+    /*
+     * Rellenar el pedido desde su presupuesto.
+     *
+     * Va en beforeValidate y no en beforeChange porque los campos
+     * obligatorios se validan entre uno y otro: si se rellenaran despues,
+     * guardar un pedido vacio con solo el presupuesto enlazado fallaria la
+     * validacion antes de llegar a rellenarse.
+     *
+     * Solo toca lo que este vacio. Corregir el nombre a mano y que el
+     * siguiente guardado lo pisara seria peor que no rellenar nada.
+     */
+    beforeValidate: [
+      async ({ data, req }) => {
+        if (!data?.presupuesto) return data
+        const id =
+          typeof data.presupuesto === 'object'
+            ? (data.presupuesto as { id: number }).id
+            : data.presupuesto
+
+        const p = await req.payload
+          .findByID({ collection: 'presupuestos', id, depth: 0, req })
+          .catch(() => null)
+        if (!p) return data
+
+        if (!data.clienteNombre && p.cliente) data.clienteNombre = p.cliente
+        if (!data.clienteWhatsapp && p.clienteWhatsapp) data.clienteWhatsapp = p.clienteWhatsapp
+
+        if (!data.items?.length && p.titulo) {
+          data.items = [
+            {
+              descripcion: p.titulo,
+              cantidad: p.cantidad ?? 1,
+              precioUnit: p.precioUnitario ?? p.precioFinal ?? 0,
+            },
+          ]
+        }
+
+        // El envio del presupuesto ya esta dentro de su precio, asi que
+        // aqui solo se traduce a como se entrega. costoEnvio se queda en
+        // cero: sumarlo otra vez seria cobrarlo dos veces.
+        if (!data.entrega || data.entrega === 'olva') {
+          data.entrega = p.envio === 'recojo' ? 'recojo' : 'olva'
+        }
+
+        return data
+      },
+    ],
     beforeChange: [
       ({ data }) => {
         if (!data.token) data.token = randomUUID()
@@ -100,9 +147,8 @@ export const Pedidos: CollectionConfig = {
       relationTo: 'presupuestos',
       label: 'Presupuesto de origen',
       admin: {
-        position: 'sidebar',
         description:
-          'Si el pedido salio de un presupuesto, enlazalo: su enlace sale aqui al lado del de seguimiento.',
+          'Empieza por aqui. Al guardar, el pedido se rellena solo con el cliente, la pieza y el precio del presupuesto: no hay que escribirlo dos veces. Lo de abajo solo hace falta si el pedido no salio de ningun presupuesto.',
       },
     },
     {
@@ -111,16 +157,30 @@ export const Pedidos: CollectionConfig = {
         {
           label: 'Cliente',
           fields: [
-            { name: 'clienteNombre', type: 'text', required: true, label: 'Nombre' },
+            {
+              name: 'clienteNombre',
+              type: 'text',
+              label: 'Nombre',
+              admin: { description: 'Con un presupuesto enlazado se rellena solo al guardar.' },
+              validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+                if (typeof valor === 'string' && valor.trim()) return true
+                if (data?.presupuesto) return true
+                return 'Pon el nombre, o enlaza arriba el presupuesto del que sale el pedido.'
+              },
+            },
             {
               type: 'row',
               fields: [
                 {
                   name: 'clienteWhatsapp',
                   type: 'text',
-                  required: true,
                   label: 'WhatsApp',
-                  admin: { width: '50%', description: 'Ej. 51987654321' },
+                  admin: { width: '50%', description: 'Ej. 51987654321. Sale del presupuesto.' },
+                  validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+                    if (typeof valor === 'string' && valor.trim()) return true
+                    if (data?.presupuesto) return true
+                    return 'Hace falta para mandarle el enlace de seguimiento.'
+                  },
                 },
                 {
                   name: 'clienteEmail',
@@ -174,9 +234,15 @@ export const Pedidos: CollectionConfig = {
             {
               name: 'items',
               type: 'array',
-              required: true,
-              minRows: 1,
               label: 'Lineas del pedido',
+              validate: (valor: unknown, { data }: { data: { presupuesto?: unknown } }) => {
+                if (Array.isArray(valor) && valor.length > 0) return true
+                if (data?.presupuesto) return true
+                return 'Agrega al menos una linea, o enlaza el presupuesto del que sale.'
+              },
+              admin: {
+                description: 'Con un presupuesto enlazado sale una linea con su pieza y su precio.',
+              },
               fields: [
                 {
                   name: 'pieza',

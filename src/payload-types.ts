@@ -476,9 +476,13 @@ export interface Presupuesto {
       }[]
     | null;
   /**
-   * Vacío = se usa el calculado. Para redondear.
+   * Vacío = se usa el calculado. Esto fija el total entero.
    */
   precioManual?: number | null;
+  /**
+   * Se suma al total. En negativo es un descuento: -50 le rebaja cincuenta soles. En positivo redondea hacia arriba. El IGV se recalcula solo.
+   */
+  ajuste?: number | null;
   precioUnitario?: number | null;
   mezclaResina?: number | null;
   mezclaFilamento?: number | null;
@@ -1214,6 +1218,7 @@ export interface PresupuestosSelect<T extends boolean = true> {
         id?: T;
       };
   precioManual?: T;
+  ajuste?: T;
   precioUnitario?: T;
   mezclaResina?: T;
   mezclaFilamento?: T;
