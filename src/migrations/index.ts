@@ -19,6 +19,8 @@ import * as migration_20261205_030605_eleccion_de_la_web from './20261205_030605
 import * as migration_20261205_030615_sin_estimado_stl from './20261205_030615_sin_estimado_stl';
 import * as migration_20261205_032514_titulo_opcional from './20261205_032514_titulo_opcional';
 import * as migration_20261205_041500_incluye_por_defecto from './20261205_041500_incluye_por_defecto';
+import * as migration_20261205_043919_cuando_aplica_columna from './20261205_043919_cuando_aplica_columna';
+import * as migration_20261205_060000_cuando_aplica from './20261205_060000_cuando_aplica';
 
 export const migrations = [
   {
@@ -119,11 +121,21 @@ export const migrations = [
   {
     up: migration_20261205_032514_titulo_opcional.up,
     down: migration_20261205_032514_titulo_opcional.down,
-    name: '20261205_032514_titulo_opcional'
+    name: '20261205_032514_titulo_opcional',
   },
   {
     up: migration_20261205_041500_incluye_por_defecto.up,
     down: migration_20261205_041500_incluye_por_defecto.down,
-    name: '20261205_041500_incluye_por_defecto'
+    name: '20261205_041500_incluye_por_defecto',
+  },
+  {
+    up: migration_20261205_043919_cuando_aplica_columna.up,
+    down: migration_20261205_043919_cuando_aplica_columna.down,
+    name: '20261205_043919_cuando_aplica_columna',
+  },
+  {
+    up: migration_20261205_060000_cuando_aplica.up,
+    down: migration_20261205_060000_cuando_aplica.down,
+    name: '20261205_060000_cuando_aplica'
   },
 ];

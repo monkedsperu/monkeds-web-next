@@ -12,6 +12,15 @@
 
 export type Tamano = 'chica' | 'mediana' | 'grande'
 
+/**
+ * Que parte del trabajo se hace.
+ *
+ * No todos los encargos son la pieza entera: unos traen la figura ya
+ * impresa para que se la pintemos, y otros solo quieren el bulto impreso
+ * porque pintan ellos.
+ */
+export type Trabajo = 'completo' | 'impresion' | 'pintado'
+
 /** Lo que se configura una vez y vale para todos los presupuestos. */
 export type Tarifas = {
   tipoCambio: number
@@ -50,6 +59,8 @@ export type Proyecto = {
   horasFilamento: number
   horasTrabajo: number
   tamano: Tamano
+  /** Por defecto, la pieza entera. */
+  trabajo?: Trabajo
   /** Cuántas iguales. Multiplica material y horas, no los insumos fijos. */
   cantidad: number
 }
@@ -209,7 +220,11 @@ export function costear(
   lineas.push(
     { concepto: `Margen por fallas (${t.pctFallas}%)`, monto: r2(material * (t.pctFallas / 100)) },
     { concepto: 'Insumos de taller', monto: r2(t.insumosTaller) },
-    { concepto: 'Pinturas y acabados', monto: r2(tam.pinturas * unidades) },
+    // Las pinturas solo si se pinta: en un encargo de solo impresion el
+    // cliente pinta el mismo, y cobrarselas es cobrar lo que no se gasta.
+    ...(p.trabajo === 'impresion'
+      ? []
+      : [{ concepto: 'Pinturas y acabados', monto: r2(tam.pinturas * unidades) }]),
     { concepto: 'Empaque', monto: r2(tam.packaging * unidades) },
     { concepto: 'Depreciación de equipos', monto: r2(depreciacion) },
     { concepto: 'Consumo eléctrico', monto: r2(electricidad) },
@@ -263,8 +278,11 @@ export function costear(
     lineas,
     grupos: {
       materiales: r2(
-        material + material * (t.pctFallas / 100) + t.insumosTaller +
-          tam.pinturas * unidades + tam.packaging * unidades,
+        material +
+          material * (t.pctFallas / 100) +
+          t.insumosTaller +
+          (p.trabajo === 'impresion' ? 0 : tam.pinturas * unidades) +
+          tam.packaging * unidades,
       ),
       luz: r2(electricidad),
       maquina: r2(depreciacion),

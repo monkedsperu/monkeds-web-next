@@ -1,6 +1,7 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, PayloadRequest } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
-import { adicionalesDe, costear, tarifasDesdeGlobal, type Tamano } from '@/lib/costeo'
+import { adicionalesDe, costear, tarifasDesdeGlobal, type Tamano, type Trabajo } from '@/lib/costeo'
+import { incluyeSegunTrabajo, trabajoDesdeServicio } from '@/lib/trabajo'
 import { dia, rotulo } from '@/lib/etiqueta'
 
 /**
@@ -14,6 +15,21 @@ import { dia, rotulo } from '@/lib/etiqueta'
  * no pasa por la API: lo sirve una página que busca por token y enseña
  * únicamente los campos que le competen.
  */
+/**
+ * Escribe en el presupuesto la lista de "que incluye" que le toca.
+ *
+ * Se escribe, no se aplica al pintar el PDF: esta es la pantalla donde
+ * se decide la pieza y donde hay que poder quitar o añadir puntos. Y se
+ * recorta segun lo que se vaya a hacer, para no prometerle impresion a
+ * quien trae su figura ya impresa.
+ */
+async function ponerIncluye(data: Record<string, unknown>, req: PayloadRequest) {
+  if ((data.incluye as unknown[] | undefined)?.length) return
+  const costos = await req.payload.findGlobal({ slug: 'costos', req })
+  const trabajo = (data.trabajo as Trabajo) ?? 'completo'
+  data.incluye = incluyeSegunTrabajo(costos.incluye, trabajo).map((x) => ({ punto: x.punto }))
+}
+
 export const Presupuestos: CollectionConfig = {
   slug: 'presupuestos',
   labels: { singular: 'Presupuesto', plural: 'Presupuestos' },
@@ -47,12 +63,10 @@ export const Presupuestos: CollectionConfig = {
          * añadir "cupula de acrilico" si la lleva. Una lista que se
          * aplica por detras al pintar el PDF no se puede recortar.
          */
-        if (operation === 'create' && data && !data.incluye?.length) {
-          const costos = await req.payload.findGlobal({ slug: 'costos', req })
-          data.incluye = (costos.incluye ?? []).map((x) => ({ punto: x.punto }))
+        if (!data?.cotizacion) {
+          if (operation === 'create' && data) await ponerIncluye(data, req)
+          return data
         }
-
-        if (!data?.cotizacion) return data
         const id =
           typeof data.cotizacion === 'object'
             ? (data.cotizacion as { id: number }).id
@@ -61,6 +75,11 @@ export const Presupuestos: CollectionConfig = {
           .findByID({ collection: 'solicitudes', id, depth: 0, req })
           .catch(() => null)
         if (!s) return data
+
+        // Lo que pidio por la web decide que se hace y, con ello, que se
+        // le promete y que se le cobra.
+        if (operation === 'create' && s.servicio) data.trabajo = trabajoDesdeServicio(s.servicio)
+        if (operation === 'create') await ponerIncluye(data, req)
 
         // Un titulo para poder guardar; se cambia en cuanto se sabe que es.
         if (!data.titulo) data.titulo = `Para ${s.contactoNombre ?? 'un cliente'}`
@@ -116,6 +135,7 @@ export const Presupuestos: CollectionConfig = {
             horasFilamento: data.horasFilamento ?? 0,
             horasTrabajo: data.horasTrabajo ?? 0,
             tamano: (data.tamano ?? 'chica') as Tamano,
+            trabajo: (data.trabajo ?? 'completo') as Trabajo,
             cantidad: data.cantidad ?? 1,
           },
           tarifasDesdeGlobal(costos as unknown as Record<string, unknown>),
@@ -259,6 +279,22 @@ export const Presupuestos: CollectionConfig = {
                 description:
                   'Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.',
               },
+            },
+            {
+              name: 'trabajo',
+              type: 'select',
+              required: true,
+              defaultValue: 'completo',
+              label: 'Que hacemos',
+              admin: {
+                description:
+                  'Decide que se cobra y que se le promete. En solo impresion no se cobran pinturas ni se promete pintado; en solo pintado no se promete imprimir. Si viene de la web, lo que pidio alli.',
+              },
+              options: [
+                { label: 'La pieza entera', value: 'completo' },
+                { label: 'Solo impresion - la pinta el', value: 'impresion' },
+                { label: 'Solo pintado - trae su figura', value: 'pintado' },
+              ],
             },
             {
               name: 'titulo',

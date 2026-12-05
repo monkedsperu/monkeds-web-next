@@ -10,6 +10,8 @@
 import assert from 'node:assert/strict'
 import { costear, type Proyecto, type Tarifas } from './costeo'
 
+const r2 = (n: number) => Math.round(n * 100) / 100
+
 const TARIFAS: Tarifas = {
   tipoCambio: 3.5,
 
@@ -146,3 +148,30 @@ console.log('costeo: extras y envio tambien cuadran. Con LED y Lima:', conExtras
 }
 
 console.log('costeo: precio forzado y los cuatro montones del coste')
+
+// ── Que parte del trabajo se hace ───────────────────────────────────────
+{
+  const completo = costear(HOJA, TARIFAS)
+  const soloImpresion = costear({ ...HOJA, trabajo: 'impresion' }, TARIFAS)
+  const soloPintado = costear({ ...HOJA, trabajo: 'pintado' }, TARIFAS)
+
+  // Sin pintar no se cobran las pinturas: el cliente las pone el.
+  assert.ok(
+    soloImpresion.subtotal < completo.subtotal,
+    `impresion ${soloImpresion.subtotal} deberia costar menos que completo ${completo.subtotal}`,
+  )
+  assert.ok(!soloImpresion.lineas.some((l) => /pintura/i.test(l.concepto)))
+  assert.strictEqual(
+    r2(completo.grupos.materiales - soloImpresion.grupos.materiales),
+    TARIFAS.porTamano.chica.pinturas,
+  )
+
+  // Pintando si se cobran, aunque la resina la haya puesto otro.
+  assert.ok(soloPintado.lineas.some((l) => /pintura/i.test(l.concepto)))
+  assert.strictEqual(soloPintado.subtotal, completo.subtotal)
+
+  // Sin decir nada, la pieza entera.
+  assert.strictEqual(costear({ ...HOJA, trabajo: 'completo' }, TARIFAS).subtotal, completo.subtotal)
+}
+
+console.log('costeo: solo impresion no paga pinturas')

@@ -404,6 +404,10 @@ export interface Presupuesto {
    * Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.
    */
   cotizacion?: (number | null) | Solicitude;
+  /**
+   * Decide que se cobra y que se le promete. En solo impresion no se cobran pinturas ni se promete pintado; en solo pintado no se promete imprimir. Si viene de la web, lo que pidio alli.
+   */
+  trabajo: 'completo' | 'impresion' | 'pintado';
   titulo?: string | null;
   cliente?: string | null;
   clienteWhatsapp?: string | null;
@@ -444,7 +448,7 @@ export interface Presupuesto {
   descripcion?: string | null;
   imagen?: (number | null) | Media;
   /**
-   * Vacío = la lista por defecto de Costos de producción.
+   * Viene puesto al crear el presupuesto. Quita aquí lo que esta pieza no lleve y añade lo que sí: la cotización se lleva esta lista tal cual, y es lo que lee el cliente.
    */
   incluye?:
     | {
@@ -505,7 +509,7 @@ export interface Cotizacione {
    */
   presupuesto?: (number | null) | Presupuesto;
   /**
-   * Opcional, y solo para dejar constancia: si este cliente empezo rellenando el formulario de "Arma tu pedido", enlazalo aqui y quedan atados. No cambia nada del precio.
+   * Se hereda del presupuesto si el trabajo empezo en la web. Solo deja constancia: no cambia nada del precio.
    */
   solicitud?: (number | null) | Solicitude;
   /**
@@ -539,7 +543,7 @@ export interface Cotizacione {
       }[]
     | null;
   /**
-   * Vacio = los puntos por defecto de Costos de produccion.
+   * Se copia de Utilitarios > Costos de produccion al crear la cotizacion. Borra lo que no aplique: una pieza impresa de un STL comprado no lleva modelado, y decirle al cliente que si es mentirle. Lo que quites no vuelve.
    */
   incluye?:
     | {
@@ -630,6 +634,9 @@ export interface Pedido {
   fechaEntrega?: string | null;
   tracking?: string | null;
   notaCliente?: string | null;
+  /**
+   * Solo para un pedido que no venga de una cotizacion.
+   */
   costoEnvio?: number | null;
   adelantoPct?: ('30' | '50' | '100') | null;
   subtotal?: number | null;
@@ -1114,6 +1121,7 @@ export interface PresupuestosSelect<T extends boolean = true> {
   precioFinal?: T;
   token?: T;
   cotizacion?: T;
+  trabajo?: T;
   titulo?: T;
   cliente?: T;
   clienteWhatsapp?: T;
@@ -1731,11 +1739,15 @@ export interface Costo {
    */
   validezDias: number;
   /**
-   * Aparece en el PDF. En cada presupuesto puedes cambiarlo.
+   * Esta lista se copia a cada cotizacion nueva, y ahi puedes quitar o añadir lo que haga falta sin tocar esta. "Obtencion del modelo" vale igual si lo modelas tu que si lo compras, asi que no hay que borrarlo en cada pieza.
    */
   incluye?:
     | {
         punto: string;
+        /**
+         * Un encargo de solo pintado no lleva los puntos de impresion, y al reves.
+         */
+        cuando: 'siempre' | 'impresion' | 'pintado';
         id?: string | null;
       }[]
     | null;
@@ -1942,6 +1954,7 @@ export interface CostosSelect<T extends boolean = true> {
     | T
     | {
         punto?: T;
+        cuando?: T;
         id?: T;
       };
   condiciones?: T;

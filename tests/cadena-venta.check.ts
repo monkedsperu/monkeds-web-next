@@ -44,6 +44,7 @@ try {
     collection: 'presupuestos',
     data: {
       estado: 'borrador',
+      trabajo: 'completo',
       titulo: 'Desde la web',
       tamano: 'chica',
       cantidad: 1,
@@ -65,6 +66,7 @@ try {
     collection: 'presupuestos',
     data: {
       estado: 'borrador',
+      trabajo: 'completo',
       titulo: 'Cadena de prueba',
       cliente: 'Cliente de prueba',
       clienteWhatsapp: '51999888777',
@@ -93,6 +95,48 @@ try {
   assert.ok(
     (presu.incluye ?? []).some((x) => /obtenci/i.test(x.punto ?? '')),
     'y empieza por la obtencion del modelo',
+  )
+
+  /*
+   * A quien trae su figura no se le promete imprimirla, ni se le cobran
+   * las pinturas a quien pinta el mismo.
+   */
+  const soloPintado = await payload.create({
+    collection: 'presupuestos',
+    data: {
+      estado: 'borrador',
+      trabajo: 'pintado',
+      titulo: 'Solo pintado',
+      tamano: 'mediana',
+      cantidad: 1,
+      horasTrabajo: 6,
+    },
+    overrideAccess: true,
+  })
+  apuntar('presupuestos', soloPintado.id as number)
+  const puntos = (soloPintado.incluye ?? []).map((x) => x.punto ?? '')
+  assert.ok(!puntos.some((t) => /impresi/i.test(t)), `no deberia prometer impresion: ${puntos}`)
+  assert.ok(puntos.some((t) => /pintado/i.test(t)), 'pero si el pintado')
+
+  const soloImpresion = await payload.create({
+    collection: 'presupuestos',
+    data: {
+      estado: 'borrador',
+      trabajo: 'impresion',
+      titulo: 'Solo impresion',
+      tamano: 'mediana',
+      cantidad: 1,
+      horasTrabajo: 6,
+    },
+    overrideAccess: true,
+  })
+  apuntar('presupuestos', soloImpresion.id as number)
+  const puntos2 = (soloImpresion.incluye ?? []).map((x) => x.punto ?? '')
+  assert.ok(!puntos2.some((t) => /pintado/i.test(t)), 'no deberia prometer pintado')
+  // Y sin pintar, tampoco se cobran las pinturas.
+  assert.ok(
+    (soloImpresion.subtotal ?? 0) < (soloPintado.subtotal ?? 0),
+    `impresion ${soloImpresion.subtotal} deberia costar menos que pintado ${soloPintado.subtotal}`,
   )
 
   assert.ok(presu.etiqueta?.startsWith('Presupuesto - '), presu.etiqueta ?? '')

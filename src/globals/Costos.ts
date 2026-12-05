@@ -238,14 +238,38 @@ export const Costos: GlobalConfig = {
               'Esta lista se copia a cada cotizacion nueva, y ahi puedes quitar o añadir lo que haga falta sin tocar esta. "Obtencion del modelo" vale igual si lo modelas tu que si lo compras, asi que no hay que borrarlo en cada pieza.',
           },
           defaultValue: [
-            { punto: 'Obtención del modelo 3D' },
-            { punto: 'Impresión en resina de alta definición' },
-            { punto: 'Limpieza, curado y lijado de capas' },
-            { punto: 'Pintado a mano con pinturas de modelismo' },
-            { punto: 'Base o peana según lo acordado' },
-            { punto: 'Empaque protegido para transporte' },
+            { punto: 'Obtención del modelo 3D', cuando: 'impresion' },
+            { punto: 'Impresión en resina de alta definición', cuando: 'impresion' },
+            { punto: 'Limpieza, curado y lijado de capas', cuando: 'impresion' },
+            { punto: 'Pintado a mano con pinturas de modelismo', cuando: 'pintado' },
+            { punto: 'Base o peana según lo acordado', cuando: 'siempre' },
+            { punto: 'Empaque protegido para transporte', cuando: 'siempre' },
           ],
-          fields: [{ name: 'punto', type: 'text', required: true }],
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                { name: 'punto', type: 'text', required: true, admin: { width: '65%' } },
+                {
+                  name: 'cuando',
+                  type: 'select',
+                  required: true,
+                  defaultValue: 'siempre',
+                  label: 'Cuando aplica',
+                  admin: {
+                    width: '35%',
+                    description:
+                      'Un encargo de solo pintado no lleva los puntos de impresion, y al reves.',
+                  },
+                  options: [
+                    { label: 'Siempre', value: 'siempre' },
+                    { label: 'Si hay impresion', value: 'impresion' },
+                    { label: 'Si hay pintado', value: 'pintado' },
+                  ],
+                },
+              ],
+            },
+          ],
         },
         {
           name: 'condiciones',
