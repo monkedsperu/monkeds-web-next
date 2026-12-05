@@ -198,6 +198,23 @@ try {
     'lo que se borra no vuelve al guardar',
   )
 
+  // La nota libre nace visible: lo normal es escribirla para que la lea.
+  const conNota = await payload.update({
+    collection: 'cotizaciones',
+    id: cot.id,
+    data: { nota: 'La capa va suelta, se pone y se quita.' },
+    overrideAccess: true,
+  })
+  assert.strictEqual(conNota.notaVisible, true, 'por defecto se le enseña')
+  const callada = await payload.update({
+    collection: 'cotizaciones',
+    id: cot.id,
+    data: { notaVisible: false },
+    overrideAccess: true,
+  })
+  assert.strictEqual(callada.nota, conNota.nota, 'apagarla no borra el texto')
+  assert.strictEqual(callada.notaVisible, false)
+
   assert.ok(cot.etiqueta?.startsWith('Cotizacion - '), cot.etiqueta ?? '')
   assert.ok(cot.etiqueta?.includes('S/'), 'y su rotulo lleva el monto')
 

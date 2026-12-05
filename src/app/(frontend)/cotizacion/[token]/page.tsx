@@ -207,7 +207,16 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
       </section>
 
       <div className={cols(puntos.length > 0 && hayPagos)}>
-        {puntos.length > 0 && (
+        {/* Despues del total: lo que matiza el precio se lee ahi, no al final.
+          La bandera manda, porque la misma nota sirve de apunte interno. */}
+      {p.nota && p.notaVisible !== false && (
+        <section>
+          <h2 className="presu__h2">Nota</h2>
+          <p className="presu__cond">{p.nota}</p>
+        </section>
+      )}
+
+      {puntos.length > 0 && (
           <section>
             <h2 className="presu__h2">Qué incluye</h2>
             <ul className="presu__lista">

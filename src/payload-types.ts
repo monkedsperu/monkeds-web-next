@@ -543,6 +543,14 @@ export interface Cotizacione {
       }[]
     | null;
   /**
+   * Para lo que no cabe en el resto: un acuerdo al que llegaron, una advertencia sobre el color, lo que no entra en el precio. Sale en el documento del cliente salvo que apagues la casilla de abajo.
+   */
+  nota?: string | null;
+  /**
+   * Apagala para dejarla como apunte tuyo. El texto se guarda igual; simplemente no sale en el documento.
+   */
+  notaVisible?: boolean | null;
+  /**
    * Se copia de Utilitarios > Costos de produccion al crear la cotizacion. Borra lo que no aplique: una pieza impresa de un STL comprado no lleva modelado, y decirle al cliente que si es mentirle. Lo que quites no vuelve.
    */
   incluye?:
@@ -1201,6 +1209,8 @@ export interface CotizacionesSelect<T extends boolean = true> {
         monto?: T;
         id?: T;
       };
+  nota?: T;
+  notaVisible?: T;
   incluye?:
     | T
     | {

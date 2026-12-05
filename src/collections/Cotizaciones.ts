@@ -341,6 +341,26 @@ export const Cotizaciones: CollectionConfig = {
               ],
             },
             {
+              name: 'nota',
+              type: 'textarea',
+              label: 'Nota',
+              admin: {
+                description:
+                  'Para lo que no cabe en el resto: un acuerdo al que llegaron, una advertencia sobre el color, lo que no entra en el precio. Sale en el documento del cliente salvo que apagues la casilla de abajo.',
+              },
+            },
+            {
+              name: 'notaVisible',
+              type: 'checkbox',
+              defaultValue: true,
+              label: 'Enseñarle la nota al cliente',
+              admin: {
+                condition: (_, hermanos) => Boolean(hermanos?.nota),
+                description:
+                  'Apagala para dejarla como apunte tuyo. El texto se guarda igual; simplemente no sale en el documento.',
+              },
+            },
+            {
               name: 'incluye',
               type: 'array',
               label: 'Que incluye',
