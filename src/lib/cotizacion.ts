@@ -18,6 +18,8 @@ export function altoBaseCm(altoFiguraCm: number, recargo: number) {
 }
 
 export type EstadoCotizacion = {
+  /** Que parte del trabajo se encarga. */
+  servicio?: 'completo' | 'impresion' | 'pintado'
   personajes: number
   escala: number
   base: string
@@ -38,7 +40,29 @@ export function calcular(precios: Precio, c: EstadoCotizacion) {
   const factorExtra = precios.factorPersonajeExtra ?? 0.8
   const figuras = (esc?.precioBase ?? 0) * (1 + (c.personajes - 1) * factorExtra)
   const escenario = figuras * ((base.recargo ?? 0) / 100)
-  const conAcabado = (figuras + escenario) * (acabado.factor ?? 1)
+
+  /*
+   * Que parte del precio se cobra.
+   *
+   * El precio de catalogo es la pieza entera. Quien solo quiere el bulto
+   * impreso no paga el pintado, y quien trae su figura no paga la
+   * impresion: cada uno paga su parte, con los porcentajes de Precios de
+   * referencia.
+   *
+   * Y el nivel de acabado solo multiplica si alguien va a pintar: en un
+   * encargo de solo impresion no significa nada.
+   */
+  // Sin decir nada, la pieza entera: es lo que pedia todo el mundo antes
+  // de que se pudiera elegir, y lo que mas se pide.
+  const servicio = c.servicio ?? 'completo'
+  const parte =
+    servicio === 'impresion'
+      ? (precios.pctSoloImpresion ?? 45) / 100
+      : servicio === 'pintado'
+        ? (precios.pctSoloPintado ?? 55) / 100
+        : 1
+  const pinta = servicio !== 'impresion'
+  const conAcabado = (figuras + escenario) * parte * (pinta ? (acabado.factor ?? 1) : 1)
   const intercambiables = c.piezasExtra * (precios.piezaIntercambiable ?? 0)
   const extras = c.extras.reduce(
     (s, k) => s + ((precios.extras ?? []).find((e) => e.clave === k)?.precio ?? 0),
@@ -54,13 +78,18 @@ export function calcular(precios: Precio, c: EstadoCotizacion) {
 
   const margen = (precios.margenEstimado ?? 8) / 100
   const pctAdelanto = total > (precios.umbralAdelanto30 ?? 1000) ? 30 : 50
+  // Medio trabajo, menos semanas: imprimir sin pintar o pintar algo que
+  // ya esta impreso se entrega antes, y prometerlo tarde no ayuda a nadie.
   const semanas =
-    3 +
+    (servicio === 'completo' ? 3 : 2) +
     (c.personajes - 1) +
-    (c.acabado === 'premium' ? 2 : c.acabado === 'medio' ? 1 : 0) +
+    (pinta ? (c.acabado === 'premium' ? 2 : c.acabado === 'medio' ? 1 : 0) : 0) +
     (c.base === 'diorama' ? 2 : c.base === 'escenario' ? 1 : 0)
 
   return {
+    servicio,
+    /** Lo que se cobra de la pieza, ya con su parte aplicada. */
+    parte,
     esc,
     altoFigura,
     altoBase,

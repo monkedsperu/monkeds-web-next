@@ -15,6 +15,37 @@ export const Precios: GlobalConfig = {
   hooks: { afterChange: [() => void revalidar('/servicios', '/cotizar')] },
   fields: [
     {
+      type: 'row',
+      fields: [
+        {
+          name: 'pctSoloImpresion',
+          type: 'number',
+          defaultValue: 45,
+          min: 1,
+          max: 99,
+          label: 'Solo impresion (% del precio)',
+          admin: {
+            width: '50%',
+            description:
+              'Que parte del precio de catalogo es imprimir. El cliente pinta el, asi que no paga el pintado.',
+          },
+        },
+        {
+          name: 'pctSoloPintado',
+          type: 'number',
+          defaultValue: 55,
+          min: 1,
+          max: 99,
+          label: 'Solo pintado (% del precio)',
+          admin: {
+            width: '50%',
+            description:
+              'Que parte es pintar. El cliente trae su figura, asi que no paga la impresion. Entre los dos suelen sumar algo mas de 100: montar y empacar se hace en los dos casos.',
+          },
+        },
+      ],
+    },
+    {
       name: 'escalas',
       type: 'array',
       label: 'Figura completa por escala',

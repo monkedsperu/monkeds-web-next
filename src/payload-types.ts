@@ -1596,6 +1596,14 @@ export interface Portada {
 export interface Precio {
   id: number;
   /**
+   * Que parte del precio de catalogo es imprimir. El cliente pinta el, asi que no paga el pintado.
+   */
+  pctSoloImpresion?: number | null;
+  /**
+   * Que parte es pintar. El cliente trae su figura, asi que no paga la impresion. Entre los dos suelen sumar algo mas de 100: montar y empacar se hace en los dos casos.
+   */
+  pctSoloPintado?: number | null;
+  /**
    * Precio "desde" con base básica. 1/6 y 1/10 son tus números reales; 1/8 y 1/4 son estimados, corrigelos.
    */
   escalas?:
@@ -1848,6 +1856,8 @@ export interface PortadaSelect<T extends boolean = true> {
  * via the `definition` "precios_select".
  */
 export interface PreciosSelect<T extends boolean = true> {
+  pctSoloImpresion?: T;
+  pctSoloPintado?: T;
   escalas?:
     | T
     | {

@@ -75,6 +75,15 @@ export async function POST(req: Request) {
       acabado: deLista(e.acabado, ['basico', 'medio', 'premium']),
       envio: deLista(e.envio, ['lima', 'provincia', 'recojo']),
       escala: deLista(e.escala, ['1/4', '1/6', '1/8', '1/10']),
+      /*
+       * El servicio que eligio en la calculadora manda sobre el del
+       * formulario: es la decision que tomo mirando precios. "Completo"
+       * se llama "figura" en la coleccion, que es como se llamaba antes
+       * de que la calculadora preguntara nada.
+       */
+      servicio: ((v) => (v === 'completo' ? 'figura' : v))(
+        deLista(e.servicio, ['completo', 'impresion', 'pintado']),
+      ),
     } as {
       personajes?: number
       alturaCm?: number
@@ -83,8 +92,19 @@ export async function POST(req: Request) {
       acabado?: 'basico' | 'medio' | 'premium'
       envio?: 'lima' | 'provincia' | 'recojo'
       escala?: '1/4' | '1/6' | '1/8' | '1/10'
+      servicio?: 'figura' | 'impresion' | 'pintado'
     }
   }
+
+  /*
+   * Quita las claves vacias antes de esparcirlas.
+   *
+   * Esparcir { servicio: undefined } no deja el valor anterior: lo pisa
+   * con undefined. Sin esto, una peticion que no venga de la calculadora
+   * borraria el servicio que mando el formulario, y es obligatorio.
+   */
+  const soloLoQueHay = <T extends Record<string, unknown>>(o: T) =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>
 
   const soles = (v: unknown) => {
     const n = Number(v)
@@ -112,6 +132,7 @@ export async function POST(req: Request) {
     overrideAccess: true, // la colección está cerrada; esta ruta es la que valida
     data: {
       estado: 'nueva',
+      // Por si la calculadora no mando nada; abajo lo pisa si lo hizo.
       servicio,
       contactoNombre: nombre,
       contactoWhatsapp: whatsapp,
@@ -123,7 +144,7 @@ export async function POST(req: Request) {
       estimadoHasta: soles(cuerpo.estimadoHasta),
       // Lo que marco en la calculadora. Cada valor se limpia contra su
       // lista: lo que mande el navegador no entra tal cual a la base.
-      ...eleccionLimpia(cuerpo.eleccion),
+      ...soloLoQueHay(eleccionLimpia(cuerpo.eleccion)),
       notasInternas: `Enviado desde la web. IP ${ip}.`,
     },
   })

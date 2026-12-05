@@ -8,6 +8,13 @@ import type { Precio } from '@/payload-types'
 import { ALTO_MAX, calcular, MARCAS, type EstadoCotizacion } from '@/lib/cotizacion'
 import { Escena } from './Escena'
 
+/** Las tres formas de encargar una pieza. */
+const SERVICIOS = [
+  { clave: 'completo' as const, nombre: 'La figura entera', detalle: 'La imprimimos y la pintamos' },
+  { clave: 'impresion' as const, nombre: 'Solo impresión', detalle: 'Te la damos en crudo, la pintas tú' },
+  { clave: 'pintado' as const, nombre: 'Solo pintado', detalle: 'Tú traes la figura, la pintamos' },
+]
+
 export function Cotizador({
   precios,
   whatsapp,
@@ -21,6 +28,7 @@ export function Cotizador({
   const idxPorDefecto = Math.max(0, escalas.findIndex((e) => e.escala === '1/6'))
 
   const [c, setC] = useState<EstadoCotizacion>({
+    servicio: 'completo',
     personajes: 1,
     escala: idxPorDefecto,
     base: precios.bases?.[0]?.clave ?? 'peana',
@@ -59,6 +67,8 @@ export function Cotizador({
           .filter(Boolean)
           .join(', ')}\n`
       : '') +
+    `• Servicio: ${SERVICIOS.find((v) => v.clave === c.servicio)?.nombre}
+` +
     `• Envío: ${r.envio.nombre}${r.costoEnvio ? ` (${soles(r.costoEnvio)})` : ''}\n` +
     `• Estimado: ${soles(r.desde)} – ${soles(r.hasta)}\n\n` +
     'El personaje que quiero es:'
@@ -68,7 +78,29 @@ export function Cotizador({
     <div className="cotizador">
       <div className="form">
         <div className="campo">
-          <span className="campo__t">1. ¿Cuántos personajes?</span>
+          <span className="campo__t">1. ¿Qué necesitas?</span>
+          <span className="campo__d">
+            Si ya tienes la figura impresa, o si prefieres pintarla tú, pagas solo la parte que
+            hacemos nosotros.
+          </span>
+          <div className="tarjetas">
+            {SERVICIOS.map((v) => (
+              <button
+                key={v.clave}
+                className="op"
+                type="button"
+                aria-pressed={c.servicio === v.clave}
+                onClick={() => set({ servicio: v.clave })}
+              >
+                <span className="op__t">{v.nombre}</span>
+                <span className="op__d">{v.detalle}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="campo">
+          <span className="campo__t">2. ¿Cuántos personajes?</span>
           <span className="campo__d">
             Cada personaje extra se trabaja aparte, pero comparte la base y el montaje.
           </span>
@@ -83,7 +115,7 @@ export function Cotizador({
 
         <div className="campo">
           <span className="campo__t">
-            2. ¿Qué tamaño? <i>~{altoCm} cm el personaje</i>
+            3. ¿Qué tamaño? <i>~{altoCm} cm el personaje</i>
           </span>
           <span className="campo__d">
             La escala mide al personaje, de la planta del pie a la cabeza. La base va debajo y
@@ -107,7 +139,7 @@ export function Cotizador({
         </div>
 
         <div className="campo">
-          <span className="campo__t">3. ¿Cómo es la base?</span>
+          <span className="campo__t">4. ¿Cómo es la base?</span>
           <span className="campo__d">Desde una peana lisa hasta un escenario con ambientación.</span>
           <div className="tarjetas">
             {(precios.bases ?? []).map((b) => (
@@ -126,8 +158,8 @@ export function Cotizador({
           </div>
         </div>
 
-        <div className="campo">
-          <span className="campo__t">4. Nivel de acabado</span>
+        <div className="campo" hidden={c.servicio === 'impresion'}>
+          <span className="campo__t">5. Nivel de acabado</span>
           <div className="tarjetas">
             {(precios.acabados ?? []).map((a) => (
               <button
@@ -146,7 +178,7 @@ export function Cotizador({
 
         <div className="campo">
           <span className="campo__t">
-            5. Piezas intercambiables <i>{soles(precios.piezaIntercambiable ?? 0)} c/u</i>
+            6. Piezas intercambiables <i>{soles(precios.piezaIntercambiable ?? 0)} c/u</i>
           </span>
           <span className="campo__d">
             Cabezas, manos o armas de repuesto para cambiarle la pose o el gesto.
@@ -161,7 +193,7 @@ export function Cotizador({
         </div>
 
         <div className="campo">
-          <span className="campo__t">6. Extras</span>
+          <span className="campo__t">7. Extras</span>
           <div className="extras">
             {(precios.extras ?? []).map((e) => (
               <label className="extra" key={e.clave}>
@@ -183,7 +215,7 @@ export function Cotizador({
         </div>
 
         <div className="campo">
-          <span className="campo__t">7. ¿A dónde la enviamos?</span>
+          <span className="campo__t">8. ¿A dónde la enviamos?</span>
           <div className="tarjetas">
             {(precios.envios ?? []).map((v) => (
               <button
@@ -327,6 +359,7 @@ export function Cotizador({
         acabado: c.acabado,
         envio: c.envio,
         escala: r.esc?.escala,
+        servicio: c.servicio,
       }}
     />
     </>

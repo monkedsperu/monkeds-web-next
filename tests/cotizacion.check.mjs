@@ -105,4 +105,36 @@ assert.strictEqual(con({ personajes: 3, acabado: 'premium', base: 'diorama' }).s
   assert.ok(Number.isFinite(vacio.total), 'sin precios configurados no debe dar NaN')
 }
 
+// ── Que parte del trabajo se encarga ───────────────────────────────────
+{
+  const entera = calcular(PRECIOS, base)
+  const impresion = calcular(PRECIOS, { ...base, servicio: 'impresion' })
+  const pintado = calcular(PRECIOS, { ...base, servicio: 'pintado' })
+
+  // Cada uno paga su parte, y nadie paga la entera.
+  assert.ok(impresion.total < entera.total, 'solo impresion cuesta menos')
+  assert.ok(pintado.total < entera.total, 'solo pintado cuesta menos')
+
+  // Imprimir es el 45% del precio de la pieza, sin multiplicar por el
+  // acabado: no se pinta, asi que el nivel de acabado no significa nada.
+  const pieza = entera.figuras + entera.escenario
+  assert.ok(
+    Math.abs(impresion.trabajo - impresion.costoEnvio - pieza * 0.45) < 0.01,
+    `impresion ${impresion.trabajo - impresion.costoEnvio} vs ${pieza * 0.45}`,
+  )
+
+  // Y el acabado si cuenta cuando hay alguien pintando.
+  const premium = calcular(PRECIOS, { ...base, servicio: 'pintado', acabado: 'premium' })
+  assert.ok(premium.total > pintado.total, 'el acabado sube el pintado')
+  const premiumSinPintar = calcular(PRECIOS, { ...base, servicio: 'impresion', acabado: 'premium' })
+  assert.strictEqual(premiumSinPintar.total, impresion.total, 'y no toca la impresion sola')
+
+  // Medio trabajo, menos semanas.
+  assert.ok(impresion.semanas < entera.semanas, 'se entrega antes')
+
+  // Sin decir nada, la pieza entera: los pedidos de antes siguen igual.
+  const { servicio: _, ...sinServicio } = base
+  assert.strictEqual(calcular(PRECIOS, sinServicio).total, entera.total)
+}
+
 console.log('OK — el cotizador calcula lo que debe (9 casos)')
