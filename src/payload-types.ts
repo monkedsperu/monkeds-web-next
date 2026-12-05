@@ -404,7 +404,7 @@ export interface Presupuesto {
    * Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.
    */
   cotizacion?: (number | null) | Solicitude;
-  titulo: string;
+  titulo?: string | null;
   cliente?: string | null;
   clienteWhatsapp?: string | null;
   /**

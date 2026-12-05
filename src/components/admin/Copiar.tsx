@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { useAllFormFields, useForm } from '@payloadcms/ui'
 
 /**
@@ -39,29 +38,13 @@ export function useCopiar(
 ) {
   const [estado, dispatchFields] = useAllFormFields()
   const { setModified } = useForm()
-  const params = useSearchParams()
 
   /*
-   * El boton "siguiente paso" de la ficha anterior manda el id por la
-   * URL. Si venimos de ahi, hay que enlazar la relacion antes de nada.
+   * Esto solo entra cuando eliges el origen a mano en el desplegable. Si
+   * vienes del boton "siguiente paso", la ficha ya nacio enlazada y
+   * rellena por el servidor: aqui no queda nada que hacer.
    */
-  const deLaUrl = params?.get('campo') === origen ? params.get('de') : null
-  const yaEnlazado = estado?.[origen]?.value as number | string | undefined
-  /*
-   * Payload registra los campos despues del primer pintado. Despachar
-   * sobre un campo que todavia no existe en el estado no hace nada, y
-   * eso era lo que pasaba: los datos se copiaban pero el desplegable se
-   * quedaba vacio. Hay que esperar a que exista.
-   */
-  const registrado = Boolean(estado && origen in estado)
-
-  useEffect(() => {
-    if (!deLaUrl || !registrado || yaEnlazado) return
-    dispatchFields({ type: 'UPDATE', path: origen, value: Number(deLaUrl) || deLaUrl })
-    setModified(true)
-  }, [deLaUrl, registrado, yaEnlazado, origen, dispatchFields, setModified])
-
-  const id = yaEnlazado ?? deLaUrl ?? undefined
+  const id = estado?.[origen]?.value as number | string | undefined
   const copiado = useRef<number | string | undefined>(undefined)
   /** Lo que se heredo y con que valor, para saber luego si sigue igual. */
   const heredado = useRef(new Map<string, unknown>())

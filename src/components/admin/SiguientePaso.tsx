@@ -1,22 +1,37 @@
 'use client'
 
-import Link from 'next/link'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useDocumentInfo } from '@payloadcms/ui'
 
 /**
- * El boton que lleva al paso siguiente de la venta.
+ * El boton que crea el paso siguiente de la venta, ya enlazado.
  *
- * Sin esto habia cuatro formularios y ningun camino entre ellos: acababas
- * un presupuesto y tenias que acordarte de ir al menu, entrar en
- * Cotizaciones, darle a crear y buscar en un desplegable el presupuesto
- * que acababas de cerrar. Cuatro pasos para continuar lo que ya estabas
- * haciendo.
+ * Crea la ficha en el servidor y abre la que acaba de nacer, en vez de
+ * abrir un formulario vacio e intentar rellenarlo desde el navegador.
  *
- * Pasa el id por la URL; al abrirse, el formulario nuevo se enlaza solo y
- * copia lo que le toca.
+ * Lo segundo es lo que hacia antes y no funcionaba: Payload registra sus
+ * campos despues de pintarlos y el desplegable se quedaba en blanco
+ * aunque el resto se copiara. Creandola en el servidor, los hooks hacen
+ * su trabajo como en cualquier otro guardado y lo que se abre ya esta
+ * entero. Una pieza menos que pueda fallar.
  */
-function Paso({ a, de, texto }: { a: string; de: string; texto: string }) {
+function Paso({
+  a,
+  campo,
+  texto,
+}: {
+  /** Coleccion que se crea. */
+  a: string
+  /** Campo suyo que apunta a esta ficha. */
+  campo: string
+  texto: string
+}) {
   const { id } = useDocumentInfo()
+  const router = useRouter()
+  const [yendo, setYendo] = useState(false)
+  const [error, setError] = useState('')
+
   if (!id) {
     return (
       <div className="field-type">
@@ -24,29 +39,54 @@ function Paso({ a, de, texto }: { a: string; de: string; texto: string }) {
       </div>
     )
   }
+
+  async function crear() {
+    setYendo(true)
+    setError('')
+    try {
+      const r = await fetch(`/api/${a}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ [campo]: id }),
+      })
+      const d = await r.json()
+      if (!r.ok || !d?.doc?.id) throw new Error(d?.errors?.[0]?.message ?? 'No se pudo crear.')
+      router.push(`/admin/collections/${a}/${d.doc.id}`)
+    } catch (e) {
+      setYendo(false)
+      setError(e instanceof Error ? e.message : 'No se pudo crear.')
+    }
+  }
+
   return (
     <div className="field-type">
-      <Link
+      <button
+        type="button"
         className="btn btn--style-primary btn--size-small mk-siguiente"
-        href={`/admin/collections/${a}/create?de=${id}&campo=${de}`}
+        onClick={crear}
+        disabled={yendo}
       >
-        {texto}
-      </Link>
+        {yendo ? 'Creando…' : texto}
+      </button>
+      {error && (
+        <p style={{ fontSize: 11, color: 'var(--theme-error-500)', marginTop: 6 }}>{error}</p>
+      )}
     </div>
   )
 }
 
-/** De la peticion de la web al presupuesto. */
+/** De la solicitud de la web al presupuesto. */
 export function PasoAPresupuesto() {
-  return <Paso a="presupuestos" de="cotizacion" texto="Presupuestar esto →" />
+  return <Paso a="presupuestos" campo="cotizacion" texto="Presupuestar esto →" />
 }
 
 /** Del presupuesto a la cotizacion que se manda. */
 export function PasoACotizacion() {
-  return <Paso a="cotizaciones" de="presupuesto" texto="Hacer la cotización →" />
+  return <Paso a="cotizaciones" campo="presupuesto" texto="Hacer la cotización →" />
 }
 
 /** De la cotizacion aceptada al pedido. */
 export function PasoAPedido() {
-  return <Paso a="pedidos" de="cotizacion" texto="Abrir el pedido →" />
+  return <Paso a="pedidos" campo="cotizacion" texto="Abrir el pedido →" />
 }

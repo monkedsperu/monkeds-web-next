@@ -276,7 +276,7 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
         </p>
       </footer>
 
-      <BotonImprimir whatsapp={cfg.whatsapp} titulo={p.titulo} />
+      <BotonImprimir whatsapp={cfg.whatsapp} titulo={p.titulo ?? 'tu pieza'} />
     </main>
   )
 }

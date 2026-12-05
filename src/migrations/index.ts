@@ -17,6 +17,7 @@ import * as migration_20261204_203000_rotulo_con_fecha from './20261204_203000_r
 import * as migration_20261204_234455_entrega_del_pedido from './20261204_234455_entrega_del_pedido';
 import * as migration_20261205_030605_eleccion_de_la_web from './20261205_030605_eleccion_de_la_web';
 import * as migration_20261205_030615_sin_estimado_stl from './20261205_030615_sin_estimado_stl';
+import * as migration_20261205_032514_titulo_opcional from './20261205_032514_titulo_opcional';
 
 export const migrations = [
   {
@@ -112,6 +113,11 @@ export const migrations = [
   {
     up: migration_20261205_030615_sin_estimado_stl.up,
     down: migration_20261205_030615_sin_estimado_stl.down,
-    name: '20261205_030615_sin_estimado_stl'
+    name: '20261205_030615_sin_estimado_stl',
+  },
+  {
+    up: migration_20261205_032514_titulo_opcional.up,
+    down: migration_20261205_032514_titulo_opcional.down,
+    name: '20261205_032514_titulo_opcional'
   },
 ];

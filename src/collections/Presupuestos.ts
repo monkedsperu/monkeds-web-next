@@ -49,6 +49,8 @@ export const Presupuestos: CollectionConfig = {
           .catch(() => null)
         if (!s) return data
 
+        // Un titulo para poder guardar; se cambia en cuanto se sabe que es.
+        if (!data.titulo) data.titulo = `Para ${s.contactoNombre ?? 'un cliente'}`
         if (!data.cliente && s.contactoNombre) data.cliente = s.contactoNombre
         if (!data.clienteWhatsapp && s.contactoWhatsapp) data.clienteWhatsapp = s.contactoWhatsapp
         // "indeciso" no es una escala: es que no supo cual queria.
@@ -238,7 +240,7 @@ export const Presupuestos: CollectionConfig = {
               name: 'cotizacion',
               type: 'relationship',
               relationTo: 'solicitudes',
-              label: 'Peticion de la web de la que sale',
+              label: 'Solicitud de la web',
               admin: {
                 description:
                   'Si el cliente empezo por el formulario de la web, enlazalo: al lado veras el rango que la calculadora le enseño, para que tu precio caiga cerca y no le des bastante menos ni bastante mas de lo que ya tiene en la cabeza.',
@@ -247,7 +249,11 @@ export const Presupuestos: CollectionConfig = {
             {
               name: 'titulo',
               type: 'text',
-              required: true,
+              validate: (valor: unknown, { data }: { data: { cotizacion?: unknown } }) => {
+                if (typeof valor === 'string' && valor.trim()) return true
+                if (data?.cotizacion) return true
+                return 'Ponle un nombre, aunque sea provisional.'
+              },
               label: 'Qué es',
               admin: { placeholder: 'Dr. Doom escala 1/6 con base de ruinas' },
             },

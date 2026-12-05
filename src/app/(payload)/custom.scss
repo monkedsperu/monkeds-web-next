@@ -457,20 +457,21 @@
 }
 
 /* ── Campos heredados de la ficha anterior ───────────────────────────────
-   Resaltados mientras no los toques: asi se ve de un vistazo que vino
-   solo y que escribiste tu. Al primer tecleo se apaga, porque desde ese
-   momento el valor ya es tuyo. */
+   Pintados mientras no los toques. El verde iba al 7% sobre fondo oscuro
+   y no se veia: hace falta una barra lateral y un fondo que se note, o
+   el aviso no avisa de nada. */
 .mk-heredado {
   position: relative;
+  padding-left: 0.7rem;
+  border-left: 3px solid var(--theme-success-500, #3cb371);
 
   input,
   textarea,
   select,
   .rs__control,
-  .react-select__control,
-  .field-type__wrap > div {
+  .react-select__control {
     border-color: var(--theme-success-500, #3cb371) !important;
-    background: color-mix(in srgb, var(--theme-success-500, #3cb371) 7%, transparent);
+    background: color-mix(in srgb, var(--theme-success-500, #3cb371) 18%, transparent) !important;
   }
 
   .field-label::after {
@@ -482,15 +483,6 @@
     letter-spacing: 0.05em;
     color: var(--theme-success-500, #3cb371);
   }
-}
-
-/* El boton que lleva al paso siguiente: que se vea que es el camino. */
-.mk-siguiente {
-  display: inline-flex !important;
-  width: 100%;
-  justify-content: center;
-  margin: 0 !important;
-  text-decoration: none;
 }
 
 /* ── Tablero de inicio ───────────────────────────────────────────────── */
