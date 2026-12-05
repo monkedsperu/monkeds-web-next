@@ -18,6 +18,7 @@ import * as migration_20261204_234455_entrega_del_pedido from './20261204_234455
 import * as migration_20261205_030605_eleccion_de_la_web from './20261205_030605_eleccion_de_la_web';
 import * as migration_20261205_030615_sin_estimado_stl from './20261205_030615_sin_estimado_stl';
 import * as migration_20261205_032514_titulo_opcional from './20261205_032514_titulo_opcional';
+import * as migration_20261205_041500_incluye_por_defecto from './20261205_041500_incluye_por_defecto';
 
 export const migrations = [
   {
@@ -119,5 +120,10 @@ export const migrations = [
     up: migration_20261205_032514_titulo_opcional.up,
     down: migration_20261205_032514_titulo_opcional.down,
     name: '20261205_032514_titulo_opcional'
+  },
+  {
+    up: migration_20261205_041500_incluye_por_defecto.up,
+    down: migration_20261205_041500_incluye_por_defecto.down,
+    name: '20261205_041500_incluye_por_defecto'
   },
 ];

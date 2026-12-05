@@ -233,9 +233,12 @@ export const Costos: GlobalConfig = {
           name: 'incluye',
           type: 'array',
           label: 'Qué incluye, por defecto',
-          admin: { description: 'Aparece en el PDF. En cada presupuesto puedes cambiarlo.' },
+          admin: {
+            description:
+              'Esta lista se copia a cada cotizacion nueva, y ahi puedes quitar o añadir lo que haga falta sin tocar esta. "Obtencion del modelo" vale igual si lo modelas tu que si lo compras, asi que no hay que borrarlo en cada pieza.',
+          },
           defaultValue: [
-            { punto: 'Modelado y preparación del archivo para impresión' },
+            { punto: 'Obtención del modelo 3D' },
             { punto: 'Impresión en resina de alta definición' },
             { punto: 'Limpieza, curado y lijado de capas' },
             { punto: 'Pintado a mano con pinturas de modelismo' },
