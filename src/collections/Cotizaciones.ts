@@ -69,7 +69,7 @@ export const Cotizaciones: CollectionConfig = {
      * lo pisara seria peor que no copiar nada.
      */
     beforeValidate: [
-      async ({ data, req }) => {
+      async ({ data, req, operation }) => {
         if (!data?.presupuesto) return data
         const id =
           typeof data.presupuesto === 'object'
@@ -118,8 +118,22 @@ export const Cotizaciones: CollectionConfig = {
             ...extras,
           ]
         }
-        if (!data.incluye?.length && p.incluye?.length) {
-          data.incluye = p.incluye.map((x) => ({ punto: x.punto }))
+        /*
+         * Que incluye, escrito aqui como filas de verdad.
+         *
+         * Antes la lista por defecto de Costos de produccion se aplicaba
+         * al pintar el PDF, sin pasar por la cotizacion: el cliente leia
+         * "Modelado y preparacion del archivo" en una pieza impresa de un
+         * STL comprado, y no habia nada que borrar porque no estaba
+         * escrito en ningun sitio.
+         *
+         * Solo al crear. Si luego borras una linea, se queda borrada.
+         */
+        if (operation === 'create' && !data.incluye?.length) {
+          const origen = p.incluye?.length
+            ? p.incluye
+            : ((await req.payload.findGlobal({ slug: 'costos' })).incluye ?? [])
+          data.incluye = origen.map((x) => ({ punto: x.punto }))
         }
         return data
       },
@@ -330,7 +344,10 @@ export const Cotizaciones: CollectionConfig = {
               name: 'incluye',
               type: 'array',
               label: 'Que incluye',
-              admin: { description: 'Vacio = los puntos por defecto de Costos de produccion.' },
+              admin: {
+                description:
+                  'Se copia de Costos de produccion al crear la cotizacion. Borra lo que no aplique: una pieza impresa de un STL comprado no lleva modelado, y decirle al cliente que si es mentirle. Lo que quites no vuelve.',
+              },
               fields: [{ name: 'punto', type: 'text', required: true }],
             },
           ],

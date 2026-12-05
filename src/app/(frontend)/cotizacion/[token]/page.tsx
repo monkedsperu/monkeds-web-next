@@ -65,7 +65,12 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
     getConfiguracion(),
   ])
 
-  const puntos = (p.incluye?.length ? p.incluye : costos.incluye)?.map((x) => x.punto) ?? []
+  /*
+   * Solo lo que diga la cotizacion. La lista por defecto se copia al
+   * crearla, asi que si aqui no hay nada es porque se borro a proposito:
+   * resucitarla desde el global seria desoir al que la borro.
+   */
+  const puntos = p.incluye?.map((x) => x.punto) ?? []
   const hecho = new Date(p.updatedAt)
   const vence = new Date(hecho)
   vence.setDate(vence.getDate() + (costos.validezDias ?? 15))

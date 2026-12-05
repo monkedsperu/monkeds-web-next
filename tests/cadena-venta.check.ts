@@ -120,6 +120,25 @@ try {
   // asi que se acepta cualquiera de las dos formas.
   const idImagen = typeof cot.imagen === 'object' ? cot.imagen?.id : cot.imagen
   assert.strictEqual(idImagen, 1, 'la cotizacion hereda la foto del presupuesto')
+  /*
+   * Que incluye se escribe en la cotizacion al crearla, no se aplica
+   * invisible al pintar el PDF: solo asi se puede borrar lo que no
+   * aplique, y lo borrado se queda borrado.
+   */
+  assert.ok(cot.incluye?.length, 'la cotizacion nace con la lista de que incluye')
+  const sinModelado = (cot.incluye ?? []).filter((x) => !/modelado/i.test(x.punto ?? ''))
+  const recortada = await payload.update({
+    collection: 'cotizaciones',
+    id: cot.id,
+    data: { incluye: sinModelado.map((x) => ({ punto: x.punto })) },
+    overrideAccess: true,
+  })
+  assert.strictEqual(recortada.incluye?.length, sinModelado.length)
+  assert.ok(
+    !(recortada.incluye ?? []).some((x) => /modelado/i.test(x.punto ?? '')),
+    'lo que se borra no vuelve al guardar',
+  )
+
   assert.ok(cot.etiqueta?.startsWith('Cotizacion - '), cot.etiqueta ?? '')
   assert.ok(cot.etiqueta?.includes('S/'), 'y su rotulo lleva el monto')
 
