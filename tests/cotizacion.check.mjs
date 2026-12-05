@@ -132,6 +132,18 @@ assert.strictEqual(con({ personajes: 3, acabado: 'premium', base: 'diorama' }).s
   // Medio trabajo, menos semanas.
   assert.ok(impresion.semanas < entera.semanas, 'se entrega antes')
 
+  /*
+   * Los extras son trabajo de acabado y no se cobran en solo impresion,
+   * aunque sigan elegidos: alguien puede marcarlos y cambiar de servicio
+   * despues, y el precio no puede seguir cobrandolos.
+   */
+  const conExtras = { ...base, extras: Object.keys(PRECIOS.extras ?? {}).length ? [PRECIOS.extras[0].clave] : [] }
+  const enteraExtras = calcular(PRECIOS, conExtras)
+  const impresionExtras = calcular(PRECIOS, { ...conExtras, servicio: 'impresion' })
+  assert.ok(enteraExtras.extras > 0, 'el caso de prueba tiene un extra')
+  assert.strictEqual(impresionExtras.extras, 0, 'en impresion los extras no se cobran')
+  assert.strictEqual(impresionExtras.total, impresion.total, 'ni se cuelan en el total')
+
   // Sin decir nada, la pieza entera: los pedidos de antes siguen igual.
   const { servicio: _, ...sinServicio } = base
   assert.strictEqual(calcular(PRECIOS, sinServicio).total, entera.total)

@@ -40,6 +40,26 @@ export function Cotizador({
   const [animando, setAnimando] = useState(false)
 
   const r = useMemo(() => calcular(precios, c), [precios, c])
+
+  /*
+   * En solo impresion no hay acabado que elegir ni extras que añadir:
+   * son trabajo de pintura. Se quitan del todo, no se ocultan con el
+   * atributo `hidden`, que cualquier `display` del CSS se lo salta.
+   *
+   * Y los numeros de los pasos se calculan, porque una lista que va
+   * 1, 2, 3, 4, 6, 8 parece rota.
+   */
+  const pinta = c.servicio !== 'impresion'
+  const n = {
+    servicio: 1,
+    personajes: 2,
+    tamano: 3,
+    base: 4,
+    acabado: 5,
+    piezas: pinta ? 6 : 5,
+    extras: 7,
+    envio: pinta ? 8 : 6,
+  }
   const altoCm = r.esc?.alturaAprox ?? 30
 
   // Un parpadeo corto al cambiar el total, para que se note que cambió.
@@ -78,7 +98,7 @@ export function Cotizador({
     <div className="cotizador">
       <div className="form">
         <div className="campo">
-          <span className="campo__t">1. ¿Qué necesitas?</span>
+          <span className="campo__t">{n.servicio}. ¿Qué necesitas?</span>
           <span className="campo__d">
             Si ya tienes la figura impresa, o si prefieres pintarla tú, pagas solo la parte que
             hacemos nosotros.
@@ -100,7 +120,7 @@ export function Cotizador({
         </div>
 
         <div className="campo">
-          <span className="campo__t">2. ¿Cuántos personajes?</span>
+          <span className="campo__t">{n.personajes}. ¿Cuántos personajes?</span>
           <span className="campo__d">
             Cada personaje extra se trabaja aparte, pero comparte la base y el montaje.
           </span>
@@ -115,7 +135,7 @@ export function Cotizador({
 
         <div className="campo">
           <span className="campo__t">
-            3. ¿Qué tamaño? <i>~{altoCm} cm el personaje</i>
+            {n.tamano}. ¿Qué tamaño? <i>~{altoCm} cm el personaje</i>
           </span>
           <span className="campo__d">
             La escala mide al personaje, de la planta del pie a la cabeza. La base va debajo y
@@ -139,7 +159,7 @@ export function Cotizador({
         </div>
 
         <div className="campo">
-          <span className="campo__t">4. ¿Cómo es la base?</span>
+          <span className="campo__t">{n.base}. ¿Cómo es la base?</span>
           <span className="campo__d">Desde una peana lisa hasta un escenario con ambientación.</span>
           <div className="tarjetas">
             {(precios.bases ?? []).map((b) => (
@@ -158,8 +178,9 @@ export function Cotizador({
           </div>
         </div>
 
-        <div className="campo" hidden={c.servicio === 'impresion'}>
-          <span className="campo__t">5. Nivel de acabado</span>
+        {pinta && (
+        <div className="campo">
+          <span className="campo__t">{n.acabado}. Nivel de acabado</span>
           <div className="tarjetas">
             {(precios.acabados ?? []).map((a) => (
               <button
@@ -175,10 +196,11 @@ export function Cotizador({
             ))}
           </div>
         </div>
+        )}
 
         <div className="campo">
           <span className="campo__t">
-            6. Piezas intercambiables <i>{soles(precios.piezaIntercambiable ?? 0)} c/u</i>
+            {n.piezas}. Piezas intercambiables <i>{soles(precios.piezaIntercambiable ?? 0)} c/u</i>
           </span>
           <span className="campo__d">
             Cabezas, manos o armas de repuesto para cambiarle la pose o el gesto.
@@ -192,8 +214,9 @@ export function Cotizador({
           />
         </div>
 
+        {pinta && (
         <div className="campo">
-          <span className="campo__t">7. Extras</span>
+          <span className="campo__t">{n.extras}. Extras</span>
           <div className="extras">
             {(precios.extras ?? []).map((e) => (
               <label className="extra" key={e.clave}>
@@ -213,9 +236,10 @@ export function Cotizador({
             ))}
           </div>
         </div>
+        )}
 
         <div className="campo">
-          <span className="campo__t">8. ¿A dónde la enviamos?</span>
+          <span className="campo__t">{n.envio}. ¿A dónde la enviamos?</span>
           <div className="tarjetas">
             {(precios.envios ?? []).map((v) => (
               <button

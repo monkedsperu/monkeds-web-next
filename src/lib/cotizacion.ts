@@ -55,19 +55,27 @@ export function calcular(precios: Precio, c: EstadoCotizacion) {
   // Sin decir nada, la pieza entera: es lo que pedia todo el mundo antes
   // de que se pudiera elegir, y lo que mas se pide.
   const servicio = c.servicio ?? 'completo'
+  const pinta = servicio !== 'impresion'
   const parte =
     servicio === 'impresion'
       ? (precios.pctSoloImpresion ?? 45) / 100
       : servicio === 'pintado'
         ? (precios.pctSoloPintado ?? 55) / 100
         : 1
-  const pinta = servicio !== 'impresion'
   const conAcabado = (figuras + escenario) * parte * (pinta ? (acabado.factor ?? 1) : 1)
   const intercambiables = c.piezasExtra * (precios.piezaIntercambiable ?? 0)
-  const extras = c.extras.reduce(
-    (s, k) => s + ((precios.extras ?? []).find((e) => e.clave === k)?.precio ?? 0),
-    0,
-  )
+  /*
+   * Los extras son trabajo de acabado -luces, cupula, peana especial- y
+   * no se hacen en un encargo de solo impresion. No basta con no
+   * enseñarlos: si alguien elige extras y luego cambia a impresion, el
+   * precio no puede seguir cobrandolos.
+   */
+  const extras = pinta
+    ? c.extras.reduce(
+        (s, k) => s + ((precios.extras ?? []).find((e) => e.clave === k)?.precio ?? 0),
+        0,
+      )
+    : 0
 
   const trabajo = conAcabado + intercambiables + extras
   const costoEnvio = envio.precio ?? 0
