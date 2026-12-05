@@ -39,6 +39,19 @@ export const Presupuestos: CollectionConfig = {
      */
     beforeValidate: [
       async ({ data, req, operation }) => {
+        /*
+         * Que incluye, escrito aqui desde el primer momento.
+         *
+         * Es la pantalla donde se decide la pieza, asi que es donde hay
+         * que poder quitar "obtencion del modelo" si el STL ya estaba, o
+         * añadir "cupula de acrilico" si la lleva. Una lista que se
+         * aplica por detras al pintar el PDF no se puede recortar.
+         */
+        if (operation === 'create' && data && !data.incluye?.length) {
+          const costos = await req.payload.findGlobal({ slug: 'costos', req })
+          data.incluye = (costos.incluye ?? []).map((x) => ({ punto: x.punto }))
+        }
+
         if (!data?.cotizacion) return data
         const id =
           typeof data.cotizacion === 'object'
@@ -460,7 +473,10 @@ export const Presupuestos: CollectionConfig = {
               name: 'incluye',
               type: 'array',
               label: 'Qué incluye',
-              admin: { description: 'Vacío = la lista por defecto de Utilitarios > Costos de producción.' },
+              admin: {
+                description:
+                  'Viene puesto al crear el presupuesto. Quita aquí lo que esta pieza no lleve y añade lo que sí: la cotización se lleva esta lista tal cual, y es lo que lee el cliente.',
+              },
               fields: [{ name: 'punto', type: 'text', required: true }],
             },
           ],

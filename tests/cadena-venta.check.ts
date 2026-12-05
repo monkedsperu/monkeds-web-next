@@ -85,6 +85,16 @@ try {
   // El rotulo de los desplegables: con el monto, no un nombre suelto.
   // El rotulo dice de que tipo es: en un desplegable de cuarenta filas
   // mezcladas, saber si miras una solicitud o un pedido es lo primero.
+  /*
+   * La lista de que incluye nace aqui, en la pantalla donde se decide la
+   * pieza: es donde hay que poder quitar lo que no lleve.
+   */
+  assert.ok(presu.incluye?.length, 'el presupuesto nace con la lista de que incluye')
+  assert.ok(
+    (presu.incluye ?? []).some((x) => /obtenci/i.test(x.punto ?? '')),
+    'y empieza por la obtencion del modelo',
+  )
+
   assert.ok(presu.etiqueta?.startsWith('Presupuesto - '), presu.etiqueta ?? '')
   assert.ok(presu.etiqueta?.includes('Cadena de prueba'), 'el rotulo lleva de que es')
   assert.ok(presu.etiqueta?.includes('S/'), 'y cuanto cuesta')
@@ -126,6 +136,11 @@ try {
    * aplique, y lo borrado se queda borrado.
    */
   assert.ok(cot.incluye?.length, 'la cotizacion nace con la lista de que incluye')
+  assert.strictEqual(
+    cot.incluye?.length,
+    presu.incluye?.length,
+    'y es la del presupuesto, no la plantilla otra vez',
+  )
   const sinModelado = (cot.incluye ?? []).filter((x) => !/modelado/i.test(x.punto ?? ''))
   const recortada = await payload.update({
     collection: 'cotizaciones',
