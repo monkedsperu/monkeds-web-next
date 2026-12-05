@@ -346,7 +346,7 @@ export const Cotizaciones: CollectionConfig = {
               label: 'Que incluye',
               admin: {
                 description:
-                  'Se copia de Costos de produccion al crear la cotizacion. Borra lo que no aplique: una pieza impresa de un STL comprado no lleva modelado, y decirle al cliente que si es mentirle. Lo que quites no vuelve.',
+                  'Se copia de Utilitarios > Costos de produccion al crear la cotizacion. Borra lo que no aplique: una pieza impresa de un STL comprado no lleva modelado, y decirle al cliente que si es mentirle. Lo que quites no vuelve.',
               },
               fields: [{ name: 'punto', type: 'text', required: true }],
             },

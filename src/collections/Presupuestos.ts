@@ -229,7 +229,7 @@ export const Presupuestos: CollectionConfig = {
         {
           label: 'Presupuesto',
           description:
-            'Con esto ya sale un precio, y se ve a la derecha mientras escribes. El desgaste de la maquina, la luz, el margen por fallas, las pinturas y el empaque salen solos de estas horas y estos gramos: sus tarifas estan en Ventas > Costos de produccion. Lo demas es opcional.',
+            'Con esto ya sale un precio, y se ve a la derecha mientras escribes. El desgaste de la maquina, la luz, el margen por fallas, las pinturas y el empaque salen solos de estas horas y estos gramos: sus tarifas estan en Utilitarios > Costos de produccion. Lo demas es opcional.',
           fields: [
             {
               /*
@@ -460,7 +460,7 @@ export const Presupuestos: CollectionConfig = {
               name: 'incluye',
               type: 'array',
               label: 'Qué incluye',
-              admin: { description: 'Vacío = la lista por defecto de Costos de producción.' },
+              admin: { description: 'Vacío = la lista por defecto de Utilitarios > Costos de producción.' },
               fields: [{ name: 'punto', type: 'text', required: true }],
             },
           ],
