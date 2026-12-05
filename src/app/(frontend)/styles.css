@@ -1038,6 +1038,10 @@
   margin: .2rem 0 0; font-size: .85rem; }
 .presu__cuentas dt { color: #6b7280; }
 .presu__cuentas dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* La nota libre, colgando de "que incluye": un apunte, no una seccion. */
+.presu__nota { margin: .9rem 0 0; padding-top: .7rem; border-top: 1px solid var(--borde);
+  font-size: .85rem; line-height: 1.5; color: #374151; white-space: pre-wrap; }
+
 .presu__cond { margin: .5rem 0 0; white-space: pre-wrap; line-height: 1.5;
   color: #374151; font-size: .85rem; }
 

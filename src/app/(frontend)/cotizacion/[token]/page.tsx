@@ -99,6 +99,8 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
   if ((p.cantidad ?? 1) > 1) ficha.push(['Unidades', String(p.cantidad)])
   if (p.envio) ficha.push(['Entrega', ENVIOS[p.envio] ?? p.envio])
 
+  // Solo si se le quiere enseñar: el mismo texto sirve de apunte interno.
+  const nota = p.nota && p.notaVisible !== false ? p.nota : null
   const lineas = p.lineas ?? []
   const subtotal = p.subtotal ?? 0
   const igv = p.igv ?? 0
@@ -206,24 +208,23 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
         </div>
       </section>
 
-      <div className={cols(puntos.length > 0 && hayPagos)}>
-        {/* Despues del total: lo que matiza el precio se lee ahi, no al final.
-          La bandera manda, porque la misma nota sirve de apunte interno. */}
-      {p.nota && p.notaVisible !== false && (
-        <section>
-          <h2 className="presu__h2">Nota</h2>
-          <p className="presu__cond">{p.nota}</p>
-        </section>
-      )}
-
-      {puntos.length > 0 && (
+      <div className={cols((puntos.length > 0 || Boolean(nota)) && hayPagos)}>
+        {(puntos.length > 0 || nota) && (
           <section>
-            <h2 className="presu__h2">Qué incluye</h2>
-            <ul className="presu__lista">
-              {puntos.map((t, i) => (
-                <li key={i}>{t}</li>
-              ))}
-            </ul>
+            {puntos.length > 0 && (
+              <>
+                <h2 className="presu__h2">Qué incluye</h2>
+                <ul className="presu__lista">
+                  {puntos.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {/* Pequeña y colgando de la lista, no como seccion propia: de
+                seccion rompia la rejilla de dos columnas y empujaba "Como
+                pagar" a una fila para el solo. */}
+            {nota && <p className="presu__nota">{nota}</p>}
           </section>
         )}
 
