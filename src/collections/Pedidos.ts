@@ -150,7 +150,8 @@ export const Pedidos: CollectionConfig = {
         }
 
         const codigo = id ? `MK-${String(id).padStart(4, '0')}` : null
-        data.etiqueta = rotulo(codigo, data.clienteNombre, data.total, dia(data.createdAt))
+        data.etiqueta =
+          'Pedido - ' + rotulo(codigo, data.clienteNombre, data.total, dia(data.createdAt))
         return data
       },
     ],
@@ -398,7 +399,18 @@ export const Pedidos: CollectionConfig = {
                   defaultValue: 0,
                   min: 0,
                   label: 'Costo de envio (S/)',
-                  admin: { width: '50%' },
+                  admin: {
+                    width: '50%',
+                    /*
+                     * Oculto cuando el pedido viene de una cotizacion: su
+                     * envio ya esta dentro del precio que el cliente
+                     * acepto. Tenerlo a la vista era invitar a cobrarlo
+                     * dos veces, que es exactamente lo que el codigo se
+                     * cuida de no hacer.
+                     */
+                    condition: (data) => !data?.cotizacion,
+                    description: 'Solo para un pedido que no venga de una cotizacion.',
+                  },
                 },
                 {
                   name: 'adelantoPct',

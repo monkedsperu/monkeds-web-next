@@ -136,7 +136,8 @@ export const Presupuestos: CollectionConfig = {
         data.precioFinal = c.precioFinal
         data.precioCalculado = c.precioCalculado
         data.precioUnitario = c.precioUnitario
-        data.etiqueta = rotulo(data.titulo, c.precioFinal, data.cliente, dia(data.createdAt))
+        data.etiqueta =
+          'Presupuesto - ' + rotulo(data.titulo, c.precioFinal, data.cliente, dia(data.createdAt))
 
         return data
       },

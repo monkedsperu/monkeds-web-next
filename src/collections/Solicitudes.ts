@@ -43,7 +43,8 @@ export const Solicitudes: CollectionConfig = {
             : null
         // La fecha va siempre: con tres "Edgar Medina" en la lista es lo
         // unico que los separa cuando no hay monto.
-        data.etiqueta = rotulo(data.contactoNombre, rango, data.servicio, dia(data.createdAt))
+        data.etiqueta =
+          'Solicitud - ' + rotulo(data.contactoNombre, rango, data.servicio, dia(data.createdAt))
         return data
       },
     ],

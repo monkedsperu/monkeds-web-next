@@ -18,32 +18,6 @@ const apuntar = (col: 'presupuestos' | 'cotizaciones' | 'pedidos' | 'solicitudes
 const r2 = (n: number) => Math.round(n * 100) / 100
 
 try {
-  // 1. El presupuesto: el borrador interno donde se calcula el coste.
-  const presu = await payload.create({
-    collection: 'presupuestos',
-    data: {
-      estado: 'borrador',
-      titulo: 'Cadena de prueba',
-      cliente: 'Cliente de prueba',
-      clienteWhatsapp: '51999888777',
-      cantidad: 1,
-      gramosResina: 300,
-      horasResina: 8,
-      horasTrabajo: 6,
-      tamano: 'mediana',
-      envio: 'recojo',
-      // La foto de la pieza tiene que llegar hasta el seguimiento: es lo
-      // unico que el cliente reconoce de su pedido antes del primer avance.
-      imagen: 1,
-    },
-    overrideAccess: true,
-  })
-  apuntar('presupuestos', presu.id as number)
-  assert.ok(presu.precioFinal && presu.precioFinal > 0, 'el presupuesto calcula un precio')
-  // El rotulo de los desplegables: con el monto, no un nombre suelto.
-  assert.ok(presu.etiqueta?.includes('Cadena de prueba'), 'el rotulo lleva de que es')
-  assert.ok(presu.etiqueta?.includes('S/'), 'y cuanto cuesta')
-
   // Una peticion de la web, para ver que los estados avanzan solos.
   const sol = await payload.create({
     collection: 'solicitudes',
@@ -86,17 +60,50 @@ try {
   assert.strictEqual(desdeSolicitud.acabado, 'premium')
   assert.strictEqual(desdeSolicitud.envio, 'provincia')
 
+  // 1. El presupuesto: el borrador interno donde se calcula el coste.
+  const presu = await payload.create({
+    collection: 'presupuestos',
+    data: {
+      estado: 'borrador',
+      titulo: 'Cadena de prueba',
+      cliente: 'Cliente de prueba',
+      clienteWhatsapp: '51999888777',
+      cantidad: 1,
+      gramosResina: 300,
+      horasResina: 8,
+      horasTrabajo: 6,
+      tamano: 'mediana',
+      cotizacion: sol.id,
+      // La foto de la pieza tiene que llegar hasta el seguimiento: es lo
+      // unico que el cliente reconoce de su pedido antes del primer avance.
+      imagen: 1,
+    },
+    overrideAccess: true,
+  })
+  apuntar('presupuestos', presu.id as number)
+  assert.ok(presu.precioFinal && presu.precioFinal > 0, 'el presupuesto calcula un precio')
+  // El rotulo de los desplegables: con el monto, no un nombre suelto.
+  // El rotulo dice de que tipo es: en un desplegable de cuarenta filas
+  // mezcladas, saber si miras una solicitud o un pedido es lo primero.
+  assert.ok(presu.etiqueta?.startsWith('Presupuesto - '), presu.etiqueta ?? '')
+  assert.ok(presu.etiqueta?.includes('Cadena de prueba'), 'el rotulo lleva de que es')
+  assert.ok(presu.etiqueta?.includes('S/'), 'y cuanto cuesta')
+
   // 2. La cotizacion: copia del presupuesto lo que ve el cliente.
   const cot = await payload.create({
     collection: 'cotizaciones',
     data: {
       estado: 'borrador',
       presupuesto: presu.id,
-      solicitud: sol.id,
       titulo: 'Cadena de prueba',
     },
     overrideAccess: true,
   })
+
+  // La solicitud llega sola por el presupuesto: la cadena queda atada de
+  // punta a punta sin volver a buscarla.
+  const idSol = typeof cot.solicitud === 'object' ? cot.solicitud?.id : cot.solicitud
+  assert.strictEqual(idSol, sol.id, 'la cotizacion hereda la solicitud del presupuesto')
 
   // Cotizar es responder: la peticion deja de estar "Nueva" sola.
   const solTrasCotizar = await payload.findByID({ collection: 'solicitudes', id: sol.id })
@@ -113,6 +120,7 @@ try {
   // asi que se acepta cualquiera de las dos formas.
   const idImagen = typeof cot.imagen === 'object' ? cot.imagen?.id : cot.imagen
   assert.strictEqual(idImagen, 1, 'la cotizacion hereda la foto del presupuesto')
+  assert.ok(cot.etiqueta?.startsWith('Cotizacion - '), cot.etiqueta ?? '')
   assert.ok(cot.etiqueta?.includes('S/'), 'y su rotulo lleva el monto')
 
   // Subtotal + IGV suman el total exactamente. Antes no: la diferencia era
@@ -150,8 +158,9 @@ try {
   assert.strictEqual(pedido.items?.length, 1)
   assert.strictEqual(pedido.items?.[0].descripcion, 'Cadena de prueba')
   assert.strictEqual(pedido.items?.[0].precioUnit, conDescuento.precioUnitario)
-  // El envio de la cotizacion era recojo, y ya iba dentro de su precio.
-  assert.strictEqual(pedido.entrega, 'recojo')
+  // El cliente pidio provincia en la web; eso llega hasta la forma de
+  // entrega del pedido, y su coste ya iba dentro del precio.
+  assert.strictEqual(pedido.entrega, 'olva')
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
   assert.ok(pedido.token, 'y su enlace de seguimiento')
 
@@ -186,6 +195,7 @@ try {
     typeof suCot.imagen === 'object' && suCot.imagen?.url,
     'y dentro, la foto con su url lista para pintar',
   )
+  assert.ok(pedido.etiqueta?.startsWith('Pedido - '), pedido.etiqueta ?? '')
   assert.ok(pedido.etiqueta?.includes('Cliente de prueba'), 'y su rotulo, el cliente')
 
   // Lo corregido a mano no se pisa al volver a guardar.

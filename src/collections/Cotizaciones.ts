@@ -98,6 +98,9 @@ export const Cotizaciones: CollectionConfig = {
         data.semanas = copiar(data.semanas, p.semanas)
         data.envio = copiar(data.envio, p.envio)
         data.precioBase = copiar(data.precioBase, p.precioFinal)
+        // La solicitud viaja con el presupuesto: si el trabajo empezo en
+        // la web, la cadena entera queda atada sin volver a buscarla.
+        data.solicitud = copiar(data.solicitud, p.cotizacion)
 
         if (!data.lineas?.length && p.precioFinal) {
           // La figura va siempre, aunque no haya extras: sin esta linea el
@@ -143,7 +146,7 @@ export const Cotizaciones: CollectionConfig = {
         data.igv = r2(total - data.subtotal)
         data.pctIgv = pctIgv
         data.precioUnitario = r2(total / Math.max(1, data.cantidad || 1))
-        data.etiqueta = rotulo(data.titulo, total, data.cliente, dia(data.createdAt))
+        data.etiqueta = 'Cotizacion - ' + rotulo(data.titulo, total, data.cliente, dia(data.createdAt))
         return data
       },
     ],
@@ -231,11 +234,11 @@ export const Cotizaciones: CollectionConfig = {
           name: 'solicitud',
           type: 'relationship',
           relationTo: 'solicitudes',
-          label: 'Peticion que llego por la web',
+          label: 'Solicitud de la web',
           admin: {
             width: '50%',
             description:
-              'Opcional, y solo para dejar constancia: si este cliente empezo rellenando el formulario de "Arma tu pedido", enlazalo aqui y quedan atados. No cambia nada del precio.',
+              'Se hereda del presupuesto si el trabajo empezo en la web. Solo deja constancia: no cambia nada del precio.',
           },
         },
       ],
