@@ -39,6 +39,7 @@ import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } f
 import { CalculadoraEscalas as CalculadoraEscalas_53b229cfbefb4704c4200dfb149b7972 } from '@/components/admin/CalculadoraEscalas'
 import { IconoMonkeds as IconoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
 import { LogoMonkeds as LogoMonkeds_0c4a7ff46395915b26af07d922c7b711 } from '@/components/admin/Marca'
+import { Tablero as Tablero_3c5338919a67b8d6fabfb8956327cad8 } from '@/components/admin/Tablero'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -84,5 +85,6 @@ export const importMap = {
   "@/components/admin/CalculadoraEscalas#CalculadoraEscalas": CalculadoraEscalas_53b229cfbefb4704c4200dfb149b7972,
   "@/components/admin/Marca#IconoMonkeds": IconoMonkeds_0c4a7ff46395915b26af07d922c7b711,
   "@/components/admin/Marca#LogoMonkeds": LogoMonkeds_0c4a7ff46395915b26af07d922c7b711,
+  "@/components/admin/Tablero#Tablero": Tablero_3c5338919a67b8d6fabfb8956327cad8,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

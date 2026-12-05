@@ -41,6 +41,8 @@ export default buildConfig({
     // El logotipo de Payload fuera: el panel es de Monkeds. Tras tocar
     // esto hay que correr `npm run payload generate:importmap`.
     components: {
+      // Lo primero al entrar: que esta esperando y como va el dinero.
+      beforeDashboard: ['@/components/admin/Tablero#Tablero'],
       graphics: {
         Logo: '@/components/admin/Marca#LogoMonkeds',
         Icon: '@/components/admin/Marca#IconoMonkeds',
