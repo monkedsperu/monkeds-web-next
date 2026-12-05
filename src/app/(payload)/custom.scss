@@ -465,12 +465,15 @@
 
   input,
   textarea,
-  .rs__control {
+  select,
+  .rs__control,
+  .react-select__control,
+  .field-type__wrap > div {
     border-color: var(--theme-success-500, #3cb371) !important;
     background: color-mix(in srgb, var(--theme-success-500, #3cb371) 7%, transparent);
   }
 
-  > .field-label::after {
+  .field-label::after {
     content: 'viene de la ficha anterior';
     margin-left: 0.5em;
     font-size: 10px;

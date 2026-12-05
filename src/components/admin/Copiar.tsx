@@ -20,19 +20,11 @@ import { useAllFormFields, useForm } from '@payloadcms/ui'
 
 const vacio = (v: unknown) => v === undefined || v === null || v === '' || v === 0
 
-/** Marca el campo como heredado y lo desmarca al primer tecleo. */
-function resaltar(ruta: string) {
-  if (typeof document === 'undefined') return
-  // Payload envuelve cada campo en un nodo con id="field-<ruta>".
-  const campo = document.getElementById(`field-${ruta}`)
-  const caja = campo?.closest('.field-type') ?? campo?.parentElement
-  if (!caja) return
-
-  caja.classList.add('mk-heredado')
-  const limpiar = () => caja.classList.remove('mk-heredado')
-  // `once` para no dejar escuchas colgando por cada copia.
-  caja.addEventListener('input', limpiar, { once: true })
-  caja.addEventListener('change', limpiar, { once: true })
+/** Para comparar sin pelearse con numeros contra textos ni con objetos. */
+const mismo = (a: unknown, b: unknown) => {
+  const limpio = (v: unknown) =>
+    v && typeof v === 'object' ? String((v as { id?: unknown }).id ?? '') : String(v ?? '')
+  return limpio(a) === limpio(b)
 }
 
 /**
@@ -48,23 +40,31 @@ export function useCopiar(
   const [estado, dispatchFields] = useAllFormFields()
   const { setModified } = useForm()
   const params = useSearchParams()
+
   /*
    * El boton "siguiente paso" de la ficha anterior manda el id por la
-   * URL. Si venimos de ahi y el campo esta vacio, se enlaza solo: abrir
-   * el formulario ya con el origen puesto es la mitad del trabajo.
+   * URL. Si venimos de ahi, hay que enlazar la relacion antes de nada.
    */
   const deLaUrl = params?.get('campo') === origen ? params.get('de') : null
-  const id = (estado?.[origen]?.value as number | string | undefined) ?? deLaUrl ?? undefined
+  const yaEnlazado = estado?.[origen]?.value as number | string | undefined
+  /*
+   * Payload registra los campos despues del primer pintado. Despachar
+   * sobre un campo que todavia no existe en el estado no hace nada, y
+   * eso era lo que pasaba: los datos se copiaban pero el desplegable se
+   * quedaba vacio. Hay que esperar a que exista.
+   */
+  const registrado = Boolean(estado && origen in estado)
 
   useEffect(() => {
-    if (!deLaUrl || estado?.[origen]?.value) return
+    if (!deLaUrl || !registrado || yaEnlazado) return
     dispatchFields({ type: 'UPDATE', path: origen, value: Number(deLaUrl) || deLaUrl })
     setModified(true)
-    // Solo al abrir, con lo que venga en la URL.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deLaUrl, origen])
-  // Para no repetir la copia en cada repintado.
+  }, [deLaUrl, registrado, yaEnlazado, origen, dispatchFields, setModified])
+
+  const id = yaEnlazado ?? deLaUrl ?? undefined
   const copiado = useRef<number | string | undefined>(undefined)
+  /** Lo que se heredo y con que valor, para saber luego si sigue igual. */
+  const heredado = useRef(new Map<string, unknown>())
 
   useEffect(() => {
     if (!id || copiado.current === id) return
@@ -80,8 +80,7 @@ export function useCopiar(
           const valor = doc[desde]
           if (vacio(valor) || !vacio(estado?.[hasta]?.value)) continue
           dispatchFields({ type: 'UPDATE', path: hasta, value: valor })
-          // Tras el repintado, que es cuando el campo ya existe en el DOM.
-          setTimeout(() => resaltar(hasta), 0)
+          heredado.current.set(hasta, valor)
           toco = true
         }
         // Sin esto Payload cree que no hay nada que guardar y el boton
@@ -94,7 +93,25 @@ export function useCopiar(
     }
     // `estado` cambia en cada tecla; depender de el repetiria la copia.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, dispatchFields, setModified, origen, ruta])
+  }, [id, dispatchFields, setModified, ruta])
+
+  /*
+   * El resaltado se decide comparando, no escuchando.
+   *
+   * Antes marcaba la caja y la desmarcaba un listener de `input`. React
+   * vuelve a pintar el campo al menor cambio y se llevaba por delante la
+   * clase, el listener, o los dos: el color aparecia y se iba en un
+   * parpadeo. Ahora, en cada repintado, se mira si el valor sigue siendo
+   * el que vino heredado: si lo es, pintado; si lo cambiaste, apagado.
+   */
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    for (const [campo, valor] of heredado.current) {
+      const nodo = document.getElementById(`field-${campo}`)
+      const caja = nodo?.closest('.field-type') ?? nodo?.parentElement
+      caja?.classList.toggle('mk-heredado', mismo(estado?.[campo]?.value, valor))
+    }
+  }, [estado])
 }
 
 /** La cotizacion se llena con su presupuesto. */
