@@ -87,6 +87,15 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    solicitudes: {
+      presupuestos: 'presupuestos';
+    };
+    presupuestos: {
+      cotizaciones: 'cotizaciones';
+    };
+    cotizaciones: {
+      pedidos: 'pedidos';
+    };
     'payload-folders': {
       documentsAndFolders: 'payload-folders' | 'piezas' | 'media';
     };
@@ -335,6 +344,11 @@ export interface FolderInterface {
  */
 export interface Solicitude {
   id: number;
+  presupuestos?: {
+    docs?: (number | Presupuesto)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   etiqueta?: string | null;
   estado: 'nueva' | 'respondida' | 'convertida' | 'descartada';
   servicio: 'figura' | 'impresion' | 'pintado' | 'modelado' | 'clase' | 'catalogo';
@@ -380,6 +394,11 @@ export interface Solicitude {
  */
 export interface Presupuesto {
   id: number;
+  cotizaciones?: {
+    docs?: (number | Cotizacione)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   etiqueta?: string | null;
   estado: 'borrador' | 'enviado' | 'aceptado' | 'rechazado';
   precioFinal?: number | null;
@@ -475,6 +494,11 @@ export interface Presupuesto {
  */
 export interface Cotizacione {
   id: number;
+  pedidos?: {
+    docs?: (number | Pedido)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   etiqueta?: string | null;
   estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
   total?: number | null;
@@ -1053,6 +1077,7 @@ export interface PiezasSelect<T extends boolean = true> {
  * via the `definition` "solicitudes_select".
  */
 export interface SolicitudesSelect<T extends boolean = true> {
+  presupuestos?: T;
   etiqueta?: T;
   estado?: T;
   servicio?: T;
@@ -1088,6 +1113,7 @@ export interface SolicitudesSelect<T extends boolean = true> {
  * via the `definition` "presupuestos_select".
  */
 export interface PresupuestosSelect<T extends boolean = true> {
+  cotizaciones?: T;
   etiqueta?: T;
   estado?: T;
   precioFinal?: T;
@@ -1153,6 +1179,7 @@ export interface PresupuestosSelect<T extends boolean = true> {
  * via the `definition` "cotizaciones_select".
  */
 export interface CotizacionesSelect<T extends boolean = true> {
+  pedidos?: T;
   etiqueta?: T;
   estado?: T;
   total?: T;

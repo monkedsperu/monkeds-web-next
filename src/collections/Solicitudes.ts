@@ -57,6 +57,24 @@ export const Solicitudes: CollectionConfig = {
   },
   fields: [
     {
+      // Que salio de esta peticion. Un `join` es virtual: no toca la base,
+      // solo pregunta quien apunta aqui.
+      name: 'presupuestos',
+      type: 'join',
+      collection: 'presupuestos',
+      on: 'cotizacion',
+      label: 'Presupuestos hechos para esto',
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'siguientePaso',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '@/components/admin/SiguientePaso#PasoAPresupuesto' },
+      },
+    },
+    {
       // Lo que se lee en los desplegables. Lo arma el hook de abajo.
       name: 'etiqueta',
       type: 'text',

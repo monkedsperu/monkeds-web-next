@@ -42,6 +42,27 @@ export const Cotizaciones: CollectionConfig = {
   },
   hooks: {
     /*
+     * Cotizar es responder: la peticion de la web deja de estar "Nueva".
+     *
+     * Es lo que separa las que siguen esperando de las que ya atendiste,
+     * y es justo lo que se olvida marcar a mano.
+     */
+    afterChange: [
+      async ({ doc, operation, req, context }) => {
+        if (operation !== 'create' || !doc.solicitud || context.cadena) return
+        const id = typeof doc.solicitud === 'object' ? doc.solicitud.id : doc.solicitud
+        await req.payload
+          .update({
+            collection: 'solicitudes',
+            id,
+            data: { estado: 'respondida' },
+            context: { cadena: true },
+            req,
+          })
+          .catch(() => {})
+      },
+    ],
+    /*
      * Copiar del presupuesto. En beforeValidate porque los obligatorios se
      * validan despues de este hook y antes de beforeChange, y solo sobre
      * lo que este vacio: corregir algo a mano y que el siguiente guardado
@@ -128,6 +149,22 @@ export const Cotizaciones: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'pedidos',
+      type: 'join',
+      collection: 'pedidos',
+      on: 'cotizacion',
+      label: 'Pedidos abiertos con esta',
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'siguientePaso',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '@/components/admin/SiguientePaso#PasoAPedido' },
+      },
+    },
     {
       // Lo que se lee en los desplegables. Lo arma el hook de arriba.
       name: 'etiqueta',

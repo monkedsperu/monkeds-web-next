@@ -24,9 +24,12 @@ import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0
 import { FolderTableCell as FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 import { VistaIconos as VistaIconos_ad2a19ebf5104f221b3204a2c62f826e } from '@/components/admin/VistaIconos'
+import { PasoAPresupuesto as PasoAPresupuesto_174d439f385dae1f528523efaf419c25 } from '@/components/admin/SiguientePaso'
+import { PasoACotizacion as PasoACotizacion_174d439f385dae1f528523efaf419c25 } from '@/components/admin/SiguientePaso'
 import { CopiarDeLaSolicitud as CopiarDeLaSolicitud_0f45f0fa22ca653ca5564cc500d52cdb } from '@/components/admin/Copiar'
 import { PrecioResumen as PrecioResumen_b284ce7f40c742ed598f8a47217f7396 } from '@/components/admin/PrecioResumen'
 import { ResumenSolicitud as ResumenSolicitud_e3369758d897e74d44ac45b8c7bd80b0 } from '@/components/admin/ResumenSolicitud'
+import { PasoAPedido as PasoAPedido_174d439f385dae1f528523efaf419c25 } from '@/components/admin/SiguientePaso'
 import { ResumenCotizacion as ResumenCotizacion_63e6029bcaa8094e13d520806ee06cc0 } from '@/components/admin/ResumenCotizacion'
 import { EnlaceCotizacion as EnlaceCotizacion_3f3d42524d0f29609c0922d53042ca9d } from '@/components/admin/EnlaceCotizacion'
 import { CopiarDelPresupuesto as CopiarDelPresupuesto_0f45f0fa22ca653ca5564cc500d52cdb } from '@/components/admin/Copiar'
@@ -66,9 +69,12 @@ export const importMap = {
   "@payloadcms/next/rsc#FolderTableCell": FolderTableCell_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@payloadcms/next/rsc#FolderField": FolderField_f9c02e79a4aed9a3924487c0cd4cafb1,
   "@/components/admin/VistaIconos#VistaIconos": VistaIconos_ad2a19ebf5104f221b3204a2c62f826e,
+  "@/components/admin/SiguientePaso#PasoAPresupuesto": PasoAPresupuesto_174d439f385dae1f528523efaf419c25,
+  "@/components/admin/SiguientePaso#PasoACotizacion": PasoACotizacion_174d439f385dae1f528523efaf419c25,
   "@/components/admin/Copiar#CopiarDeLaSolicitud": CopiarDeLaSolicitud_0f45f0fa22ca653ca5564cc500d52cdb,
   "@/components/admin/PrecioResumen#PrecioResumen": PrecioResumen_b284ce7f40c742ed598f8a47217f7396,
   "@/components/admin/ResumenSolicitud#ResumenSolicitud": ResumenSolicitud_e3369758d897e74d44ac45b8c7bd80b0,
+  "@/components/admin/SiguientePaso#PasoAPedido": PasoAPedido_174d439f385dae1f528523efaf419c25,
   "@/components/admin/ResumenCotizacion#ResumenCotizacion": ResumenCotizacion_63e6029bcaa8094e13d520806ee06cc0,
   "@/components/admin/EnlaceCotizacion#EnlaceCotizacion": EnlaceCotizacion_3f3d42524d0f29609c0922d53042ca9d,
   "@/components/admin/Copiar#CopiarDelPresupuesto": CopiarDelPresupuesto_0f45f0fa22ca653ca5564cc500d52cdb,

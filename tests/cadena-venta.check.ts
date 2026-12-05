@@ -11,8 +11,8 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 
 const payload = await getPayload({ config })
-const creados: { col: 'presupuestos' | 'cotizaciones' | 'pedidos'; id: number }[] = []
-const apuntar = (col: 'presupuestos' | 'cotizaciones' | 'pedidos', id: number) =>
+const creados: { col: 'presupuestos' | 'cotizaciones' | 'pedidos' | 'solicitudes'; id: number }[] = []
+const apuntar = (col: 'presupuestos' | 'cotizaciones' | 'pedidos' | 'solicitudes', id: number) =>
   creados.unshift({ col, id })
 
 const r2 = (n: number) => Math.round(n * 100) / 100
@@ -44,12 +44,34 @@ try {
   assert.ok(presu.etiqueta?.includes('Cadena de prueba'), 'el rotulo lleva de que es')
   assert.ok(presu.etiqueta?.includes('S/'), 'y cuanto cuesta')
 
+  // Una peticion de la web, para ver que los estados avanzan solos.
+  const sol = await payload.create({
+    collection: 'solicitudes',
+    data: {
+      estado: 'nueva',
+      servicio: 'figura',
+      contactoNombre: 'Cliente de prueba',
+      contactoWhatsapp: '51999888777',
+    },
+    overrideAccess: true,
+  })
+  apuntar('solicitudes', sol.id as number)
+
   // 2. La cotizacion: copia del presupuesto lo que ve el cliente.
   const cot = await payload.create({
     collection: 'cotizaciones',
-    data: { estado: 'borrador', presupuesto: presu.id, titulo: 'Cadena de prueba' },
+    data: {
+      estado: 'borrador',
+      presupuesto: presu.id,
+      solicitud: sol.id,
+      titulo: 'Cadena de prueba',
+    },
     overrideAccess: true,
   })
+
+  // Cotizar es responder: la peticion deja de estar "Nueva" sola.
+  const solTrasCotizar = await payload.findByID({ collection: 'solicitudes', id: sol.id })
+  assert.strictEqual(solTrasCotizar.estado, 'respondida')
   apuntar('cotizaciones', cot.id as number)
 
   assert.strictEqual(cot.cliente, 'Cliente de prueba')
@@ -103,6 +125,11 @@ try {
   assert.strictEqual(pedido.entrega, 'recojo')
   assert.strictEqual(pedido.costoEnvio ?? 0, 0)
   assert.ok(pedido.token, 'y su enlace de seguimiento')
+
+  // Y abrir el pedido da por aceptada la cotizacion, que si no se queda
+  // en "Borrador" para siempre y la lista miente.
+  const cotTrasPedido = await payload.findByID({ collection: 'cotizaciones', id: cot.id })
+  assert.strictEqual(cotTrasPedido.estado, 'aceptada')
   // El plazo viaja, pero la fecha no se fija hasta que entra el adelanto:
   // lo prometido es "tantas semanas desde el adelanto".
   assert.strictEqual(pedido.semanas, cot.semanas ?? 4, 'el plazo viene de la cotizacion')

@@ -48,6 +48,28 @@ export const Pedidos: CollectionConfig = {
   },
   hooks: {
     /*
+     * Abrir el pedido es la prueba de que la acepto.
+     *
+     * Sin esto la cotizacion se quedaba en "Borrador" para siempre y la
+     * lista mentia: no habia forma de ver cuales siguen esperando
+     * respuesta y cuales ya se convirtieron en trabajo.
+     */
+    afterChange: [
+      async ({ doc, operation, req, context }) => {
+        if (operation !== 'create' || !doc.cotizacion || context.cadena) return
+        const id = typeof doc.cotizacion === 'object' ? doc.cotizacion.id : doc.cotizacion
+        await req.payload
+          .update({
+            collection: 'cotizaciones',
+            id,
+            data: { estado: 'aceptada' },
+            context: { cadena: true },
+            req,
+          })
+          .catch(() => {})
+      },
+    ],
+    /*
      * Rellenar el pedido desde su cotizacion.
      *
      * Va en beforeValidate y no en beforeChange porque los campos

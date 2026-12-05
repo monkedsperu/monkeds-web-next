@@ -122,6 +122,22 @@ export const Presupuestos: CollectionConfig = {
   },
   fields: [
     {
+      name: 'cotizaciones',
+      type: 'join',
+      collection: 'cotizaciones',
+      on: 'presupuesto',
+      label: 'Cotizaciones hechas con esto',
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'siguientePaso',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '@/components/admin/SiguientePaso#PasoACotizacion' },
+      },
+    },
+    {
       // Invisible: rellena los campos de abajo en cuanto eliges el
       // origen, para no mirar un formulario en blanco.
       name: 'copiarAlElegir',

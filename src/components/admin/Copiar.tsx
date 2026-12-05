@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { useAllFormFields, useForm } from '@payloadcms/ui'
 
 /**
@@ -46,7 +47,22 @@ export function useCopiar(
 ) {
   const [estado, dispatchFields] = useAllFormFields()
   const { setModified } = useForm()
-  const id = estado?.[origen]?.value as number | string | undefined
+  const params = useSearchParams()
+  /*
+   * El boton "siguiente paso" de la ficha anterior manda el id por la
+   * URL. Si venimos de ahi y el campo esta vacio, se enlaza solo: abrir
+   * el formulario ya con el origen puesto es la mitad del trabajo.
+   */
+  const deLaUrl = params?.get('campo') === origen ? params.get('de') : null
+  const id = (estado?.[origen]?.value as number | string | undefined) ?? deLaUrl ?? undefined
+
+  useEffect(() => {
+    if (!deLaUrl || estado?.[origen]?.value) return
+    dispatchFields({ type: 'UPDATE', path: origen, value: Number(deLaUrl) || deLaUrl })
+    setModified(true)
+    // Solo al abrir, con lo que venga en la URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deLaUrl, origen])
   // Para no repetir la copia en cada repintado.
   const copiado = useRef<number | string | undefined>(undefined)
 
