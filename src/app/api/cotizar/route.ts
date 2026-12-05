@@ -51,6 +51,41 @@ export async function POST(req: Request) {
      de un rango creible. Un millon de soles en este campo no rompe nada,
      pero ensucia la comparacion con el presupuesto, que es para lo unico
      que sirve. */
+  /*
+   * Lo que el cliente marco en la calculadora, validado contra las
+   * mismas listas que tiene la coleccion. Un valor inventado se cae
+   * solo, y lo que falte simplemente no se guarda.
+   */
+  const eleccionLimpia = (v: unknown) => {
+    const e = (v ?? {}) as Record<string, unknown>
+    const entero = (x: unknown, tope: number) => {
+      const n = Math.round(Number(x))
+      return Number.isFinite(n) && n >= 0 && n <= tope ? n : undefined
+    }
+    const deLista = (x: unknown, lista: string[]) =>
+      typeof x === 'string' && lista.includes(x) ? x : undefined
+
+    // El tipo generado los quiere con su union exacta; aqui ya estan
+    // validados contra esa misma lista, asi que el cast es honesto.
+    return {
+      personajes: entero(e.personajes, 20),
+      alturaCm: entero(e.alturaCm, 300),
+      piezasIntercambiables: entero(e.piezasIntercambiables, 20),
+      base: deLista(e.base, ['peana', 'tematica', 'escenario', 'diorama']),
+      acabado: deLista(e.acabado, ['basico', 'medio', 'premium']),
+      envio: deLista(e.envio, ['lima', 'provincia', 'recojo']),
+      escala: deLista(e.escala, ['1/4', '1/6', '1/8', '1/10']),
+    } as {
+      personajes?: number
+      alturaCm?: number
+      piezasIntercambiables?: number
+      base?: 'peana' | 'tematica' | 'escenario' | 'diorama'
+      acabado?: 'basico' | 'medio' | 'premium'
+      envio?: 'lima' | 'provincia' | 'recojo'
+      escala?: '1/4' | '1/6' | '1/8' | '1/10'
+    }
+  }
+
   const soles = (v: unknown) => {
     const n = Number(v)
     return Number.isFinite(n) && n > 0 && n < 100000 ? Math.round(n * 100) / 100 : undefined
@@ -86,6 +121,9 @@ export async function POST(req: Request) {
       // que llega de fuera: un numero, positivo y dentro de lo creible.
       estimadoDesde: soles(cuerpo.estimadoDesde),
       estimadoHasta: soles(cuerpo.estimadoHasta),
+      // Lo que marco en la calculadora. Cada valor se limpia contra su
+      // lista: lo que mande el navegador no entra tal cual a la base.
+      ...eleccionLimpia(cuerpo.eleccion),
       notasInternas: `Enviado desde la web. IP ${ip}.`,
     },
   })

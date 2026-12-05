@@ -315,7 +315,20 @@ export function Cotizador({
     {/* El formulario va aqui dentro y no suelto en la pagina para que
         reciba el mismo resumen que el boton de WhatsApp. Antes estaba
         fuera y llegaba una cotizacion sin decir que queria el cliente. */}
-    <FormularioCotizacion resumen={mensaje} desde={r.desde} hasta={r.hasta} />
+    <FormularioCotizacion
+      resumen={mensaje}
+      desde={r.desde}
+      hasta={r.hasta}
+      eleccion={{
+        personajes: c.personajes,
+        alturaCm: r.altoTotal,
+        piezasIntercambiables: c.piezasExtra,
+        base: c.base,
+        acabado: c.acabado,
+        envio: c.envio,
+        escala: r.esc?.escala,
+      }}
+    />
     </>
   )
 }

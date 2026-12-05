@@ -38,7 +38,7 @@ export const Presupuestos: CollectionConfig = {
      * no te lo pisa. En la barra lateral se marca lo que quedo distinto.
      */
     beforeValidate: [
-      async ({ data, req }) => {
+      async ({ data, req, operation }) => {
         if (!data?.cotizacion) return data
         const id =
           typeof data.cotizacion === 'object'
@@ -53,6 +53,26 @@ export const Presupuestos: CollectionConfig = {
         if (!data.clienteWhatsapp && s.contactoWhatsapp) data.clienteWhatsapp = s.contactoWhatsapp
         // "indeciso" no es una escala: es que no supo cual queria.
         if (!data.escala && s.escala && s.escala !== 'indeciso') data.escala = s.escala
+        /*
+         * Lo que marco en la calculadora de la web.
+         *
+         * Al crear se copia aunque el campo "tenga" valor: varios llevan
+         * uno por defecto (personajes 1, piezas 0) y un valor por defecto
+         * no se distingue de uno escrito a mano. Al editar manda lo que
+         * diga el formulario, que para entonces si es una decision.
+         */
+        for (const campo of [
+          'personajes',
+          'alturaCm',
+          'piezasIntercambiables',
+          'base',
+          'acabado',
+          'envio',
+        ] as const) {
+          const valor = (s as unknown as Record<string, unknown>)[campo]
+          if (valor === undefined || valor === null) continue
+          if (operation === 'create' || !data[campo]) data[campo] = valor
+        }
         return data
       },
     ],
@@ -127,7 +147,13 @@ export const Presupuestos: CollectionConfig = {
       collection: 'cotizaciones',
       on: 'presupuesto',
       label: 'Cotizaciones hechas con esto',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        // El boton de "siguiente paso" ya crea la ficha enlazada. El de
+        // Payload la crearia suelta, sin atar a nada, que es el error que
+        // todo esto intenta evitar.
+        allowCreate: false,
+      },
     },
     {
       name: 'siguientePaso',

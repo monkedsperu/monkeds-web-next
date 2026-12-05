@@ -370,15 +370,12 @@ export interface Solicitude {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.
-   */
-  estimado?: {
-    archivoNombre?: string | null;
-    volumenCm3?: number | null;
-    alturaCm?: number | null;
-    precioEstimado?: number | null;
-  };
+  personajes?: number | null;
+  alturaCm?: number | null;
+  piezasIntercambiables?: number | null;
+  base?: ('peana' | 'tematica' | 'escenario' | 'diorama') | null;
+  acabado?: ('basico' | 'medio' | 'premium') | null;
+  envio?: ('lima' | 'provincia' | 'recojo') | null;
   /**
    * El cliente nunca ve esto.
    */
@@ -1096,14 +1093,12 @@ export interface SolicitudesSelect<T extends boolean = true> {
         imagen?: T;
         id?: T;
       };
-  estimado?:
-    | T
-    | {
-        archivoNombre?: T;
-        volumenCm3?: T;
-        alturaCm?: T;
-        precioEstimado?: T;
-      };
+  personajes?: T;
+  alturaCm?: T;
+  piezasIntercambiables?: T;
+  base?: T;
+  acabado?: T;
+  envio?: T;
   notasInternas?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -15,6 +15,8 @@ import * as migration_20261204_195338_estimado_de_la_web from './20261204_195338
 import * as migration_20261204_200126_etiquetas from './20261204_200126_etiquetas';
 import * as migration_20261204_203000_rotulo_con_fecha from './20261204_203000_rotulo_con_fecha';
 import * as migration_20261204_234455_entrega_del_pedido from './20261204_234455_entrega_del_pedido';
+import * as migration_20261205_030605_eleccion_de_la_web from './20261205_030605_eleccion_de_la_web';
+import * as migration_20261205_030615_sin_estimado_stl from './20261205_030615_sin_estimado_stl';
 
 export const migrations = [
   {
@@ -100,6 +102,16 @@ export const migrations = [
   {
     up: migration_20261204_234455_entrega_del_pedido.up,
     down: migration_20261204_234455_entrega_del_pedido.down,
-    name: '20261204_234455_entrega_del_pedido'
+    name: '20261204_234455_entrega_del_pedido',
+  },
+  {
+    up: migration_20261205_030605_eleccion_de_la_web.up,
+    down: migration_20261205_030605_eleccion_de_la_web.down,
+    name: '20261205_030605_eleccion_de_la_web',
+  },
+  {
+    up: migration_20261205_030615_sin_estimado_stl.up,
+    down: migration_20261205_030615_sin_estimado_stl.down,
+    name: '20261205_030615_sin_estimado_stl'
   },
 ];

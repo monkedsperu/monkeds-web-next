@@ -64,7 +64,13 @@ export const Solicitudes: CollectionConfig = {
       collection: 'presupuestos',
       on: 'cotizacion',
       label: 'Presupuestos hechos para esto',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        // El boton de "siguiente paso" ya crea la ficha enlazada. El de
+        // Payload la crearia suelta, sin atar a nada, que es el error que
+        // todo esto intenta evitar.
+        allowCreate: false,
+      },
     },
     {
       name: 'siguientePaso',
@@ -183,25 +189,72 @@ export const Solicitudes: CollectionConfig = {
       fields: [{ name: 'imagen', type: 'upload', relationTo: 'media', required: true }],
     },
     {
-      type: 'group',
-      name: 'estimado',
-      label: 'Estimado automatico del STL',
+      type: 'collapsible',
+      label: 'Lo que eligio en la calculadora',
       admin: {
         description:
-          'Lo calcula el navegador del cliente al soltar su archivo. No subimos el STL al servidor.',
+          'Lo que marco en la web antes de escribirte. Se copia al presupuesto que hagas desde aqui, para no volver a teclearlo.',
       },
       fields: [
-        { name: 'archivoNombre', type: 'text', label: 'Nombre del archivo' },
         {
           type: 'row',
           fields: [
-            { name: 'volumenCm3', type: 'number', label: 'Volumen (cm3)', admin: { width: '33%' } },
-            { name: 'alturaCm', type: 'number', label: 'Altura (cm)', admin: { width: '33%' } },
             {
-              name: 'precioEstimado',
+              name: 'personajes',
               type: 'number',
-              label: 'Estimado (S/)',
-              admin: { width: '34%' },
+              label: 'Personajes',
+              admin: { width: '33%', readOnly: true },
+            },
+            {
+              name: 'alturaCm',
+              type: 'number',
+              label: 'Alto total (cm)',
+              admin: { width: '33%', readOnly: true },
+            },
+            {
+              name: 'piezasIntercambiables',
+              type: 'number',
+              label: 'Piezas intercambiables',
+              admin: { width: '34%', readOnly: true },
+            },
+          ],
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'base',
+              type: 'select',
+              label: 'Base',
+              admin: { width: '33%', readOnly: true },
+              options: [
+                { label: 'Peana simple', value: 'peana' },
+                { label: 'Peana tematica', value: 'tematica' },
+                { label: 'Escenario', value: 'escenario' },
+                { label: 'Diorama', value: 'diorama' },
+              ],
+            },
+            {
+              name: 'acabado',
+              type: 'select',
+              label: 'Acabado',
+              admin: { width: '33%', readOnly: true },
+              options: [
+                { label: 'Basico', value: 'basico' },
+                { label: 'Medio', value: 'medio' },
+                { label: 'Premium', value: 'premium' },
+              ],
+            },
+            {
+              name: 'envio',
+              type: 'select',
+              label: 'Entrega',
+              admin: { width: '34%', readOnly: true },
+              options: [
+                { label: 'Lima', value: 'lima' },
+                { label: 'Provincia', value: 'provincia' },
+                { label: 'Recojo en el taller', value: 'recojo' },
+              ],
             },
           ],
         },

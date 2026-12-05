@@ -52,10 +52,39 @@ try {
       servicio: 'figura',
       contactoNombre: 'Cliente de prueba',
       contactoWhatsapp: '51999888777',
+      // Lo que marco en la calculadora de la web.
+      escala: '1/6',
+      personajes: 2,
+      alturaCm: 32,
+      base: 'diorama',
+      acabado: 'premium',
+      envio: 'provincia',
     },
     overrideAccess: true,
   })
   apuntar('solicitudes', sol.id as number)
+
+  // Un presupuesto hecho desde esa peticion hereda lo que eligio: eso es
+  // lo que evita releer el mensaje y teclearlo otra vez.
+  const desdeSolicitud = await payload.create({
+    collection: 'presupuestos',
+    data: {
+      estado: 'borrador',
+      titulo: 'Desde la web',
+      tamano: 'chica',
+      cantidad: 1,
+      cotizacion: sol.id,
+    },
+    overrideAccess: true,
+  })
+  apuntar('presupuestos', desdeSolicitud.id as number)
+  assert.strictEqual(desdeSolicitud.cliente, 'Cliente de prueba')
+  assert.strictEqual(desdeSolicitud.escala, '1/6')
+  assert.strictEqual(desdeSolicitud.personajes, 2)
+  assert.strictEqual(desdeSolicitud.alturaCm, 32)
+  assert.strictEqual(desdeSolicitud.base, 'diorama')
+  assert.strictEqual(desdeSolicitud.acabado, 'premium')
+  assert.strictEqual(desdeSolicitud.envio, 'provincia')
 
   // 2. La cotizacion: copia del presupuesto lo que ve el cliente.
   const cot = await payload.create({

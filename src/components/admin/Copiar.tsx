@@ -125,6 +125,12 @@ export function CopiarDeLaSolicitud() {
     ['contactoNombre', 'cliente'],
     ['contactoWhatsapp', 'clienteWhatsapp'],
     ['escala', 'escala'],
+    ['personajes', 'personajes'],
+    ['alturaCm', 'alturaCm'],
+    ['piezasIntercambiables', 'piezasIntercambiables'],
+    ['base', 'base'],
+    ['acabado', 'acabado'],
+    ['envio', 'envio'],
   ])
   return null
 }

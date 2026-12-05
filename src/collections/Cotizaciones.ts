@@ -155,7 +155,13 @@ export const Cotizaciones: CollectionConfig = {
       collection: 'pedidos',
       on: 'cotizacion',
       label: 'Pedidos abiertos con esta',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        // El boton de "siguiente paso" ya crea la ficha enlazada. El de
+        // Payload la crearia suelta, sin atar a nada, que es el error que
+        // todo esto intenta evitar.
+        allowCreate: false,
+      },
     },
     {
       name: 'siguientePaso',

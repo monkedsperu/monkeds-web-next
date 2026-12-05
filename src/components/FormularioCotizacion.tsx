@@ -13,6 +13,7 @@ export function FormularioCotizacion({
   resumen,
   desde,
   hasta,
+  eleccion,
 }: {
   resumen?: string
   /* El rango que la calculadora le acaba de enseñar. Viaja como numero y
@@ -20,6 +21,10 @@ export function FormularioCotizacion({
      presupuesto de verdad contra lo que se le ofrecio. */
   desde?: number
   hasta?: number
+  /* Lo que marco en la calculadora. Viaja como datos y no solo dentro
+     del texto del resumen, para que el presupuesto pueda rellenarse con
+     ello en vez de obligar a releer un parrafo y teclearlo otra vez. */
+  eleccion?: Record<string, string | number | undefined>
 }) {
   const [estado, setEstado] = useState<Estado>('quieto')
   const [error, setError] = useState('')
@@ -53,6 +58,7 @@ export function FormularioCotizacion({
           mensaje: [resumen, datos.mensaje].filter(Boolean).join('\n\n'),
           estimadoDesde: desde,
           estimadoHasta: hasta,
+          eleccion,
         }),
       })
       const data = (await r.json()) as { ok?: boolean; error?: string }
