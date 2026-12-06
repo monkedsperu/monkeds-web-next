@@ -68,7 +68,13 @@ export function plazoDe(p: Pieza, hoy = new Date()) {
 }
 
 export function disponibilidad(p: Pieza) {
-  if (p.modoVenta === 'stock' && (p.stock ?? 0) > 0) {
+  /*
+   * Marcarla "en stock" basta: el numero de unidades es para saber
+   * cuantas quedan, no para decidir si esta disponible. Antes, con el
+   * contador en cero -que es como nace- el catalogo seguia diciendo "por
+   * encargo" por mucho que la hubieras puesto a la venta.
+   */
+  if (p.modoVenta === 'stock') {
     return { clase: 'sello--stock', texto: (p.stock ?? 0) > 1 ? `${p.stock} en stock` : 'En stock' }
   }
   if (p.modoVenta === 'cotizar') return { clase: '', texto: 'A cotizar' }

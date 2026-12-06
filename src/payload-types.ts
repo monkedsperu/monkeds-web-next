@@ -202,7 +202,7 @@ export interface Pieza {
     [k: string]: unknown;
   } | null;
   /**
-   * Nunca mostramos "agotado": una pieza sin stock se vende por encargo.
+   * Esto es lo que decide el cartel del catalogo. "En stock" la enseña disponible aunque no cuentes las unidades. Nunca mostramos "agotado": cuando se acabe, pasala a "por encargo".
    */
   modoVenta: 'stock' | 'encargo' | 'cotizar';
   /**
@@ -213,6 +213,9 @@ export interface Pieza {
    * Rellénalo solo si está en oferta: la web tacha este precio y calcula el % de descuento.
    */
   precioAntes?: number | null;
+  /**
+   * Solo para saber cuantas quedan. No decide si esta disponible: eso lo dice "Como se vende".
+   */
   stock?: number | null;
   /**
    * Cuanto tardas contando desde que el cliente deja el adelanto.
@@ -728,6 +731,10 @@ export interface Modelo {
     id?: string | null;
   }[];
   precio: number;
+  /**
+   * Solo si esta en oferta: la web lo tacha y calcula el descuento.
+   */
+  precioAntes?: number | null;
   activo?: boolean | null;
   licencia: 'personal' | 'comercial';
   /**
@@ -1319,6 +1326,7 @@ export interface ModelosSelect<T extends boolean = true> {
         id?: T;
       };
   precio?: T;
+  precioAntes?: T;
   activo?: T;
   licencia?: T;
   slug?: T;

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { getConfiguracion, getModelos } from '@/lib/datos'
-import { imagen, soles } from '@/lib/formato'
+import { descuento, imagen, soles } from '@/lib/formato'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { Cabecera, CierreWhatsapp } from '@/components/Secciones'
 import { Icono } from '@/components/Iconos'
@@ -75,6 +75,9 @@ export default async function Modelos() {
                           <Icono nombre="cubo" grosor={1.8} />
                           STL
                         </span>
+                        {descuento(m) > 0 && (
+                          <span className="sello oferta">−{descuento(m)}%</span>
+                        )}
                       </span>
                     </span>
                     <span className="pieza__cuerpo">
@@ -85,7 +88,12 @@ export default async function Modelos() {
                         {(m.archivos?.length ?? 1) === 1 ? 'archivo' : 'archivos'}
                       </span>
                       <span className="pieza__fila">
-                        <span className="pieza__precio">{soles(m.precio)}</span>
+                        <span className="pieza__precio">
+                          {soles(m.precio)}
+                          {m.precioAntes ? (
+                            <small className="precio-antes">{soles(m.precioAntes)}</small>
+                          ) : null}
+                        </span>
                       </span>
                     </span>
                   </Link>

@@ -25,7 +25,7 @@ export const Modelos: CollectionConfig = {
   labels: { singular: 'Modelo 3D', plural: 'Modelos 3D' },
   admin: {
     useAsTitle: 'titulo',
-    defaultColumns: ['titulo', 'precio', 'activo'],
+    defaultColumns: ['titulo', 'precio', 'precioAntes', 'activo'],
     group: 'Catálogo digital',
     description: 'STL a la venta. Requieren cuenta para descargar.',
   },
@@ -79,14 +79,32 @@ export const Modelos: CollectionConfig = {
           required: true,
           min: 0,
           label: 'Precio (S/)',
-          admin: { width: '50%' },
+          admin: { width: '33%' },
+        },
+        {
+          name: 'precioAntes',
+          type: 'number',
+          min: 0,
+          label: 'Precio anterior (S/)',
+          admin: {
+            width: '33%',
+            description: 'Solo si esta en oferta: la web lo tacha y calcula el descuento.',
+          },
+          validate: (valor: unknown, { siblingData }: { siblingData: unknown }) => {
+            const antes = typeof valor === 'number' ? valor : null
+            const precio = (siblingData as { precio?: number | null })?.precio
+            if (antes && precio && antes <= precio) {
+              return 'El precio anterior tiene que ser mayor que el actual.'
+            }
+            return true
+          },
         },
         {
           name: 'activo',
           type: 'checkbox',
           defaultValue: true,
           label: 'Visible en la tienda',
-          admin: { width: '50%' },
+          admin: { width: '34%' },
         },
       ],
     },

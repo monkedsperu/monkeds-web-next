@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { getConfiguracion, getModelo, getUrlSitio } from '@/lib/datos'
-import { imagen, soles } from '@/lib/formato'
+import { descuento, imagen, soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
 import { CierreWhatsapp } from '@/components/Secciones'
@@ -37,10 +37,11 @@ export default async function FichaModelo({ params }: Props) {
     .filter((f): f is NonNullable<typeof f> => Boolean(f))
     .map((img) => ({ img, etiqueta: 'Render' }))
 
+  const dto = descuento(modelo)
   const sitio = await getUrlSitio()
   const wa = waLink(
     config.whatsapp,
-    `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}.\n${sitio}/modelo/${modelo.slug}`,
+    `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}${dto > 0 ? ` (−${dto}%)` : ''}.\n${sitio}/modelo/${modelo.slug}`,
   )
 
   const incluye = [
@@ -85,6 +86,12 @@ export default async function FichaModelo({ params }: Props) {
 
               <div className="ficha__precio">
                 <span className="ficha__p">{soles(modelo.precio)}</span>
+                {dto > 0 && (
+                  <>
+                    <span className="precio-antes">{soles(modelo.precioAntes ?? 0)}</span>
+                    <span className="sello oferta">−{dto}%</span>
+                  </>
+                )}
                 <span className="ficha__nota">pago único, descargas ilimitadas</span>
               </div>
 

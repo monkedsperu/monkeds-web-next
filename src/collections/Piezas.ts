@@ -104,7 +104,8 @@ export const Piezas: CollectionConfig = {
               defaultValue: 'encargo',
               label: 'Como se vende',
               admin: {
-                description: 'Nunca mostramos "agotado": una pieza sin stock se vende por encargo.',
+                description:
+                  'Esto es lo que decide el cartel del catalogo. "En stock" la enseña disponible aunque no cuentes las unidades. Nunca mostramos "agotado": cuando se acabe, pasala a "por encargo".',
               },
               options: [
                 { label: 'En stock - compra directa', value: 'stock' },
@@ -147,9 +148,13 @@ export const Piezas: CollectionConfig = {
               name: 'stock',
               type: 'number',
               min: 0,
-              defaultValue: 0,
+              defaultValue: 1,
               label: 'Unidades en stock',
-              admin: { condition: (data) => data?.modoVenta === 'stock' },
+              admin: {
+                condition: (data) => data?.modoVenta === 'stock',
+                description:
+                  'Solo para saber cuantas quedan. No decide si esta disponible: eso lo dice "Como se vende".',
+              },
             },
             {
               type: 'row',

@@ -23,6 +23,7 @@ import * as migration_20261205_043919_cuando_aplica_columna from './20261205_043
 import * as migration_20261205_045004_porcentajes_servicio from './20261205_045004_porcentajes_servicio';
 import * as migration_20261205_051436_nota_cotizacion from './20261205_051436_nota_cotizacion';
 import * as migration_20261205_060000_cuando_aplica from './20261205_060000_cuando_aplica';
+import * as migration_20261206_225448_oferta_modelos from './20261206_225448_oferta_modelos';
 
 export const migrations = [
   {
@@ -148,6 +149,11 @@ export const migrations = [
   {
     up: migration_20261205_060000_cuando_aplica.up,
     down: migration_20261205_060000_cuando_aplica.down,
-    name: '20261205_060000_cuando_aplica'
+    name: '20261205_060000_cuando_aplica',
+  },
+  {
+    up: migration_20261206_225448_oferta_modelos.up,
+    down: migration_20261206_225448_oferta_modelos.down,
+    name: '20261206_225448_oferta_modelos'
   },
 ];
