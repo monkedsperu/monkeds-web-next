@@ -61,3 +61,7 @@ archivos.tgz
 
 # Las fotos con la marca de agua ya compuesta. Se regeneran solas.
 /.cache
+
+# La lista de enlaces que cambiaron al acortar los codigos. Se genera en
+# el servidor, al migrar, y es de ese servidor: no va al repositorio.
+codigos-cambiados.txt
