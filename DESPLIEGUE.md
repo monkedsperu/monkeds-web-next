@@ -720,6 +720,37 @@ cae al reconstruir desde cero.
 Conviene correrlo después de crear una migración y antes de un respaldo
 importante.
 
+## 18 quater. Acortar los codigos que ya estaban
+
+Los enlaces de cotizacion, pedido y presupuesto llevan un codigo de 8
+caracteres (`7F3K-2QXR`). Lo que se creo antes de eso tiene el token largo
+de 32 o 36, asi que el buscador de `/seguimiento` no lo encuentra.
+
+Para pasarlos a codigo corto, **en el servidor**:
+
+```bash
+cd ~/monkeds-web-next
+npm run codigos:acortar            # solo ensena la lista, no toca nada
+npm run codigos:acortar:hacerlo    # lo hace
+```
+
+El primero imprime que cambiaria, con el nombre y el WhatsApp del cliente
+al lado. El segundo lo escribe y deja esa lista en `codigos-cambiados.txt`.
+Pasarlo dos veces no hace nada: solo toca los que no miden ya 8.
+
+> **Esto cambia enlaces que ya mandaste.** Un token es la llave de una
+> cotizacion: al acortarlo, el enlace que el cliente tiene en su WhatsApp
+> deja de abrir. No hay forma de acortar un codigo y que el largo siga
+> funcionando salvo guardar los dos.
+>
+> Por eso **hay que reenviarles el enlace** a los de la lista, y por eso
+> `codigos-cambiados.txt` importa: el token viejo ya no existe en ningun
+> sitio, esa lista no se puede reconstruir despues.
+
+Y por eso es un script a mano y no una migracion: `desplegar.sh` corre las
+migraciones solo, y una reescritura que le cambia el enlace al cliente no
+es algo que deba pasar por detras un martes cualquiera.
+
 ## 19. Respaldos
 
 Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el

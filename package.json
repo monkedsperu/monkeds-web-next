@@ -23,7 +23,9 @@
     "fotos:preparar": "python tools/manifiesto.py fotos-origen fotos-origen/_listas fotos-origen/manifiesto.json",
     "fotos:importar": "payload run src/importar-fotos.ts",
     "paginas:sembrar": "payload run src/sembrar-paginas.ts",
-    "migraciones:probar": "bash despliegue/probar-migraciones.sh"
+    "migraciones:probar": "bash despliegue/probar-migraciones.sh",
+    "codigos:acortar": "payload run src/acortar-codigos.ts",
+    "codigos:acortar:hacerlo": "cross-env ACORTAR=hacerlo payload run src/acortar-codigos.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",
