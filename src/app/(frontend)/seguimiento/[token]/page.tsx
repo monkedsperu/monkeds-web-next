@@ -1,12 +1,13 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getConfiguracion, getPedidoPorToken } from '@/lib/datos'
+import { getConfiguracion, getPedidoPorToken, getResenaDePedido } from '@/lib/datos'
 import { imagen, soles } from '@/lib/formato'
 import { claveDeBusqueda, conGuion, LARGO_CODIGO } from '@/lib/codigo'
 import { waLink } from '@/lib/whatsapp'
 import { etapasDe } from '@/lib/pedido'
 import { comoVaLaEntrega } from '@/lib/entrega-pedido'
 import { Icono } from '@/components/Iconos'
+import { DejarResena } from '@/components/DejarResena'
 
 export const metadata: Metadata = { title: 'Seguimiento de tu pedido', robots: { index: false } }
 
@@ -27,6 +28,9 @@ export default async function Seguimiento({ params }: Props) {
 
   const [pedido, config] = await Promise.all([getPedidoPorToken(clave), getConfiguracion()])
   if (!pedido) notFound()
+
+  // Si ya reseño, se la enseñamos en vez de volver a pedirsela.
+  const resena = pedido.estado === 'entregado' ? await getResenaDePedido(pedido.id) : null
 
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
   // El token de la cotizacion, si el pedido salio de una. Viene poblada
@@ -202,6 +206,33 @@ export default async function Seguimiento({ params }: Props) {
             })}
           </div>
         )}
+
+        {/* Con la pieza ya en su casa, el momento de preguntarle que tal.
+            Si ya la dejo, se la enseñamos en vez de volver a pedirsela. */}
+        {pedido.estado === 'entregado' &&
+          (resena ? (
+            <div className="resena__mia">
+              <h3 className="resena__titulo">Tu reseña</h3>
+              <p className="resena__estrellas" aria-label={`${resena.estrellas} de 5`}>
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <Icono
+                    key={i}
+                    nombre={i <= resena.estrellas ? 'estrella' : 'estrellaVacia'}
+                    grosor={1.6}
+                  />
+                ))}
+              </p>
+              {resena.texto && <blockquote className="resenas__texto">{resena.texto}</blockquote>}
+              <p className="resena__estado">
+                {resena.publicada
+                  ? 'Está publicada en la web. Gracias de verdad.'
+                  : 'La leemos antes de publicarla. Gracias de verdad.'}
+              </p>
+              {resena.respuesta && <p className="resenas__respuesta">{resena.respuesta}</p>}
+            </div>
+          ) : (
+            <DejarResena token={pedido.token ?? token} />
+          ))}
 
         <div className="hero__acciones" style={{ marginTop: '2rem' }}>
           <a className="btn btn--wa" href={wa} target="_blank" rel="noopener noreferrer">

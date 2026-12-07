@@ -720,6 +720,79 @@
     .buscap__fila .btn { width: 100%; justify-content: center; }
   }
 
+  /* ── Las reseñas: dejarla y leerlas ──────────────────────────────────
+     El formulario sale en el seguimiento de un pedido entregado; la lista
+     en la portada. Comparten las estrellas y poco mas. */
+  .resena { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--borde); }
+  .resena__titulo { font-size: var(--paso-2); font-weight: 800; margin: 0 0 .5rem; }
+  .resena__bajada { color: var(--texto-suave); font-size: var(--paso--1);
+    max-width: 52ch; margin: 0 0 1.5rem; }
+  /* El honeypot: fuera de la vista y fuera del foco, pero no `display:
+     none`, que algunos bots saben mirar. */
+  .resena__trampa { position: absolute; left: -9999px; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none; }
+  .resena__estrellas { display: flex; gap: .35rem; border: 0; padding: 0; margin: 0 0 1.25rem; }
+  .resena__etq { font-size: var(--paso--1); font-weight: 700; color: var(--texto-suave); }
+  .resena__estrellas .resena__etq { display: block; margin-bottom: .5rem; }
+  .resena__estrella { cursor: pointer; line-height: 0; color: var(--borde);
+    transition: color .12s, transform .12s; }
+  .resena__estrella svg { width: 2rem; height: 2rem; display: block; }
+  .resena__estrella input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  /* Que estrella esta llena lo decide React, que pinta el icono macizo
+     (fill="currentColor") o el de trazo (fill="none"). Aqui solo el color:
+     asi las llenas son las amarillas sin que el CSS tenga que contar. */
+  .resena__estrella:has(svg[fill="currentColor"]) { color: var(--cat); }
+  .resena__estrella:hover { transform: scale(1.1); }
+  .resena__estrella:has(input:focus-visible) { outline: 3px solid var(--cat);
+    outline-offset: 3px; border-radius: 4px; }
+  .resena__campo { display: grid; gap: .4rem; margin-bottom: 1.25rem; max-width: 46rem; }
+  .resena__campo textarea { width: 100%; padding: .85rem 1rem; border: 2px solid var(--borde);
+    border-radius: var(--radio); background: var(--fondo); color: var(--texto);
+    font: inherit; resize: vertical; }
+  .resena__campo textarea:focus-visible { outline: none; border-color: var(--cat);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cat) 25%, transparent); }
+  .resena__error { display: flex; gap: .6em; align-items: flex-start; margin-top: 1rem;
+    padding: .85rem 1rem; border-radius: var(--radio); font-size: var(--paso--1);
+    background: color-mix(in oklab, #d93025 12%, var(--fondo));
+    border: 1px solid color-mix(in oklab, #d93025 35%, transparent); }
+  .resena__error svg { flex: 0 0 auto; width: 1.2em; height: 1.2em; margin-top: .15em; }
+  .resena__gracias { display: flex; gap: .7em; align-items: flex-start; margin-top: 2.5rem;
+    padding: 1.1rem 1.25rem; border-radius: var(--radio);
+    background: color-mix(in oklab, var(--exito) 10%, var(--fondo));
+    border: 1px solid color-mix(in oklab, var(--exito) 30%, transparent); }
+  .resena__gracias svg { flex: 0 0 auto; width: 1.3em; height: 1.3em;
+    margin-top: .15em; color: var(--exito); }
+  .resena__gracias p { margin: 0; font-size: var(--paso--1); max-width: 52ch; }
+
+  /* La que ya dejo, en su propia pagina de seguimiento. */
+  .resena__mia { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--borde);
+    display: grid; gap: .75rem; max-width: 46rem; justify-items: start; }
+  .resena__mia .resena__estrellas { display: flex; gap: .15rem; color: var(--cat);
+    line-height: 0; margin: 0; }
+  .resena__mia .resena__estrellas svg { width: 1.3rem; height: 1.3rem; display: block; }
+  .resena__mia .resenas__texto { margin: 0; }
+  .resena__estado { margin: 0; font-size: var(--paso--1); color: var(--texto-tenue); }
+
+  .resenas { margin-top: 2rem; }
+  .resenas__estrellas { display: inline-flex; gap: .15rem; color: var(--cat); line-height: 0; }
+  .resenas__estrellas svg { width: 1.1rem; height: 1.1rem; display: block; }
+  .resenas__media { display: flex; gap: .6rem; align-items: center; margin: 0 0 1.75rem;
+    font-size: var(--paso--1); color: var(--texto-suave); font-weight: 700; }
+  .resenas__media .resenas__estrellas svg { width: 1.25rem; height: 1.25rem; }
+  .resenas__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+  .resenas__item { display: grid; gap: .7rem; align-content: start;
+    padding: 1.35rem; border-radius: var(--radio); background: var(--fondo);
+    border: 1px solid var(--borde); }
+  .resenas__texto { margin: 0; font-size: var(--paso--1); line-height: 1.65;
+    white-space: pre-line; }
+  .resenas__quien { margin: 0; display: grid; gap: .1rem; font-size: var(--paso--1); }
+  .resenas__quien b { font-weight: 800; }
+  .resenas__quien span { color: var(--texto-tenue); font-size: var(--paso--2, .78rem); }
+  .resenas__respuesta { margin: 0; padding-left: .85rem; font-size: var(--paso--1);
+    color: var(--texto-suave); border-left: 3px solid var(--cat); line-height: 1.6;
+    white-space: pre-line; }
+
   /* ── Modal ── */
   .velo { position: fixed; inset: 0; z-index: 40; background: var(--velo);
     display: grid; place-items: center; padding: clamp(1rem, 4vw, 3rem);

@@ -25,6 +25,7 @@ import * as migration_20261205_051436_nota_cotizacion from './20261205_051436_no
 import * as migration_20261205_060000_cuando_aplica from './20261205_060000_cuando_aplica';
 import * as migration_20261206_225448_oferta_modelos from './20261206_225448_oferta_modelos';
 import * as migration_20261207_033356_correcciones_auditoria from './20261207_033356_correcciones_auditoria';
+import * as migration_20261207_173820_correcciones_negocio from './20261207_173820_correcciones_negocio';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261207_033356_correcciones_auditoria.up,
     down: migration_20261207_033356_correcciones_auditoria.down,
-    name: '20261207_033356_correcciones_auditoria'
+    name: '20261207_033356_correcciones_auditoria',
+  },
+  {
+    up: migration_20261207_173820_correcciones_negocio.up,
+    down: migration_20261207_173820_correcciones_negocio.down,
+    name: '20261207_173820_correcciones_negocio'
   },
 ];

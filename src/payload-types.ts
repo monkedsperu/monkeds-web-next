@@ -72,6 +72,7 @@ export interface Config {
     presupuestos: Presupuesto;
     cotizaciones: Cotizacione;
     pedidos: Pedido;
+    resenas: Resena;
     modelos: Modelo;
     licencias: Licencia;
     'archivos-modelo': ArchivosModelo;
@@ -106,6 +107,7 @@ export interface Config {
     presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
     pedidos: PedidosSelect<false> | PedidosSelect<true>;
+    resenas: ResenasSelect<false> | ResenasSelect<true>;
     modelos: ModelosSelect<false> | ModelosSelect<true>;
     licencias: LicenciasSelect<false> | LicenciasSelect<true>;
     'archivos-modelo': ArchivosModeloSelect<false> | ArchivosModeloSelect<true>;
@@ -700,6 +702,39 @@ export interface Pedido {
   createdAt: string;
 }
 /**
+ * Las escribe el cliente desde su enlace de seguimiento, cuando el pedido esta entregado. Nacen sin publicar: las lees y marcas "Publicada" para que salgan en la web.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resenas".
+ */
+export interface Resena {
+  id: number;
+  cliente: string;
+  estrellas: number;
+  /**
+   * Mientras este apagado no sale en la web.
+   */
+  publicada?: boolean | null;
+  /**
+   * Puedes corregir una falta o recortar, no cambiarle el sentido: es su palabra, no tu copy.
+   */
+  texto?: string | null;
+  /**
+   * Opcional, y sale debajo de la suya. Contestar bien a una reseña tibia vende mas que diez de cinco estrellas.
+   */
+  respuesta?: string | null;
+  /**
+   * Copiado del pedido. Sale debajo del nombre, como contexto.
+   */
+  queEncargo?: string | null;
+  /**
+   * De que pedido salio. Es lo que hace que no se pueda inventar.
+   */
+  pedido?: (number | null) | Pedido;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * STL a la venta. Se cobran y se envian por WhatsApp: todavia no hay descarga automatica.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -977,6 +1012,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pedidos';
         value: number | Pedido;
+      } | null)
+    | ({
+        relationTo: 'resenas';
+        value: number | Resena;
       } | null)
     | ({
         relationTo: 'modelos';
@@ -1311,6 +1350,21 @@ export interface PedidosSelect<T extends boolean = true> {
         id?: T;
       };
   notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "resenas_select".
+ */
+export interface ResenasSelect<T extends boolean = true> {
+  cliente?: T;
+  estrellas?: T;
+  publicada?: T;
+  texto?: T;
+  respuesta?: T;
+  queEncargo?: T;
+  pedido?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1853,6 +1907,14 @@ export interface Configuracion {
   bancoTitular?: string | null;
   cuenta?: string | null;
   cci?: string | null;
+  /**
+   * Las que puedes dedicar de verdad a producir: lijar, imprimar, pintar, empacar. No las de la semana laboral: las que quedan despues de responder WhatsApps, comprar material y vivir.
+   */
+  horasManoSemana?: number | null;
+  /**
+   * Cuello de botella aparte: la impresora trabaja de noche sin ti. Si tienes dos, suma las dos.
+   */
+  horasMaquinaSemana?: number | null;
   razonSocial?: string | null;
   ruc?: string | null;
   direccionFiscal?: string | null;
@@ -2045,6 +2107,8 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   bancoTitular?: T;
   cuenta?: T;
   cci?: T;
+  horasManoSemana?: T;
+  horasMaquinaSemana?: T;
   razonSocial?: T;
   ruc?: T;
   direccionFiscal?: T;

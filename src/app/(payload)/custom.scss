@@ -599,3 +599,118 @@
     }
   }
 }
+
+/* ── La agenda del taller ──────────────────────────────────────────────
+   Diez semanas, dos barras por semana: tus horas y las de impresora. La
+   linea horizontal es lo que cabe en tu semana, asi que una barra que la
+   pasa es trabajo que prometiste y no entra. */
+.mk-agenda {
+  margin-top: 1rem;
+
+  &__grafico {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 0.4rem;
+    height: 120px;
+    padding-top: 1.1rem; /* sitio para el numero de horas sobre la barra */
+  }
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    min-width: 0;
+  }
+
+  &__horas {
+    font-size: 10px;
+    text-align: center;
+    opacity: 0.5;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  &__barras {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    height: 100%;
+  }
+
+  &__barra {
+    width: 42%;
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--theme-elevation-500);
+    /* Una semana vacia no pinta nada, ni una rayita enganosa. */
+    &[style*='height: 0%'] {
+      min-height: 0;
+    }
+  }
+
+  &__barra--maq {
+    background: var(--theme-elevation-200);
+  }
+
+  &__col--sobra .mk-agenda__barra {
+    background: var(--theme-error-500, #e2563c);
+  }
+
+  &__col--sobra .mk-agenda__barra--maq {
+    background: var(--theme-error-250, #f0a295);
+  }
+
+  /* La capacidad, cruzando el grafico. */
+  &__tope {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--theme-elevation-400);
+    pointer-events: none;
+
+    span {
+      position: absolute;
+      right: 0;
+      top: -1.05em;
+      font-size: 10px;
+      opacity: 0.55;
+      background: var(--theme-bg);
+      padding: 0 0.25rem;
+    }
+  }
+
+  &__dias {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+
+    span {
+      font-size: 10px;
+      text-align: center;
+      opacity: 0.5;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+/* En pantalla estrecha diez columnas no caben: la mitad de semanas, que
+   es la mitad que de verdad se decide. */
+@media (max-width: 700px) {
+  .mk-agenda {
+    &__grafico,
+    &__dias {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    &__col:nth-child(n + 7),
+    &__dias span:nth-child(n + 6) {
+      display: none;
+    }
+  }
+}

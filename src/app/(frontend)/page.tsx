@@ -5,6 +5,7 @@ import {
   getConteos,
   getDestacadas,
   getPortada,
+  getResenas,
   getPrecios,
 } from '@/lib/datos'
 import { imagen } from '@/lib/formato'
@@ -24,14 +25,16 @@ import {
   Proceso,
   Servicios,
 } from '@/components/Secciones'
+import { Resenas } from '@/components/Resenas'
 
 export default async function Inicio() {
-  const [config, portada, precios, piezas, conteos] = await Promise.all([
+  const [config, portada, precios, piezas, conteos, resenas] = await Promise.all([
     getConfiguracion(),
     getPortada(),
     getPrecios(),
     getDestacadas(8),
     getConteos(),
+    getResenas(6),
   ])
 
   // Las que eligio el panel; si no eligio ninguna, las primeras destacadas.
@@ -130,6 +133,15 @@ export default async function Inicio() {
           <Datos />
         </div>
       </section>
+
+      {resenas.length > 0 && (
+        <section className="seccion" style={{ background: 'var(--fondo-alt)' }}>
+          <div className="contenedor">
+            <Cabecera titulo="Lo que dicen" ojo="De quien ya la tiene en casa" />
+            <Resenas resenas={resenas} />
+          </div>
+        </section>
+      )}
 
       <CierreWhatsapp href={wa} />
     </>

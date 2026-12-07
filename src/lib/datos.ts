@@ -2,7 +2,16 @@ import 'server-only'
 import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 import config from '@payload-config'
-import type { Aviso, Configuracion, Modelo, Pagina, Pieza, Portada, Precio } from '@/payload-types'
+import type {
+  Aviso,
+  Configuracion,
+  Modelo,
+  Pagina,
+  Pieza,
+  Portada,
+  Precio,
+  Resena,
+} from '@/payload-types'
 
 export const payloadCliente = () => getPayload({ config })
 
@@ -46,6 +55,43 @@ export const getPortada = cache(async (): Promise<Portada> => {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'portada', depth: 2 })
 })
+
+/**
+ * Las reseñas publicadas, para la portada.
+ *
+ * Solo las que el taller marco como publicadas: nacen apagadas y se
+ * encienden a mano. `cache` porque la portada es estatica y esto se
+ * invalida desde el hook de la coleccion, no en cada visita.
+ */
+export const getResenas = cache(async (cuantas = 6): Promise<Resena[]> => {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'resenas',
+    where: { publicada: { equals: true } },
+    sort: '-createdAt',
+    limit: cuantas,
+    depth: 0,
+  })
+  return res.docs
+})
+
+/**
+ * La reseña de un pedido, si ya la dejo.
+ *
+ * La pagina de seguimiento la necesita para no volver a pedirle lo que
+ * ya dio: sin esto, el cliente que reseño vuelve a su enlace, ve otra vez
+ * "¿Como quedo?" y al enviar se lleva un error. Se la enseñamos.
+ */
+export async function getResenaDePedido(pedido: number): Promise<Resena | null> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'resenas',
+    where: { pedido: { equals: pedido } },
+    limit: 1,
+    depth: 0,
+  })
+  return res.docs[0] ?? null
+}
 
 export const getPrecios = cache(async (): Promise<Precio> => {
   const payload = await payloadCliente()

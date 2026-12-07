@@ -197,6 +197,42 @@ export const Configuracion: GlobalConfig = {
           ],
         },
         {
+          label: 'Taller',
+          description:
+            'Cuantas horas caben de verdad en una semana. Con esto la agenda del tablero sabe si lo que ya prometiste cabe, y que fecha puedes prometer sin mentir.',
+          fields: [
+            {
+              type: 'row',
+              fields: [
+                {
+                  name: 'horasManoSemana',
+                  type: 'number',
+                  defaultValue: 25,
+                  min: 1,
+                  label: 'Tus horas por semana',
+                  admin: {
+                    width: '50%',
+                    description:
+                      'Las que puedes dedicar de verdad a producir: lijar, imprimar, pintar, empacar. No las de la semana laboral: las que quedan despues de responder WhatsApps, comprar material y vivir.',
+                  },
+                },
+                {
+                  name: 'horasMaquinaSemana',
+                  type: 'number',
+                  defaultValue: 100,
+                  min: 1,
+                  label: 'Horas de impresora por semana',
+                  admin: {
+                    width: '50%',
+                    description:
+                      'Cuello de botella aparte: la impresora trabaja de noche sin ti. Si tienes dos, suma las dos.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Empresa',
           fields: [
             {

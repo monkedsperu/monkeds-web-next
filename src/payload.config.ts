@@ -13,6 +13,7 @@ import { Paginas } from './collections/Paginas'
 import { Avisos } from './collections/Avisos'
 import { Piezas } from './collections/Piezas'
 import { Pedidos } from './collections/Pedidos'
+import { Resenas } from './collections/Resenas'
 import { Solicitudes } from './collections/Solicitudes'
 import { Cotizaciones } from './collections/Cotizaciones'
 import { Intentos } from './collections/Intentos'
@@ -54,7 +55,7 @@ export default buildConfig({
   // orden en que aparece su primera coleccion. Primero el dia a dia
   // (catalogo y ventas), luego lo digital, el contenido, y al final las
   // herramientas internas y el sistema.
-  collections: [Piezas, Solicitudes, Presupuestos, Cotizaciones, Pedidos, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
+  collections: [Piezas, Solicitudes, Presupuestos, Cotizaciones, Pedidos, Resenas, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
   globals: [Portada, Precios, Costos, Escalas, Configuracion],
   // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
   // vista de cuadricula y miniaturas, y el boton de cambiar de vista.

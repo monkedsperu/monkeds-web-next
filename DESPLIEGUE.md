@@ -751,6 +751,34 @@ Y por eso es un script a mano y no una migracion: `desplegar.sh` corre las
 migraciones solo, y una reescritura que le cambia el enlace al cliente no
 es algo que deba pasar por detras un martes cualquiera.
 
+## 18 quinquies. La agenda y las reseñas
+
+Dos cosas que hay que encender una vez.
+
+**La agenda.** En **Configuracion del sitio > Taller** pon tus horas por
+semana. No las de la semana laboral: las que de verdad te quedan para
+producir despues de responder WhatsApps, comprar material y vivir. Por
+defecto van 25 tuyas y 100 de impresora.
+
+Con eso, el tablero suma las horas que ya tienes prometidas (de `horas de
+trabajo`, `horas de resina` y `horas de FDM` del presupuesto, por la
+cantidad) y dice **la primera fecha que puedes prometer**. Una barra roja
+es una semana en la que prometiste mas de lo que cabe.
+
+La agenda solo ve los pedidos que vienen de un presupuesto: uno creado a
+mano no tiene horas, asi que ocupa tu tiempo de verdad pero no sale en el
+grafico.
+
+**Las reseñas.** No hay nada que configurar: al cliente le sale el
+formulario en su enlace de seguimiento cuando pones el pedido en
+**Entregado**. Nacen **sin publicar**; las ves en **Ventas > Reseñas** y
+marcas "Publicada" para que salgan en la portada. Si no hay ninguna
+publicada, la seccion entera no aparece.
+
+Por eso no se pueden sembrar reseñas falsas: para escribir una hace falta
+el codigo de un pedido que exista y este entregado, y solo se admite una
+por pedido.
+
 ## 19. Respaldos
 
 Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el
