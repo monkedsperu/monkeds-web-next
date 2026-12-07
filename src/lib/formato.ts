@@ -51,7 +51,7 @@ export function plazoDe(p: Pieza, hoy = new Date()) {
   const vigente = fecha && !Number.isNaN(fecha.getTime()) && fecha >= desde ? fecha : null
   const semanas = p.plazoSemanas ?? 4
 
-  if (!vigente) return { corto: `${semanas} sem`, largo: `${semanas} semanas` }
+  if (!vigente) return { corto: `${semanas} sem`, largo: `${semanas} semanas`, fechada: false }
 
   const dia = vigente.getDate()
   // En minuscula: en espanyol los meses no se capitalizan, y el ICU de Node
@@ -64,7 +64,7 @@ export function plazoDe(p: Pieza, hoy = new Date()) {
   // "15 de diciembre de 2026", y en enero deja de ser ambiguo.
   const anyo = vigente.getFullYear() === hoy.getFullYear() ? '' : ` de ${vigente.getFullYear()}`
 
-  return { corto: `${dia} ${mesCorto}`, largo: `${dia} de ${mes}${anyo}` }
+  return { corto: `${dia} ${mesCorto}`, largo: `${dia} de ${mes}${anyo}`, fechada: true }
 }
 
 export function disponibilidad(p: Pieza) {
@@ -79,9 +79,17 @@ export function disponibilidad(p: Pieza) {
   }
   if (p.modoVenta === 'cotizar') return { clase: '', texto: 'A cotizar' }
   const plazo = plazoDe(p)
+  /*
+   * Se le pregunta a `plazoDe`, no al campo.
+   *
+   * `p.fechaEntrega` sigue teniendo valor cuando la fecha ya paso, y
+   * `plazoDe` -que si lo comprueba- devuelve entonces las semanas. Juntar
+   * las dos cosas daba el cartel "Entrega 4 sem", que no quiere decir
+   * nada.
+   */
   return {
     clase: 'sello--encargo',
-    texto: p.fechaEntrega ? `Entrega ${plazo.corto}` : `Por encargo · ${plazo.corto}`,
+    texto: plazo.fechada ? `Entrega ${plazo.corto}` : `Por encargo · ${plazo.corto}`,
   }
 }
 

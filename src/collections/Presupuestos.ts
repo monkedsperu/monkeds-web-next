@@ -3,6 +3,7 @@ import { soloStaff, soloSuperadmin } from '@/access'
 import { adicionalesDe, costear, tarifasDesdeGlobal, type Tamano, type Trabajo } from '@/lib/costeo'
 import { incluyeSegunTrabajo, trabajoDesdeServicio } from '@/lib/trabajo'
 import { dia, rotulo } from '@/lib/etiqueta'
+import { nuevoCodigo } from '@/lib/codigo'
 
 /**
  * Tu calculadora de costes, dentro del panel.
@@ -111,10 +112,20 @@ export const Presupuestos: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async ({ data, req }) => {
+      async ({ data, originalDoc, req }) => {
+        /*
+         * Se calcula sobre el documento entero, no sobre `data`.
+         *
+         * Payload solo manda aqui los campos que llegaron en la peticion:
+         * una actualizacion parcial dejaba los gramos y las horas en cero
+         * y el presupuesto se recalculaba vacio. Fusionar con originalDoc
+         * conserva lo que no vino.
+         */
+        const d = { ...(originalDoc ?? {}), ...data } as typeof data
+
         // El token del enlace público se calcula una vez y no cambia, para
         // que un enlace ya enviado siga funcionando aunque edites.
-        if (!data.token) data.token = crypto.randomUUID().replace(/-/g, '')
+        if (!d.token) data.token = nuevoCodigo()
 
         const [costos, precios] = await Promise.all([
           req.payload.findGlobal({ slug: 'costos' }),
@@ -125,22 +136,22 @@ export const Presupuestos: CollectionConfig = {
         // y su importe para que el PDF los liste aunque mañana cambien de
         // precio en el catálogo. La misma función la usa el resumen que
         // calcula en vivo mientras escribes, para que no haya dos precios.
-        const adicionales = adicionalesDe(precios, data.extras as string[], data.envio)
+        const adicionales = adicionalesDe(precios, d.extras as string[], d.envio)
 
         const c = costear(
           {
-            gramosResina: data.gramosResina ?? 0,
-            horasResina: data.horasResina ?? 0,
-            gramosFilamento: data.gramosFilamento ?? 0,
-            horasFilamento: data.horasFilamento ?? 0,
-            horasTrabajo: data.horasTrabajo ?? 0,
-            tamano: (data.tamano ?? 'chica') as Tamano,
-            trabajo: (data.trabajo ?? 'completo') as Trabajo,
-            cantidad: data.cantidad ?? 1,
+            gramosResina: d.gramosResina ?? 0,
+            horasResina: d.horasResina ?? 0,
+            gramosFilamento: d.gramosFilamento ?? 0,
+            horasFilamento: d.horasFilamento ?? 0,
+            horasTrabajo: d.horasTrabajo ?? 0,
+            tamano: (d.tamano ?? 'chica') as Tamano,
+            trabajo: (d.trabajo ?? 'completo') as Trabajo,
+            cantidad: d.cantidad ?? 1,
           },
           tarifasDesdeGlobal(costos as unknown as Record<string, unknown>),
           adicionales,
-          data.precioManual,
+          d.precioManual,
         )
 
         // Se guardan calculados y no virtuales a propósito: un presupuesto
@@ -170,7 +181,7 @@ export const Presupuestos: CollectionConfig = {
         data.precioCalculado = c.precioCalculado
         data.precioUnitario = c.precioUnitario
         data.etiqueta =
-          'Presupuesto - ' + rotulo(data.titulo, c.precioFinal, data.cliente, dia(data.createdAt))
+          'Presupuesto - ' + rotulo(d.titulo, c.precioFinal, d.cliente, dia(d.createdAt))
 
         return data
       },
@@ -247,6 +258,10 @@ export const Presupuestos: CollectionConfig = {
     {
       name: 'token',
       type: 'text',
+      // La pagina publica /presupuesto/[token] busca por esta columna.
+      // Sin indice es un recorrido de tabla; pedidos y cotizaciones si lo
+      // tenian y este se quedo atras.
+      index: true,
       label: 'Enlace antiguo',
       admin: {
         // Oculto, no borrado: los presupuestos que ya se mandaron con este

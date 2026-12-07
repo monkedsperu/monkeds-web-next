@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getConfiguracion, getPieza, getPiezas, getUrlSitio } from '@/lib/datos'
+import { getConfiguracion, getPieza, getPiezas, getSlugsPiezas } from '@/lib/datos'
+import { SITIO } from '@/lib/sitio'
 import { descuento, disponibilidad, galeriaDe, imagen, plazoDe, soles } from '@/lib/formato'
 import { mensajePieza, waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
@@ -12,6 +13,13 @@ import { Icono } from '@/components/Iconos'
 import { PiezaJson } from '@/components/Estructurado'
 
 type Props = { params: Promise<{ slug: string }> }
+
+/* Las fichas salen del build. Lo que las actualiza es el hook de la
+   coleccion Piezas, que invalida esta ruta al guardar. */
+export async function generateStaticParams() {
+  return (await getSlugsPiezas()).map((slug) => ({ slug }))
+}
+
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -35,8 +43,7 @@ export default async function FichaPieza({ params }: Props) {
   const fotos = galeriaDe(pieza)
   const estado = disponibilidad(pieza)
   const dto = descuento(pieza)
-  const sitio = await getUrlSitio()
-  const wa = waLink(config.whatsapp, mensajePieza(pieza, sitio))
+  const wa = waLink(config.whatsapp, mensajePieza(pieza, SITIO))
 
   const relacionadas = (await getPiezas({ limite: 5 })).docs.filter((p) => p.id !== pieza.id).slice(0, 4)
 
@@ -49,7 +56,7 @@ export default async function FichaPieza({ params }: Props) {
 
   return (
     <>
-      <PiezaJson pieza={pieza} config={config} base={sitio} />
+      <PiezaJson pieza={pieza} config={config} base={SITIO} />
       <section className="seccion" style={{ paddingBottom: '2rem' }}>
         <div className="contenedor">
           <nav className="miga">

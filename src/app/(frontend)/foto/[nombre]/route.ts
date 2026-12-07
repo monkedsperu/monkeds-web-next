@@ -25,6 +25,33 @@ import sharp from 'sharp'
 const CARPETA_MEDIA = path.join(process.cwd(), 'media')
 const CARPETA_CACHE = path.join(process.cwd(), '.cache', 'marcas')
 
+/**
+ * Cuantas fotos se componen a la vez.
+ *
+ * sharp descomprime la imagen entera en memoria. Un rastreador que entre
+ * en frio sobre las setecientas fotos del catalogo lanzaba setecientas
+ * composiciones a la vez, y el servidor tiene dos gigas: se queda sin
+ * memoria y pm2 reinicia el sitio. Con la cola, las peticiones esperan
+ * unos milisegundos en vez de tumbar la maquina.
+ *
+ * Las que ya estan en cache no pasan por aqui: se leen del disco y
+ * salen. La cola solo frena la primera vez de cada foto.
+ */
+const A_LA_VEZ = 2
+let enCurso = 0
+const cola: (() => void)[] = []
+
+async function enTurno<T>(tarea: () => Promise<T>): Promise<T> {
+  if (enCurso >= A_LA_VEZ) await new Promise<void>((seguir) => cola.push(seguir))
+  enCurso++
+  try {
+    return await tarea()
+  } finally {
+    enCurso--
+    cola.shift()?.()
+  }
+}
+
 /** Nombres que Payload genera: letras, numeros, guiones, puntos. Nada mas. */
 const NOMBRE_VALIDO = /^[A-Za-z0-9._-]+$/
 
@@ -75,7 +102,7 @@ export async function GET(
     datos = await readFile(cache)
   } catch {
     try {
-      datos = await marcar(path.join(CARPETA_MEDIA, nombre))
+      datos = await enTurno(() => marcar(path.join(CARPETA_MEDIA, nombre)))
     } catch {
       return new Response('no encontrada', { status: 404 })
     }

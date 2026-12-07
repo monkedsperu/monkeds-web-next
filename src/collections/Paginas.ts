@@ -35,7 +35,7 @@ export const Paginas: CollectionConfig = {
     update: soloStaff,
     delete: soloStaff,
   },
-  versions: { drafts: true },
+  versions: { drafts: true, maxPerDoc: 10 },
   hooks: {
     afterChange: [({ doc }) => void revalidar(rutaDePagina(String(doc.slug)))],
     afterDelete: [({ doc }) => void revalidar(rutaDePagina(String(doc.slug)))],

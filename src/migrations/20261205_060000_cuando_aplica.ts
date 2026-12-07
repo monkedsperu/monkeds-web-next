@@ -1,4 +1,4 @@
-import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
+import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 
 /**
  * Etiqueta los puntos de "que incluye" con cuando aplican.
@@ -9,44 +9,28 @@ import { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres'
  *
  * Lo que no encaje se queda en "siempre", que es lo que hacia hasta
  * ahora: ante la duda, no quitar nada de lo que ya se prometia.
+ *
+ * En SQL y no con la API de Payload por el mismo motivo que la migracion
+ * de `incluye_por_defecto`: la API consulta segun la configuracion de hoy
+ * y se cae al reconstruir la base desde cero. Ver el comentario largo de
+ * esa migracion.
+ *
+ * La columna se acaba de crear con 'siempre' por defecto, asi que todo lo
+ * que valga 'siempre' es el valor por defecto y no la decision de nadie:
+ * no hay nada que pisar.
  */
-const deducir = (texto: string): 'siempre' | 'impresion' | 'pintado' => {
-  const t = texto.toLowerCase()
-  if (/pintad|pintura/.test(t)) return 'pintado'
-  if (/impres|modelo|lijad|curad|limpieza|soporte/.test(t)) return 'impresion'
-  return 'siempre'
+export async function up({ db }: MigrateUpArgs): Promise<void> {
+  await db.execute(sql`
+    UPDATE "costos_incluye" SET "cuando" = CASE
+        WHEN lower("punto") ~ 'pintad|pintura' THEN 'pintado'
+        WHEN lower("punto") ~ 'impres|modelo|lijad|curad|limpieza|soporte' THEN 'impresion'
+        ELSE 'siempre'
+      END::"public"."enum_costos_incluye_cuando"
+     WHERE "cuando" = 'siempre';`)
 }
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
-  const costos = await payload.findGlobal({ slug: 'costos', req })
-  const puntos = costos.incluye ?? []
-  if (puntos.length === 0) return
-
-  /*
-   * La columna se acaba de crear con 'siempre' por defecto, asi que todo
-   * lo que valga 'siempre' es el valor por defecto y no una decision de
-   * nadie: no hay nada que pisar. Esta migracion solo tiene sentido
-   * inmediatamente despues de la que crea la columna.
-   */
-  await payload.updateGlobal({
-    slug: 'costos',
-    req,
-    data: {
-      incluye: puntos.map((p) => ({
-        punto: p.punto,
-        cuando: p.cuando && p.cuando !== 'siempre' ? p.cuando : deducir(p.punto ?? ''),
-      })),
-    },
-  })
-}
-
-export async function down({ payload, req }: MigrateDownArgs): Promise<void> {
-  const costos = await payload.findGlobal({ slug: 'costos', req })
-  await payload.updateGlobal({
-    slug: 'costos',
-    req,
-    data: {
-      incluye: (costos.incluye ?? []).map((p) => ({ punto: p.punto, cuando: 'siempre' as const })),
-    },
-  })
+export async function down({ db }: MigrateDownArgs): Promise<void> {
+  await db.execute(sql`
+    UPDATE "costos_incluye"
+       SET "cuando" = 'siempre'::"public"."enum_costos_incluye_cuando";`)
 }

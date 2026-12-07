@@ -318,6 +318,69 @@ try {
     'un pedido sin cotizacion y sin datos no deberia guardarse',
   )
 
+  // 6. Los campos con valor por defecto tambien se heredan.
+  //
+  //    `semanas`, `cantidad`, `personajes` y `piezasIntercambiables` traen
+  //    valor por defecto, asi que nunca llegan vacios y la copia "solo si
+  //    esta vacio" no los tocaba: un presupuesto de 5 semanas y 3 unidades
+  //    generaba una cotizacion que prometia 4 semanas y 1 unidad.
+  const preDef = await payload.create({
+    collection: 'presupuestos',
+    overrideAccess: true,
+    data: {
+      titulo: 'Pieza con plazo propio',
+      cliente: 'Cliente de prueba',
+      semanas: 9,
+      cantidad: 3,
+      personajes: 2,
+      piezasIntercambiables: 4,
+      gramosResina: 100,
+      horasResina: 4,
+      horasTrabajo: 2,
+      tamano: 'chica',
+    } as never,
+  })
+  apuntar('presupuestos', preDef.id)
+
+  const cotDef = await payload.create({
+    collection: 'cotizaciones',
+    overrideAccess: true,
+    data: { presupuesto: preDef.id, estado: 'borrador' } as never,
+  })
+  apuntar('cotizaciones', cotDef.id)
+
+  assert.strictEqual(cotDef.semanas, 9, 'la cotizacion prometio otro plazo que el presupuesto')
+  assert.strictEqual(cotDef.cantidad, 3, 'la cotizacion perdio las unidades')
+  assert.strictEqual(cotDef.personajes, 2, 'la cotizacion perdio los personajes')
+  assert.strictEqual(cotDef.piezasIntercambiables, 4, 'la cotizacion perdio las piezas extra')
+
+  // 7. Y aceptarla desde el pedido no le borra el dinero ni le cambia el enlace.
+  const antes = await payload.findByID({
+    collection: 'cotizaciones', id: cotDef.id, depth: 0, overrideAccess: true,
+  })
+  const pedDef = await payload.create({
+    collection: 'pedidos',
+    overrideAccess: true,
+    data: { cotizacion: cotDef.id, estado: 'cotizado', comprobante: 'boleta' } as never,
+  })
+  apuntar('pedidos', pedDef.id)
+
+  const despues = await payload.findByID({
+    collection: 'cotizaciones', id: cotDef.id, depth: 0, overrideAccess: true,
+  })
+  assert.strictEqual(despues.estado, 'aceptada')
+  assert.strictEqual(despues.total, antes.total, 'crear el pedido puso la cotizacion en cero')
+  assert.strictEqual(despues.token, antes.token, 'crear el pedido roto el enlace ya enviado')
+  assert.ok(
+    despues.total != null && despues.total > 0,
+    'la cotizacion de referencia no tenia importe, la prueba no probaba nada',
+  )
+  assert.strictEqual(
+    r2((despues.subtotal ?? 0) + (despues.igv ?? 0)),
+    despues.total,
+    'subtotal + IGV tiene que dar el total',
+  )
+
   console.log('bien: presupuesto -> cotizacion -> pedido')
 } finally {
   for (const { col, id } of creados) {

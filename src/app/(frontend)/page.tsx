@@ -6,9 +6,9 @@ import {
   getDestacadas,
   getPortada,
   getPrecios,
-  getUrlSitio,
 } from '@/lib/datos'
 import { imagen } from '@/lib/formato'
+import { SITIO } from '@/lib/sitio'
 import { SALUDO_GENERAL, waLink } from '@/lib/whatsapp'
 import { PiezaCard } from '@/components/PiezaCard'
 import { HeroPieza, type Diapositiva } from '@/components/HeroPieza'
@@ -56,12 +56,11 @@ export default async function Inicio() {
     },
   )
 
-  const sitio = await getUrlSitio()
   const wa = waLink(config.whatsapp, SALUDO_GENERAL)
 
   return (
     <>
-      <NegocioJson config={config} base={sitio} />
+      <NegocioJson config={config} base={SITIO} />
       <section className="hero">
         <div className="contenedor hero__fila">
           <div className="hero__texto t-stagger is-shown">

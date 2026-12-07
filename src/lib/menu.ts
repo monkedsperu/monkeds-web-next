@@ -13,6 +13,7 @@ export const ENLACES = [
   { href: '/modelos', t: 'Modelos 3D', campo: 'menuModelos' },
   { href: '/cotizar', t: 'Arma tu pedido', campo: 'menuCotizar' },
   { href: '/nosotros', t: 'Nosotros', campo: 'menuNosotros' },
+  { href: '/seguimiento', t: 'Ver mi pedido', campo: 'menuSeguimiento' },
 ] as const satisfies readonly { href: string; t: string; campo: keyof Configuracion }[]
 
 export type Enlace = { href: string; t: string }

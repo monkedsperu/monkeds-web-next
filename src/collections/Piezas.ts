@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff } from '@/access'
 import { slugField } from '@/fields/slug'
+import { revalidar } from '@/lib/revalidar'
 
 export const Piezas: CollectionConfig = {
   slug: 'piezas',
@@ -26,7 +27,22 @@ export const Piezas: CollectionConfig = {
   },
   // Pestana "Carpetas": cuadricula de miniaturas y boton para alternar vistas.
   folders: true,
-  versions: { drafts: true },
+  /*
+   * `maxPerDoc` porque sin techo esto crece para siempre: veintisiete
+   * piezas ya habian generado ciento veintitres versiones y seiscientas
+   * veintiseis filas de galeria frente a las ciento cincuenta y nueve
+   * vivas. Diez versiones por pieza es mas de lo que nadie va a mirar.
+   */
+  versions: { drafts: true, maxPerDoc: 10 },
+  /*
+   * La portada y la ficha se prerenderizan. Sin esto, publicar una pieza o
+   * cambiarle el precio guarda el dato pero el visitante sigue viendo el
+   * HTML viejo: el fallo que ya paso con los modelos 3D.
+   */
+  hooks: {
+    afterChange: [({ doc }) => void revalidar('/', `/pieza/${doc.slug}`)],
+    afterDelete: [({ doc }) => void revalidar('/', `/pieza/${doc.slug}`)],
+  },
   fields: [
     {
       type: 'tabs',

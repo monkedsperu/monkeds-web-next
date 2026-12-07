@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { getConfiguracion, getPedidoPorToken } from '@/lib/datos'
 import { imagen, soles } from '@/lib/formato'
+import { claveDeBusqueda, conGuion, LARGO_CODIGO } from '@/lib/codigo'
 import { waLink } from '@/lib/whatsapp'
 import { etapasDe } from '@/lib/pedido'
 import { comoVaLaEntrega } from '@/lib/entrega-pedido'
@@ -16,7 +17,15 @@ const fecha = (v?: string | null) =>
 
 export default async function Seguimiento({ params }: Props) {
   const { token } = await params
-  const [pedido, config] = await Promise.all([getPedidoPorToken(token), getConfiguracion()])
+  /*
+   * Primero la forma, despues la base: pasa un codigo corto nuevo
+   * (7F3K-2QXR, en cualquier caja y con o sin guion) y tambien un token
+   * largo de los de antes, que sigue en los enlaces que ya se enviaron.
+   */
+  const clave = claveDeBusqueda(token)
+  if (!clave) notFound()
+
+  const [pedido, config] = await Promise.all([getPedidoPorToken(clave), getConfiguracion()])
   if (!pedido) notFound()
 
   const codigo = `MK-${String(pedido.id).padStart(4, '0')}`
@@ -58,6 +67,15 @@ export default async function Seguimiento({ params }: Props) {
         <h1 style={{ fontSize: 'var(--paso-3)', marginTop: '1rem' }}>
           Pedido {codigo}
         </h1>
+        {/* El codigo de seguimiento, a la vista. Es con lo que vuelve a
+            entrar desde monkeds.com/seguimiento el dia que el enlace se
+            pierda entre los mensajes. */}
+        {pedido.token?.length === LARGO_CODIGO && (
+          <p className="segui__codigo">
+            Tu código: <b>{conGuion(pedido.token)}</b>
+            <span>Guárdalo. Con él entras desde «Ver mi pedido» sin buscar este enlace.</span>
+          </p>
+        )}
         <p style={{ color: 'var(--texto-suave)', marginTop: '.5rem' }}>
           {/* El nombre puede faltar si el presupuesto del que sale no lo
               tenia: mas vale un "Hola." seco que un "Hola ." con hueco. */}

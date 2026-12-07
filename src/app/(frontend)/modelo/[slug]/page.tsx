@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getConfiguracion, getModelo, getUrlSitio } from '@/lib/datos'
+import { getConfiguracion, getModelo, getSlugsModelos } from '@/lib/datos'
+import { SITIO } from '@/lib/sitio'
 import { descuento, imagen, soles } from '@/lib/formato'
 import { waLink } from '@/lib/whatsapp'
 import { GaleriaPieza } from '@/components/GaleriaPieza'
@@ -10,6 +11,11 @@ import { CierreWhatsapp } from '@/components/Secciones'
 import { Icono } from '@/components/Iconos'
 
 type Props = { params: Promise<{ slug: string }> }
+
+/* Igual que las piezas: del build, y el hook de Modelos las invalida. */
+export async function generateStaticParams() {
+  return (await getSlugsModelos()).map((slug) => ({ slug }))
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -38,10 +44,9 @@ export default async function FichaModelo({ params }: Props) {
     .map((img) => ({ img, etiqueta: 'Render' }))
 
   const dto = descuento(modelo)
-  const sitio = await getUrlSitio()
   const wa = waLink(
     config.whatsapp,
-    `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}${dto > 0 ? ` (−${dto}%)` : ''}.\n${sitio}/modelo/${modelo.slug}`,
+    `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}${dto > 0 ? ` (−${dto}%)` : ''}.\n${SITIO}/modelo/${modelo.slug}`,
   )
 
   const incluye = [

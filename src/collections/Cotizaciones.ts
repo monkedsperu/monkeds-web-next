@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
 import { dia, rotulo } from '@/lib/etiqueta'
+import { nuevoCodigo } from '@/lib/codigo'
 
 /**
  * La cotizacion: el documento que se le manda al cliente.
@@ -89,14 +90,32 @@ export const Cotizaciones: CollectionConfig = {
         data.descripcion = copiar(data.descripcion, p.descripcion)
         data.imagen = copiar(data.imagen, p.imagen)
         data.escala = copiar(data.escala, p.escala)
-        data.personajes = copiar(data.personajes, p.personajes)
         data.alturaCm = copiar(data.alturaCm, p.alturaCm)
         data.base = copiar(data.base, p.base)
         data.acabado = copiar(data.acabado, p.acabado)
-        data.piezasIntercambiables = copiar(data.piezasIntercambiables, p.piezasIntercambiables)
-        data.cantidad = copiar(data.cantidad, p.cantidad)
-        data.semanas = copiar(data.semanas, p.semanas)
         data.envio = copiar(data.envio, p.envio)
+
+        /*
+         * Los que tienen valor por defecto, solo al crear.
+         *
+         * `copiar` mira si el campo viene vacio, y estos cuatro nunca
+         * vienen vacios: traen su valor por defecto puesto por Payload.
+         * El resultado era que un presupuesto de 5 semanas y 3 unidades
+         * generaba una cotizacion que le prometia al cliente 4 semanas y
+         * 1 unidad, sin que nada avisara. Es el mismo fallo que ya tuvo
+         * `entrega` en Pedidos.
+         *
+         * Al crear manda el presupuesto; al editar manda lo que diga el
+         * panel, que es lo que se acaba de escribir a mano.
+         */
+        if (operation === 'create') {
+          if (p.semanas != null) data.semanas = p.semanas
+          if (p.cantidad != null) data.cantidad = p.cantidad
+          if (p.personajes != null) data.personajes = p.personajes
+          if (p.piezasIntercambiables != null) {
+            data.piezasIntercambiables = p.piezasIntercambiables
+          }
+        }
         data.precioBase = copiar(data.precioBase, p.precioFinal)
         // La solicitud viaja con el presupuesto: si el trabajo empezo en
         // la web, la cadena entera queda atada sin volver a buscarla.
@@ -139,8 +158,26 @@ export const Cotizaciones: CollectionConfig = {
       },
     ],
     beforeChange: [
-      async ({ data, req }) => {
-        if (!data.token) data.token = crypto.randomUUID().replace(/-/g, '')
+      async ({ data, originalDoc, req }) => {
+        /*
+         * Se calcula sobre el documento entero, no sobre `data`.
+         *
+         * Payload le pasa a este hook unicamente los campos que llegaron
+         * en la peticion. Una actualizacion parcial -por ejemplo la que
+         * hace Pedidos al nacer, que manda solo { estado: 'aceptada' }-
+         * traia `precioBase` vacio, el total salia cero, y el IGV y el
+         * precio unitario se recalculaban sobre ese cero: la cotizacion
+         * del cliente se quedaba en S/ 0 justo al aceptarla. Y de paso
+         * `token` tambien llegaba vacio, asi que se generaba uno nuevo y
+         * el enlace que ya estaba en su WhatsApp dejaba de abrir.
+         *
+         * Fusionar con originalDoc lo arregla de raiz: lo que no viene en
+         * la peticion se conserva. En un create originalDoc no existe y
+         * `d` es `data` tal cual.
+         */
+        const d = { ...(originalDoc ?? {}), ...data } as typeof data
+
+        if (!d.token) data.token = nuevoCodigo()
 
         const costos = await req.payload.findGlobal({ slug: 'costos' })
         const pctIgv = (costos as { pctIgv?: number }).pctIgv ?? 18
@@ -154,13 +191,13 @@ export const Cotizaciones: CollectionConfig = {
          * que el cliente tenga que pagar ni entender. Un cliente que suma
          * y no le cuadra pregunta, y con razon.
          */
-        const total = Math.max(0, r2((data.precioBase ?? 0) + (data.ajuste ?? 0)))
+        const total = Math.max(0, r2((d.precioBase ?? 0) + (d.ajuste ?? 0)))
         data.total = total
         data.subtotal = r2(total / (1 + pctIgv / 100))
         data.igv = r2(total - data.subtotal)
         data.pctIgv = pctIgv
-        data.precioUnitario = r2(total / Math.max(1, data.cantidad || 1))
-        data.etiqueta = 'Cotizacion - ' + rotulo(data.titulo, total, data.cliente, dia(data.createdAt))
+        data.precioUnitario = r2(total / Math.max(1, d.cantidad || 1))
+        data.etiqueta = 'Cotizacion - ' + rotulo(d.titulo, total, d.cliente, dia(d.createdAt))
         return data
       },
     ],
@@ -207,6 +244,19 @@ export const Cotizaciones: CollectionConfig = {
         { label: 'Aceptada', value: 'aceptada' },
         { label: 'Rechazada', value: 'rechazada' },
       ],
+    },
+    {
+      name: 'aceptadaEl',
+      type: 'date',
+      label: 'Aceptada el',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        date: { pickerAppearance: 'dayAndTime', displayFormat: 'd MMM yyyy, HH:mm' },
+        description:
+          'Lo pone el boton "Acepto esta cotizacion" de la pagina del cliente. Vacio = la acepto por WhatsApp o todavia no.',
+        condition: (data) => Boolean(data?.aceptadaEl),
+      },
     },
     {
       name: 'total',

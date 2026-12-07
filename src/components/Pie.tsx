@@ -29,6 +29,7 @@ const COLUMNAS = [
     titulo: 'La empresa',
     enlaces: [
       { href: '/nosotros', t: 'Quiénes somos' },
+      { href: '/seguimiento', t: 'Ver mi pedido' },
       { href: '/legal/preguntas-frecuentes', t: 'Preguntas frecuentes' },
       { href: '/legal/terminos', t: 'Términos y condiciones' },
       { href: '/legal/privacidad', t: 'Políticas de privacidad' },
@@ -112,6 +113,12 @@ export function Pie({ config }: { config: Configuracion }) {
             <Icono nombre="libro" grosor={1.8} />
             Libro de reclamaciones
           </Link>
+          {/* La version del sitio. El numero sube con cada commit y el hash
+              dice de que commit exacto es lo que se esta viendo: cuando algo
+              se ve raro, esto es lo primero que hay que preguntar. */}
+          <span className="pie__version" title="Versión de la aplicación">
+            {process.env.NEXT_PUBLIC_VERSION}
+          </span>
         </div>
       </div>
     </footer>

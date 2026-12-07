@@ -4,9 +4,17 @@ import { slugField } from '@/fields/slug'
 import { revalidar } from '@/lib/revalidar'
 
 /**
- * Archivos STL a la venta. El archivo vive en una colección aparte con
- * `read` cerrado: la descarga pasa siempre por /api/descargar, que comprueba
- * que el usuario logueado haya comprado el modelo.
+ * Archivos STL a la venta.
+ *
+ * Ojo con lo que decia aqui antes: hablaba de una ruta /api/descargar que
+ * comprobaba la compra. Esa ruta no existe y nunca se escribio. Hoy un STL
+ * se vende y se manda por WhatsApp a mano, igual que todo lo demas, y la
+ * colección Licencias es el cuaderno donde se apunta quien compro que.
+ *
+ * Lo que si es cierto, y es lo que importa: esta colección tiene `read`
+ * cerrado a staff, asi que los archivos no se bajan sin estar logueado. El
+ * dia que exista la tienda, la descarga ira por una ruta propia que
+ * compruebe la licencia; mientras tanto, nadie llega a ellos desde fuera.
  */
 export const ArchivosModelo: CollectionConfig = {
   slug: 'archivos-modelo',
@@ -27,7 +35,7 @@ export const Modelos: CollectionConfig = {
     useAsTitle: 'titulo',
     defaultColumns: ['titulo', 'precio', 'precioAntes', 'activo'],
     group: 'Catálogo digital',
-    description: 'STL a la venta. Requieren cuenta para descargar.',
+    description: 'STL a la venta. Se cobran y se envian por WhatsApp: todavia no hay descarga automatica.',
   },
   access: {
     read: ({ req }) => (req.user ? true : { activo: { equals: true } }),
@@ -123,7 +131,13 @@ export const Modelos: CollectionConfig = {
   ],
 }
 
-/** Compras de modelos: habilita la descarga permanente del comprador. */
+/**
+ * Compras de modelos: el cuaderno de quien compro que.
+ *
+ * Hoy se llena a mano despues de cobrar por Yape, y sirve para saber a
+ * quien reenviarle el archivo si lo pierde. El dia que haya tienda, es
+ * tambien lo que autorizara la descarga.
+ */
 export const Licencias: CollectionConfig = {
   slug: 'licencias',
   labels: { singular: 'Licencia vendida', plural: 'Licencias vendidas' },

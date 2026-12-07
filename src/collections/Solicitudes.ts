@@ -262,6 +262,17 @@ export const Solicitudes: CollectionConfig = {
       ],
     },
     {
+      name: 'origen',
+      type: 'text',
+      label: 'De donde vino',
+      admin: {
+        readOnly: true,
+        description:
+          'La campaña (utm) o la pagina desde la que llego, tal como lo mando el navegador. Es lo unico que dice si Instagram trae pedidos o solo likes.',
+        condition: (data) => Boolean(data?.origen),
+      },
+    },
+    {
       name: 'notasInternas',
       type: 'textarea',
       label: 'Notas internas',

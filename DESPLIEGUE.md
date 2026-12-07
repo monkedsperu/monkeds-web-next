@@ -671,6 +671,55 @@ Son unos dos minutos, y el sitio está caído los últimos cinco segundos.
 
 ---
 
+## 18 bis. La versión que sale en el pie
+
+Abajo del todo en la web pone algo como `v84 · 24f6fba`. Es lo primero que
+hay que mirar cuando algo se ve raro: dice exactamente qué código está
+sirviendo el servidor.
+
+- **`v84`** es la cuenta de commits de la rama (`git rev-list --count HEAD`).
+  Sube sola con cada commit, no hay que acordarse de tocar nada y nunca
+  baja.
+- **`24f6fba`** es el commit exacto. Con eso, `git show 24f6fba` dice qué
+  lleva esa versión.
+
+No es semver (1.2.3) a propósito: semver sirve para avisar a terceros de
+que algo rompe la compatibilidad, y aquí no hay terceros, hay un taller y
+un servidor. Lo que hace falta es saber si el servidor tiene lo último.
+
+Se calcula al compilar y queda escrito en el HTML, así que en el servidor
+no se ejecuta `git` en cada visita. Si compilas donde no hay repositorio,
+sale `v0`.
+
+**Para comprobar que un despliegue entró:** mira el pie antes y después. Si
+el número no cambió, el despliegue no llegó.
+
+## 18 ter. Comprobar que la base se puede reconstruir
+
+```bash
+npm run migraciones:probar
+```
+
+Levanta un Postgres de usar y tirar, corre **todas** las migraciones sobre
+una base vacía y compara el esquema que sale con el de la base de verdad.
+Tarda un par de minutos y no toca nada: la base real solo se lee.
+
+Esto existe porque la cadena estaba rota y nadie lo sabía. El esquema de
+este servidor lo empujó el modo desarrollo de Payload, no las migraciones,
+así que nunca se habían corrido seguidas. Al hacerlo por primera vez, se
+caía: una migración de datos escrita con la API de Payload pedía una
+columna que creaba la migración siguiente. Un respaldo no vale de nada si
+el esquema sobre el que restaurarlo no se puede volver a crear.
+
+**La regla que sale de ahí: una migración que toca datos va en SQL**, con
+`db.execute(sql...)`, nunca con `payload.find` o `payload.update`. La
+API de Payload consulta según la configuración de hoy, no según el esquema
+que hay en ese punto de la cadena, y por eso funciona en tu máquina y se
+cae al reconstruir desde cero.
+
+Conviene correrlo después de crear una migración y antes de un respaldo
+importante.
+
 ## 19. Respaldos
 
 Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el

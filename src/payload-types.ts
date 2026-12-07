@@ -380,6 +380,10 @@ export interface Solicitude {
   acabado?: ('basico' | 'medio' | 'premium') | null;
   envio?: ('lima' | 'provincia' | 'recojo') | null;
   /**
+   * La campaña (utm) o la pagina desde la que llego, tal como lo mando el navegador. Es lo unico que dice si Instagram trae pedidos o solo likes.
+   */
+  origen?: string | null;
+  /**
    * El cliente nunca ve esto.
    */
   notasInternas?: string | null;
@@ -505,6 +509,10 @@ export interface Cotizacione {
   };
   etiqueta?: string | null;
   estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  /**
+   * Lo pone el boton "Acepto esta cotizacion" de la pagina del cliente. Vacio = la acepto por WhatsApp o todavia no.
+   */
+  aceptadaEl?: string | null;
   total?: number | null;
   token?: string | null;
   /**
@@ -692,7 +700,7 @@ export interface Pedido {
   createdAt: string;
 }
 /**
- * STL a la venta. Requieren cuenta para descargar.
+ * STL a la venta. Se cobran y se envian por WhatsApp: todavia no hay descarga automatica.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "modelos".
@@ -1121,6 +1129,7 @@ export interface SolicitudesSelect<T extends boolean = true> {
   base?: T;
   acabado?: T;
   envio?: T;
+  origen?: T;
   notasInternas?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1200,6 +1209,7 @@ export interface CotizacionesSelect<T extends boolean = true> {
   pedidos?: T;
   etiqueta?: T;
   estado?: T;
+  aceptadaEl?: T;
   total?: T;
   token?: T;
   presupuesto?: T;
@@ -1820,6 +1830,10 @@ export interface Configuracion {
   menuCotizar?: boolean | null;
   menuNosotros?: boolean | null;
   /**
+   * La pagina donde el cliente escribe su codigo para ver como va su pieza. Si la apagas, el enlace que ya le mandaste por WhatsApp sigue funcionando: lo que desaparece es el menu.
+   */
+  menuSeguimiento?: boolean | null;
+  /**
    * Formato internacional sin + ni espacios.
    */
   whatsapp: string;
@@ -2016,6 +2030,7 @@ export interface ConfiguracionSelect<T extends boolean = true> {
   menuModelos?: T;
   menuCotizar?: T;
   menuNosotros?: T;
+  menuSeguimiento?: T;
   whatsapp?: T;
   horarioNota?: T;
   email?: T;

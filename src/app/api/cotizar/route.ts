@@ -145,6 +145,12 @@ export async function POST(req: Request) {
       // Lo que marco en la calculadora. Cada valor se limpia contra su
       // lista: lo que mande el navegador no entra tal cual a la base.
       ...soloLoQueHay(eleccionLimpia(cuerpo.eleccion)),
+      /* La campaña o el dominio desde el que salto, recortado y sin
+         caracteres de control: es texto de fuera, aunque sea corto. */
+      origen:
+        typeof cuerpo.origen === 'string'
+          ? cuerpo.origen.replace(/[^\x20-\x7e\u00a0-\uffff]/g, '').trim().slice(0, 200) || undefined
+          : undefined,
       notasInternas: `Enviado desde la web. IP ${ip}.`,
     },
   })

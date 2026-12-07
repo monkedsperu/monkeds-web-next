@@ -5,8 +5,11 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getConfiguracion } from '@/lib/datos'
+import { claveDeBusqueda } from '@/lib/codigo'
+import { conGuion, LARGO_CODIGO } from '@/lib/codigo'
 import { solesExacto, telefono } from '@/lib/formato'
 import { BotonImprimir } from '@/components/BotonImprimir'
+import { AceptarCotizacion } from '@/components/AceptarCotizacion'
 
 /**
  * La cotizacion que ve el cliente, hecha para imprimirse en PDF.
@@ -46,13 +49,19 @@ const ENVIOS: Record<string, string> = {
 
 export default async function Cotizacion({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  // Un token mal formado no llega a tocar la base.
-  if (!/^[a-f0-9]{32}$/.test(token)) notFound()
+  /*
+   * El token viaja por la URL, asi que lo primero es darle forma: pasa
+   * tanto un codigo corto nuevo (7F3K-2QXR, en cualquier caja y con o sin
+   * guion) como un token largo de los de antes. Lo que no tenga forma de
+   * ninguno de los dos no llega a tocar la base.
+   */
+  const clave = claveDeBusqueda(token)
+  if (!clave) notFound()
 
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'cotizaciones',
-    where: { token: { equals: token } },
+    where: { token: { equals: clave } },
     limit: 1,
     depth: 1,
     overrideAccess: true,
@@ -128,6 +137,13 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
           </div>
           <div>{fecha(hecho)}</div>
           <div className="presu__vence">Válido hasta el {fecha(vence)}</div>
+          {/* El codigo, por escrito y en el papel que se guarda: es con lo
+              que vuelve a entrar desde /seguimiento si pierde el enlace. */}
+          {p.token?.length === LARGO_CODIGO && (
+            <div className="presu__codigo">
+              Código <b>{conGuion(p.token)}</b>
+            </div>
+          )}
         </div>
       </header>
 
@@ -174,6 +190,26 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
                   <td>{solesExacto(e.monto ?? 0)}</td>
                 </tr>
               ))}
+              {/*
+                El ajuste, como una linea mas.
+                Sin esto las lineas sumaban una cosa y el total decia otra,
+                sin nada que explicara la diferencia: con un descuento de
+                S/ 30, la cuenta de arriba daba 429.51 y abajo ponia
+                399.51. Un cliente que suma -y suman- pregunta, y con
+                razon. Se pinta desde el campo en vez de guardarse como
+                linea para que cambiar el ajuste lo cambie aqui tambien.
+              */}
+              {Boolean(p.ajuste) && (
+                <tr>
+                  <td>{(p.ajuste ?? 0) < 0 ? 'Descuento' : 'Ajuste'}</td>
+                  {/* El signo delante del simbolo: "- S/ 30.00" se lee, y
+                      "S/ -30.00" hay que descifrarlo. */}
+                  <td>
+                    {(p.ajuste ?? 0) < 0 ? '- ' : ''}
+                    {solesExacto(Math.abs(p.ajuste ?? 0))}
+                  </td>
+                </tr>
+              )}
               {/* Subtotal e IGV se sacan del total hacia atras, asi que las
                   tres cifras cuadran entre si. Antes no cuadraban: la
                   diferencia era la renta, un impuesto del taller que el
@@ -292,6 +328,17 @@ export default async function Cotizacion({ params }: { params: Promise<{ token: 
           colores y acabados pueden variar ligeramente respecto a las referencias.
         </p>
       </footer>
+
+      {/* Aceptar va antes de las acciones del papel: es lo que se espera
+          que haga despues de leer el precio. Una rechazada no lo enseña. */}
+      {p.estado !== 'rechazada' && (
+        <AceptarCotizacion
+          token={clave}
+          whatsapp={cfg.whatsapp}
+          titulo={p.titulo ?? 'tu pieza'}
+          yaAceptada={p.estado === 'aceptada'}
+        />
+      )}
 
       <BotonImprimir whatsapp={cfg.whatsapp} titulo={p.titulo ?? 'tu pieza'} />
     </main>

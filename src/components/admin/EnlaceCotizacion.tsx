@@ -2,6 +2,7 @@
 
 import { useFormFields } from '@payloadcms/ui'
 import { waLink } from '@/lib/whatsapp'
+import { conGuion } from '@/lib/codigo'
 import { BloqueEnlace, SinEnlace } from './BloqueEnlace'
 
 const ETIQUETA = 'Enlace para el cliente'
@@ -24,17 +25,22 @@ export function EnlaceCotizacion() {
     return <SinEnlace etiqueta={ETIQUETA} texto="Se genera al guardar por primera vez." />
   }
 
-  const url = `${window.location.origin}/cotizacion/${campos.token}`
+  const origen = window.location.origin
+  const url = `${origen}/cotizacion/${campos.token}`
   const saludo = campos.cliente ? `Hola ${campos.cliente}` : 'Hola'
   const mensaje =
     `${saludo}, aqui tienes la cotizacion de ${campos.titulo ?? 'tu pieza'}, ` +
-    `con el detalle, el plazo y como pagar:\n${url}`
+    `con el detalle, el plazo y como pagar:\n${url}\n\n` +
+    /* El codigo suelto debajo del enlace: el dia que el enlace se
+       pierda entre doscientos mensajes, con esto entra solo. */
+    `Si lo pierdes, entra a ${origen}/seguimiento y escribe tu codigo: ${conGuion(campos.token)}`
 
   return (
     <BloqueEnlace
       etiqueta={ETIQUETA}
       url={url}
-      nota="Cualquiera con el enlace puede verlo. No lleva tus costes ni tu margen: solo el precio, el plazo y que incluye."
+      codigo={campos.token}
+      nota="Cualquiera con el enlace o el codigo puede verlo. No lleva tus costes ni tu margen: solo el precio, el plazo y que incluye."
     >
       {campos.whatsapp && (
         <a

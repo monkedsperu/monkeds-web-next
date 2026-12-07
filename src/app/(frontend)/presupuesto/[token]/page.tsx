@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { getConfiguracion } from '@/lib/datos'
+import { claveDeBusqueda } from '@/lib/codigo'
 import { solesExacto, telefono } from '@/lib/formato'
 import { BotonImprimir } from '@/components/BotonImprimir'
 
@@ -46,13 +47,19 @@ const ENVIOS: Record<string, string> = {
 
 export default async function Presupuesto({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
-  // Un token mal formado no llega a tocar la base.
-  if (!/^[a-f0-9]{32}$/.test(token)) notFound()
+  /*
+   * El token viaja por la URL, asi que lo primero es darle forma: pasa
+   * tanto un codigo corto nuevo (7F3K-2QXR, en cualquier caja y con o sin
+   * guion) como un token largo de los de antes. Lo que no tenga forma de
+   * ninguno de los dos no llega a tocar la base.
+   */
+  const clave = claveDeBusqueda(token)
+  if (!clave) notFound()
 
   const payload = await getPayload({ config })
   const { docs } = await payload.find({
     collection: 'presupuestos',
-    where: { token: { equals: token } },
+    where: { token: { equals: clave } },
     limit: 1,
     depth: 1,
     overrideAccess: true,
@@ -106,6 +113,18 @@ export default async function Presupuesto({ params }: { params: Promise<{ token:
 
   return (
     <main className="presu">
+      {/*
+        Esta pagina es de la estructura anterior, cuando el presupuesto era
+        lo que se enviaba. Hoy lo que vale es la cotizacion, y el
+        presupuesto es el borrador interno. Los enlaces que ya salieron
+        siguen abriendo -romperlos seria peor-, pero tienen que decir lo
+        que son: un cliente con dos papeles de precios distintos en el
+        telefono pregunta, y con razon.
+      */}
+      <p className="presu__borrador">
+        <b>Estimado preliminar.</b> No es el documento final: los precios y los plazos pueden
+        cambiar cuando revisemos la pieza. La cotización oficial te la mandamos aparte.
+      </p>
       <header className="presu__top">
         <div className="presu__identidad">
           {isotipo && (

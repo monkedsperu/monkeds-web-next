@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useFormFields } from '@payloadcms/ui'
 import { waLink } from '@/lib/whatsapp'
+import { conGuion } from '@/lib/codigo'
 import { BloqueEnlace, SinEnlace } from './BloqueEnlace'
 
 const ETIQUETA = 'Enlace de seguimiento'
@@ -36,14 +37,18 @@ export function EnlacePedido() {
   const saludo = campos.nombre ? `Hola ${campos.nombre}` : 'Hola'
   const mensaje =
     `${saludo}, aquí puedes seguir tu pedido ${codigo} y ver las fotos ` +
-    `del taller conforme avanzamos:\n${url}`
+    `del taller conforme avanzamos:\n${url}\n\n` +
+    /* El codigo suelto debajo del enlace: el dia que el enlace se
+       pierda entre doscientos mensajes, con esto entra solo. */
+    `Si lo pierdes, entra a ${origen}/seguimiento y escribe tu codigo: ${conGuion(campos.token)}`
 
   return (
     <>
       <BloqueEnlace
         etiqueta={ETIQUETA}
         url={url}
-        nota="Cualquiera con el enlace puede verlo. No lleva tus notas internas."
+        codigo={campos.token}
+        nota="Cualquiera con el enlace o el codigo puede verlo. No lleva tus notas internas."
       >
         {campos.whatsapp && (
           <a
@@ -62,6 +67,7 @@ export function EnlacePedido() {
         <BloqueEnlace
           etiqueta="Cotización de este pedido"
           url={`${origen}/cotizacion/${tokenCotizacion}`}
+          codigo={tokenCotizacion}
           nota="La cotización que aceptó. Útil si pregunta qué incluía el precio."
         />
       )}

@@ -12,7 +12,12 @@ export const metadata: Metadata = {
 
 const POR_PAGINA = 12
 
-type Busqueda = { filtro?: string; pagina?: string }
+/** El filtro y la busqueda que hay que arrastrar al cambiar de pagina. */
+const pegar = (filtro: string, busca: string) =>
+  (filtro !== 'todas' ? `filtro=${encodeURIComponent(filtro)}&` : '') +
+  (busca ? `q=${encodeURIComponent(busca)}&` : '')
+
+type Busqueda = { filtro?: string; pagina?: string; q?: string }
 
 /* Cada filtro es una URL de verdad: se puede compartir y Google la indexa. */
 const FILTROS = [
@@ -26,12 +31,16 @@ const FILTROS = [
 ] as const
 
 export default async function Catalogo({ searchParams }: { searchParams: Promise<Busqueda> }) {
-  const { filtro = 'todas', pagina = '1' } = await searchParams
+  const { filtro = 'todas', pagina = '1', q } = await searchParams
   const nPagina = Math.max(1, parseInt(pagina, 10) || 1)
+  // Lo que escriba el visitante, acotado: la caja de busqueda no es sitio
+  // para mandar dos mil caracteres a la base.
+  const busca = (q ?? '').trim().slice(0, 60)
 
   const consulta = {
     pagina: nPagina,
     limite: POR_PAGINA,
+    ...(busca ? { busca } : {}),
     ...(filtro === 'oferta' ? { oferta: true } : {}),
     ...(filtro === 'stock' ? { disponibilidad: 'stock' as const } : {}),
     ...(filtro === 'encargo' ? { disponibilidad: 'encargo' as const } : {}),
@@ -45,6 +54,33 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
     <section className="seccion">
       <div className="contenedor">
         <Cabecera titulo="El catálogo" ojo={`${totalDocs} ${totalDocs === 1 ? 'pieza' : 'piezas'}`} />
+
+        {/*
+          Un formulario GET, sin JavaScript: la busqueda queda en la URL,
+          se puede compartir y el boton de atras del navegador funciona
+          como la gente espera.
+        */}
+        <form className="buscacat" action="/catalogo" method="get" role="search">
+          {/* El filtro activo viaja con la busqueda: buscar dentro de "En
+              oferta" no deberia sacarte de "En oferta". */}
+          {filtro !== 'todas' && <input type="hidden" name="filtro" value={filtro} />}
+          <input
+            type="search"
+            name="q"
+            defaultValue={busca}
+            maxLength={60}
+            placeholder="Busca un personaje, una obra…"
+            aria-label="Buscar en el catálogo"
+          />
+          <button className="btn btn--cat" type="submit">
+            Buscar
+          </button>
+          {busca && (
+            <Link className="buscacat__limpiar" href={filtro === 'todas' ? '/catalogo' : `/catalogo?filtro=${filtro}`}>
+              Quitar «{busca}»
+            </Link>
+          )}
+        </form>
 
         <div className="filtros">
           {FILTROS.map((f) => {
@@ -66,11 +102,12 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
 
         {docs.length === 0 ? (
           <p style={{ color: 'var(--texto-suave)' }}>
-            Todavía no hay piezas con ese filtro. Mira{' '}
+            {busca ? `No encontramos nada con «${busca}».` : 'Todavía no hay piezas con ese filtro.'}{' '}
+            Mira{' '}
             <Link href="/catalogo" style={{ textDecoration: 'underline' }}>
               el catálogo completo
             </Link>{' '}
-            o cuéntanos qué personaje buscas.
+            o cuéntanos qué personaje buscas: lo que no está hecho lo hacemos por encargo.
           </p>
         ) : (
           <div className="rejilla">
@@ -89,7 +126,7 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
               {page && page > 1 && (
                 <Link
                   className="btn btn--linea"
-                  href={`/catalogo?${filtro !== 'todas' ? `filtro=${filtro}&` : ''}pagina=${page - 1}`}
+                  href={`/catalogo?${pegar(filtro, busca)}pagina=${page - 1}`}
                 >
                   Anterior
                 </Link>
@@ -97,7 +134,7 @@ export default async function Catalogo({ searchParams }: { searchParams: Promise
               {page && page < totalPages && (
                 <Link
                   className="btn btn--linea"
-                  href={`/catalogo?${filtro !== 'todas' ? `filtro=${filtro}&` : ''}pagina=${page + 1}`}
+                  href={`/catalogo?${pegar(filtro, busca)}pagina=${page + 1}`}
                 >
                   Ver más piezas
                 </Link>

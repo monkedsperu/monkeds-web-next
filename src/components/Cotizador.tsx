@@ -314,6 +314,17 @@ export function Cotizador({
             <div className="boleta__ref">
               No es una cotización. Es un cálculo con rangos: el precio real sale cuando
               vemos la pieza, y te lo mandamos por escrito.
+              {/* `confirmado` se marca en el panel por escala. Estaba en la
+                  base y no lo leia nadie: las escalas que casi no se han
+                  hecho salian con la misma cara de certeza que las de
+                  todos los dias. */}
+              {r.esc && r.esc.confirmado === false && (
+                <>
+                  {' '}
+                  En escala {r.esc.escala} hemos hecho pocas piezas, así que este rango puede
+                  moverse más de lo normal.
+                </>
+              )}
             </div>
           </div>
 

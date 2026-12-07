@@ -5,19 +5,19 @@
  */
 import assert from 'assert'
 import type { Configuracion } from '@/payload-types'
-import { enlaceOculto, menuVisible } from './menu'
+import { ENLACES, enlaceOculto, menuVisible } from './menu'
 import { conMarca } from './formato'
 
 const cfg = (extra: Partial<Configuracion> = {}) => ({ ...extra }) as Configuracion
 
 // Sin nada configurado sale el menú entero: una columna recién añadida a la
 // base viene a null, y null no puede esconder una sección.
-assert.strictEqual(menuVisible(cfg()).length, 5)
-assert.strictEqual(menuVisible(cfg({ menuCotizar: null })).length, 5)
+assert.strictEqual(menuVisible(cfg()).length, ENLACES.length)
+assert.strictEqual(menuVisible(cfg({ menuCotizar: null })).length, ENLACES.length)
 
 // Apagar una la quita, y solo a ella.
 const sinCotizar = menuVisible(cfg({ menuCotizar: false }))
-assert.strictEqual(sinCotizar.length, 4)
+assert.strictEqual(sinCotizar.length, ENLACES.length - 1)
 assert.ok(!sinCotizar.some((e) => e.href === '/cotizar'))
 assert.ok(sinCotizar.some((e) => e.href === '/catalogo'))
 
@@ -40,3 +40,10 @@ assert.strictEqual(conMarca(''), '')
 assert.strictEqual(conMarca('/api/media/file/'), '/api/media/file/')
 
 console.log('bien: menú y marca de agua')
+
+// El seguimiento es un enlace del menu como los demas, y se puede apagar.
+const sinSeguimiento = menuVisible(cfg({ menuSeguimiento: false }))
+assert.ok(!sinSeguimiento.some((e) => e.href === '/seguimiento'))
+assert.ok(menuVisible(cfg()).some((e) => e.href === '/seguimiento'))
+// Y apagarlo se lleva tambien su enlace del pie.
+assert.ok(enlaceOculto(cfg({ menuSeguimiento: false }), '/seguimiento'))

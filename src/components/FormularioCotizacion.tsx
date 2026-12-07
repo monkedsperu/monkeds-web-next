@@ -33,6 +33,35 @@ export function FormularioCotizacion({
   // sola vez: si el envío falla, el que teníamos ya está gastado.
   const [intento, setIntento] = useState(0)
 
+  /**
+   * De donde viene el visitante.
+   *
+   * Solo lo sabe el navegador: la campaña va en la URL (utm_source) y la
+   * pagina anterior, en document.referrer. El servidor no puede deducirlo,
+   * porque para cuando llega este envio el referer ya es nuestra propia
+   * pagina.
+   *
+   * No se guarda nada de la persona: la campaña o el dominio de donde
+   * salto, nada mas.
+   */
+  function deDondeViene(): string | undefined {
+    try {
+      const url = new URL(window.location.href)
+      const utm = ['utm_source', 'utm_medium', 'utm_campaign']
+        .map((k) => url.searchParams.get(k))
+        .filter(Boolean)
+        .join(' / ')
+      if (utm) return utm
+      const previa = document.referrer
+      if (!previa) return undefined
+      const host = new URL(previa).hostname
+      // Saltar entre paginas del propio sitio no es un origen.
+      return host === window.location.hostname ? undefined : host
+    } catch {
+      return undefined
+    }
+  }
+
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const datos = Object.fromEntries(new FormData(e.currentTarget))
@@ -59,6 +88,7 @@ export function FormularioCotizacion({
           estimadoDesde: desde,
           estimadoHasta: hasta,
           eleccion,
+          origen: deDondeViene(),
         }),
       })
       const data = (await r.json()) as { ok?: boolean; error?: string }

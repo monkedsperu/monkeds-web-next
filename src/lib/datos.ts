@@ -42,15 +42,15 @@ export async function getAviso(): Promise<Aviso | null> {
   return res.docs[0] ?? null
 }
 
-export async function getPortada(): Promise<Portada> {
+export const getPortada = cache(async (): Promise<Portada> => {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'portada', depth: 2 })
-}
+})
 
-export async function getPrecios(): Promise<Precio> {
+export const getPrecios = cache(async (): Promise<Precio> => {
   const payload = await payloadCliente()
   return payload.findGlobal({ slug: 'precios', depth: 0 })
-}
+})
 
 /** Una pagina de texto del panel: quienes somos, terminos, FAQ... */
 export async function getPagina(slug: string): Promise<Pagina | null> {
@@ -82,6 +82,8 @@ type FiltroCatalogo = {
   escala?: string
   disponibilidad?: 'stock' | 'encargo'
   oferta?: boolean
+  /** Texto libre: busca en el titulo, el personaje y la obra. */
+  busca?: string
   limite?: number
   pagina?: number
 }
@@ -96,13 +98,38 @@ export async function getPiezas(filtro: FiltroCatalogo = {}) {
   if (filtro.disponibilidad === 'encargo') where.modoVenta = { not_equals: 'stock' }
   if (filtro.oferta) where.precioAntes = { greater_than: 0 }
 
+  /*
+   * Buscar por texto. Con veintisiete piezas los chips bastaban; el que
+   * entra buscando "Hellboy" y tiene que pasar paginas se va.
+   *
+   * Los tres campos donde puede estar lo que escribio: el titulo, el
+   * personaje y la obra. `contains` no distingue mayusculas en Postgres
+   * (Payload lo traduce a ILIKE), asi que no hay que normalizar nada.
+   */
+  const busca = filtro.busca?.trim()
+  if (busca) {
+    where.or = [
+      { titulo: { contains: busca } },
+      { personaje: { contains: busca } },
+      { obra: { contains: busca } },
+    ]
+  }
+
   return payload.find({
     collection: 'piezas',
     where,
     depth: 1,
     limit: filtro.limite ?? 12,
     page: filtro.pagina ?? 1,
-    sort: '-destacada',
+    /*
+     * El desempate importa. `destacada` es un booleano: con dos piezas
+     * destacadas y veinticinco sin destacar, las veinticinco empatan, y
+     * Postgres no promete ningun orden entre filas empatadas. La misma
+     * pieza podia salir en la pagina 1 y en la 2, u omitirse. Con la
+     * fecha de alta como segundo criterio el orden es estable y ademas
+     * se entiende: lo nuevo primero.
+     */
+    sort: ['-destacada', '-createdAt'],
   })
 }
 
@@ -124,13 +151,13 @@ export async function getDestacadas(limite = 8) {
     where: { _status: { equals: 'published' } },
     depth: 1,
     limit: limite,
-    sort: '-destacada',
+    sort: ['-destacada', '-createdAt'],
   })
   return res.docs
 }
 
 /** Cuántas piezas hay de cada filtro, para los contadores de los chips. */
-export async function getConteos() {
+export const getConteos = cache(async () => {
   const payload = await payloadCliente()
   const base = { _status: { equals: 'published' } }
   const contar = async (extra: Record<string, unknown> = {}) =>
@@ -146,6 +173,42 @@ export async function getConteos() {
     contar({ tipo: { equals: 'diorama' } }),
   ])
   return { todas, stock, encargo, oferta, figura, busto, diorama }
+})
+
+/**
+ * Los slugs publicados, para prerenderizar las fichas en el build.
+ *
+ * Sin esto, cada ficha de pieza se renderizaba en cada visita: Next no
+ * prerenderiza una ruta con parametro si no sabe que valores existen.
+ * Con la lista, las veintisiete fichas salen del build como HTML y lo que
+ * las cambia es el hook de la coleccion.
+ *
+ * Una pieza creada despues del build no se queda fuera: Next la renderiza
+ * en la primera visita y la guarda.
+ */
+export async function getSlugsPiezas(): Promise<string[]> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'piezas',
+    where: { _status: { equals: 'published' } },
+    depth: 0,
+    limit: 500,
+    select: { slug: true },
+  })
+  return res.docs.map((d) => d.slug).filter((s): s is string => Boolean(s))
+}
+
+/** Lo mismo para los modelos 3D activos. */
+export async function getSlugsModelos(): Promise<string[]> {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'modelos',
+    where: { activo: { equals: true } },
+    depth: 0,
+    limit: 500,
+    select: { slug: true },
+  })
+  return res.docs.map((d) => d.slug).filter((s): s is string => Boolean(s))
 }
 
 /** Modelos 3D a la venta. El público solo ve los activos. */
@@ -185,21 +248,36 @@ export async function getPedidoPorToken(token: string) {
   return res.docs[0] ?? null
 }
 
+/** Cotización por token, para la página pública y para el buscador. */
+export async function getCotizacionPorToken(token: string) {
+  const payload = await payloadCliente()
+  const res = await payload.find({
+    collection: 'cotizaciones',
+    where: { token: { equals: token } },
+    depth: 1,
+    limit: 1,
+    overrideAccess: true, // la colección está cerrada; el token es la credencial
+    select: { token: true },
+  })
+  return res.docs[0] ?? null
+}
+
 /**
- * La URL publica de esta visita, leida de la peticion.
+ * A dónde lleva un código que escribió un cliente, o null si no es de nadie.
  *
- * Los enlaces que viajan dentro de un mensaje de WhatsApp tienen que
- * apuntar a donde el visitante esta mirando el sitio. Si fuera una variable
- * de entorno, un tunel de demostracion mandaria al cliente enlaces a
- * localhost. Aqui sale del Host de verdad, sea localhost, el tunel o
- * monkeds.com, y no hay nada que configurar al desplegar.
+ * Un solo campo en la web para los dos papeles que le mandamos: el del
+ * pedido y el de la cotización. Preguntar por los dos cuesta una consulta
+ * más y evita el "no encontrado" de quien escribió bien su código pero en
+ * la caja que no era.
+ *
+ * Quien llame a esto tiene que haber pasado antes por el límite por IP:
+ * es la única pantalla del sitio que dice si un código existe, así que
+ * sin freno sería el oráculo con el que adivinarlos a fuerza de intentos.
  */
-export async function getUrlSitio(): Promise<string> {
-  const { headers } = await import('next/headers')
-  const h = await headers()
-  const host = h.get('host')
-  if (!host) return process.env.NEXT_PUBLIC_SITE_URL ?? 'https://monkeds.com'
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host)
-  const protocolo = h.get('x-forwarded-proto') ?? (local ? 'http' : 'https')
-  return `${protocolo}://${host}`
+export async function rutaDelCodigo(clave: string): Promise<string | null> {
+  const pedido = await getPedidoPorToken(clave)
+  if (pedido) return `/seguimiento/${clave}`
+  const cotizacion = await getCotizacionPorToken(clave)
+  if (cotizacion) return `/cotizacion/${clave}`
+  return null
 }

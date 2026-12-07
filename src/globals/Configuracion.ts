@@ -103,6 +103,17 @@ export const Configuracion: GlobalConfig = {
                   label: 'Nosotros',
                   admin: { width: '33%' },
                 },
+                {
+                  name: 'menuSeguimiento',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  label: 'Ver mi pedido',
+                  admin: {
+                    width: '33%',
+                    description:
+                      'La pagina donde el cliente escribe su codigo para ver como va su pieza. Si la apagas, el enlace que ya le mandaste por WhatsApp sigue funcionando: lo que desaparece es el menu.',
+                  },
+                },
               ],
             },
           ],

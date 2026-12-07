@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
-import { randomUUID } from 'crypto'
 import { soloStaff, soloSuperadmin } from '@/access'
+import { nuevoCodigo } from '@/lib/codigo'
 import { dia, rotulo } from '@/lib/etiqueta'
 import { entregaEstimada, fechaDelAdelanto } from '@/lib/entrega-pedido'
 
@@ -123,17 +123,28 @@ export const Pedidos: CollectionConfig = {
     ],
     beforeChange: [
       ({ data, originalDoc }) => {
-        if (!data.token) data.token = randomUUID()
+        /*
+         * Se calcula sobre el documento entero, no sobre `data`.
+         *
+         * Payload solo manda a este hook los campos que llegaron en la
+         * peticion. Cambiar el estado desde la lista del panel, sin tocar
+         * los items, dejaba `data.items` vacio: el subtotal salia cero y
+         * con el el total, el adelanto y el saldo. Fusionar con
+         * originalDoc conserva lo que no vino.
+         */
+        const d = { ...(originalDoc ?? {}), ...data } as typeof data
+
+        if (!d.token) data.token = nuevoCodigo()
         const id = (originalDoc as { id?: number } | undefined)?.id
 
-        const items = (data.items ?? []) as { cantidad?: number; precioUnit?: number }[]
+        const items = (d.items ?? []) as { cantidad?: number; precioUnit?: number }[]
         const subtotal = items.reduce(
           (suma, it) => suma + (it.cantidad ?? 1) * (it.precioUnit ?? 0),
           0,
         )
         data.subtotal = subtotal
-        data.total = subtotal + (data.costoEnvio ?? 0)
-        data.adelantoMonto = Math.round((data.total * (data.adelantoPct ?? 50)) / 100)
+        data.total = subtotal + (d.costoEnvio ?? 0)
+        data.adelantoMonto = Math.round((data.total * (d.adelantoPct ?? 50)) / 100)
         data.saldo = data.total - data.adelantoMonto
         // El codigo MK- necesita el id, que al crear todavia no existe:
         // la primera vez sale sin el y en el guardado siguiente ya entra.
@@ -144,14 +155,14 @@ export const Pedidos: CollectionConfig = {
          *
          * Solo si esta vacia, asi que cambiarla a mano la deja quieta.
          */
-        if (!data.fechaEntrega) {
-          const fecha = entregaEstimada(data.semanas ?? 0, fechaDelAdelanto(data.pagos))
+        if (!d.fechaEntrega) {
+          const fecha = entregaEstimada(d.semanas ?? 0, fechaDelAdelanto(d.pagos))
           if (fecha) data.fechaEntrega = fecha.toISOString()
         }
 
         const codigo = id ? `MK-${String(id).padStart(4, '0')}` : null
         data.etiqueta =
-          'Pedido - ' + rotulo(codigo, data.clienteNombre, data.total, dia(data.createdAt))
+          'Pedido - ' + rotulo(codigo, d.clienteNombre, data.total, dia(d.createdAt))
         return data
       },
     ],

@@ -636,6 +636,9 @@
     font-size: var(--paso--1); color: var(--texto-tenue); }
   .reclamaciones { display: inline-flex; align-items: center; gap: .5em; font-weight: 700; color: var(--texto-suave); }
   .reclamaciones svg { width: 1.3em; height: 1.3em; }
+  /* La version: discreta y tabular, para que no baile cuando el numero crece. */
+  .pie__version { font-variant-numeric: tabular-nums; letter-spacing: .02em;
+    color: var(--texto-tenue); opacity: .7; }
 
   /* El pie en telefono: dos columnas de enlaces en vez de una tira larguisima,
      la marca cruzando ambas, y mas aire vertical para que el dedo no falle
@@ -652,6 +655,69 @@
     .pie__col:last-child { grid-column: 1 / -1; display: grid;
       grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); column-gap: 1.25rem; }
     .pie__col:last-child .pie__h { grid-column: 1 / -1; }
+  }
+
+  /* ── Buscador del catalogo ──
+     Un formulario GET encima de los chips. En telefono el boton baja. */
+  .buscacat { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap;
+    margin: 1.5rem 0 1rem; }
+  .buscacat input { flex: 1 1 14rem; min-width: 0; padding: .7rem .9rem;
+    border: 2px solid var(--borde); border-radius: var(--radio);
+    background: var(--fondo); color: var(--texto); font: inherit; }
+  .buscacat input:focus-visible { outline: none; border-color: var(--cat);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cat) 25%, transparent); }
+  .buscacat .btn { flex: 0 0 auto; padding-block: .8rem; }
+  .buscacat__limpiar { flex: 0 0 auto; font-size: var(--paso--1); color: var(--texto-suave);
+    text-decoration: underline; }
+
+  /* El codigo de seguimiento en la pagina del cliente. */
+  .segui__codigo { margin-top: .75rem; font-size: var(--paso--1); color: var(--texto-suave); }
+  .segui__codigo b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: var(--paso-0); letter-spacing: .12em; color: var(--texto); }
+  .segui__codigo span { display: block; margin-top: .25rem; color: var(--texto-tenue); }
+
+  /* ── Buscador de pedido ───────────────────────────────────────────────
+     Un campo y un boton. En telefono se apilan, porque un campo de codigo
+     estrecho al lado de un boton no deja ver lo que se esta escribiendo. */
+  .buscap__intro { color: var(--texto-suave); margin: 1.25rem 0 2rem; max-width: 46ch; }
+  .buscap { margin-bottom: 2rem; }
+  .buscap__fila { display: flex; gap: .75rem; align-items: flex-end; flex-wrap: wrap; }
+  .buscap__campo { display: grid; gap: .4rem; flex: 1 1 15rem; }
+  .buscap__etq { font-size: var(--paso--1); font-weight: 700; color: var(--texto-suave); }
+  .buscap__campo input {
+    width: 100%; padding: .85rem 1rem; border: 2px solid var(--borde);
+    border-radius: var(--radio); background: var(--fondo); color: var(--texto);
+    font: inherit; font-weight: 800; font-size: var(--paso-1);
+    /* Monoespaciado y separado: un codigo se lee caracter a caracter. */
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: .14em; text-transform: uppercase;
+  }
+  .buscap__campo input:focus-visible { outline: none; border-color: var(--cat);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--cat) 25%, transparent); }
+  .buscap__campo input::placeholder { color: var(--texto-tenue); font-weight: 600;
+    letter-spacing: .14em; }
+  .buscap__fila .btn { flex: 0 0 auto; padding-block: .95rem; }
+  .buscap__ayuda { margin-top: .75rem; font-size: var(--paso--1); color: var(--texto-tenue);
+    max-width: 48ch; }
+  .buscap__error { display: flex; gap: .6em; align-items: flex-start; margin-top: 1rem;
+    padding: .85rem 1rem; border-radius: var(--radio); font-size: var(--paso--1);
+    background: color-mix(in oklab, #d93025 12%, var(--fondo));
+    border: 1px solid color-mix(in oklab, #d93025 35%, transparent); }
+  .buscap__error svg { flex: 0 0 auto; width: 1.2em; height: 1.2em; margin-top: .15em; }
+  .buscap__perdido { display: flex; gap: .6em; align-items: flex-start;
+    padding-top: 1.5rem; border-top: 1px solid var(--borde);
+    font-size: var(--paso--1); color: var(--texto-suave); }
+  .buscap__perdido svg { flex: 0 0 auto; width: 1.2em; height: 1.2em; margin-top: .15em; }
+  .buscap__perdido a { font-weight: 700; color: var(--texto); text-decoration: underline;
+    text-decoration-color: var(--cat); text-decoration-thickness: 2px;
+    text-underline-offset: 3px; }
+  @media (max-width: 480px) {
+    /* Al apilarse, `flex: 1 1 15rem` deja de ser ancho y pasa a ser ALTO:
+       la etiqueta se estiraba 15rem y abria un hueco enorme antes del
+       campo. En columna cada bloque mide lo suyo. */
+    .buscap__fila { flex-direction: column; align-items: stretch; }
+    .buscap__campo { flex: 0 0 auto; }
+    .buscap__fila .btn { width: 100%; justify-content: center; }
   }
 
   /* ── Modal ── */
@@ -979,6 +1045,36 @@
 .presu__meta { text-align: right; font-size: .8rem; color: #6b7280; line-height: 1.5; }
 .presu__meta b { color: #111; }
 .presu__vence { color: #111; font-weight: 700; }
+/* El codigo con el que el cliente vuelve a entrar desde /seguimiento.
+   Monoespaciado porque se lee caracter a caracter para teclearlo. */
+.presu__codigo { margin-top: .2rem; }
+.presu__codigo b { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .1em; }
+/* ── Aceptar la cotizacion ──
+   Enmarcado y con el amarillo arriba: es la accion que se espera despues
+   de leer el precio, no un enlace mas al final de la hoja. */
+/* Colores fijos, no variables de tema: esto vive dentro de .presu, que es
+   una hoja blanca siempre. Con --texto-suave saldria gris claro sobre
+   blanco en modo oscuro, o sea invisible. */
+.acepta { margin: 2rem 0 1rem; padding: 1.25rem; border-radius: 10px;
+  border: 1px solid #e5e7eb; border-top: 3px solid var(--cat);
+  background: #f9fafb; color: #111; }
+.acepta__texto { margin: 0 0 1rem; font-size: .92rem; line-height: 1.55;
+  color: #374151; }
+.acepta .btn { margin: 0; }
+.acepta--listo { border-top-color: #16a34a; }
+.acepta__hecho { display: flex; gap: .5em; align-items: center; margin: 0 0 .5rem;
+  font-size: 1rem; }
+.acepta__hecho svg { width: 1.3em; height: 1.3em; flex: none; color: #16a34a; }
+.acepta__sig { margin: 0 0 1rem; font-size: .92rem; line-height: 1.55;
+  color: #374151; }
+.acepta__error { margin: .85rem 0 0; font-size: .88rem; color: #d93025; }
+
+/* La banda del presupuesto antiguo: avisa de que no es el papel final. */
+.presu__borrador { margin: 0 0 1.25rem; padding: .7rem .9rem; border-radius: 8px;
+  font-size: .82rem; line-height: 1.5; color: #713f12;
+  background: #fef9c3; border: 1px solid #fde047; }
+.presu__borrador b { color: #713f12; }
 
 /* La pieza */
 .presu__obra { display: flex; gap: 1.25rem; align-items: flex-start; margin: 1.1rem 0 1.5rem; }

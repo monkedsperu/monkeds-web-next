@@ -5,7 +5,7 @@
  */
 import assert from 'assert'
 import type { Aviso, Pieza } from '@/payload-types'
-import { plazoDe } from './formato'
+import { disponibilidad, plazoDe } from './formato'
 import { datosAviso, vigente } from './aviso'
 
 const pieza = (extra: Partial<Pieza> = {}) =>
@@ -14,12 +14,17 @@ const pieza = (extra: Partial<Pieza> = {}) =>
 const HOY = new Date('2026-12-04T15:00:00-05:00')
 
 // Sin fecha, el plazo de siempre.
-assert.deepStrictEqual(plazoDe(pieza(), HOY), { corto: '4 sem', largo: '4 semanas' })
+assert.deepStrictEqual(plazoDe(pieza(), HOY), {
+  corto: '4 sem',
+  largo: '4 semanas',
+  fechada: false,
+})
 
 // Con fecha por delante manda la fecha, y el mes va en minuscula.
 assert.deepStrictEqual(plazoDe(pieza({ fechaEntrega: '2026-12-15T05:00:00.000Z' }), HOY), {
   corto: '15 dic',
   largo: '15 de diciembre',
+  fechada: true,
 })
 
 // De otro anyo se dice el anyo, que en enero "3 de enero" es ambiguo.
@@ -32,7 +37,24 @@ assert.strictEqual(
 assert.deepStrictEqual(plazoDe(pieza({ fechaEntrega: '2026-11-20T05:00:00.000Z' }), HOY), {
   corto: '4 sem',
   largo: '4 semanas',
+  fechada: false,
 })
+
+/*
+ * Y el cartel del catalogo tampoco anuncia una fecha vencida.
+ *
+ * Antes decia "Entrega 4 sem": `plazoDe` ya habia vuelto a las semanas,
+ * pero el cartel miraba `p.fechaEntrega`, que sigue teniendo valor.
+ */
+assert.strictEqual(
+  disponibilidad(pieza({ fechaEntrega: '2026-11-20T05:00:00.000Z' })).texto,
+  'Por encargo · 4 sem',
+)
+assert.strictEqual(
+  disponibilidad(pieza({ fechaEntrega: '2099-11-20T05:00:00.000Z' })).texto.startsWith('Entrega '),
+  true,
+  'una fecha por delante si se anuncia',
+)
 
 // La de hoy sigue valiendo aunque la hora guardada ya haya pasado.
 assert.strictEqual(plazoDe(pieza({ fechaEntrega: '2026-12-04T05:00:00.000Z' }), HOY).corto, '4 dic')

@@ -18,8 +18,24 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: ['/admin', '/api/', '/seguimiento/'],
+        /*
+         * `/api/media/` tiene que quedar permitido aunque `/api/` no lo
+         * este.
+         *
+         * Facebook y Twitter respetan el robots.txt al bajar la imagen de
+         * vista previa, y la del sitio sale de /api/media/file/...: con
+         * /api/ bloqueado a secas, compartir monkeds.com daba un enlace
+         * sin foto. Los dos buscadores hacen caso a la regla mas
+         * especifica, asi que este `allow` gana sobre el `disallow` de
+         * abajo.
+         */
+        allow: ['/', '/api/media/'],
+        /*
+         * Las tres rutas con token van fuera del indice. Llevan ya su
+         * `noindex` en la metadata; esto es el segundo cerrojo, para que
+         * ni se pidan.
+         */
+        disallow: ['/admin', '/api/', '/seguimiento/', '/cotizacion/', '/presupuesto/'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,
