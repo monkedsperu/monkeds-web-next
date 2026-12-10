@@ -26,6 +26,8 @@ import * as migration_20261205_060000_cuando_aplica from './20261205_060000_cuan
 import * as migration_20261206_225448_oferta_modelos from './20261206_225448_oferta_modelos';
 import * as migration_20261207_033356_correcciones_auditoria from './20261207_033356_correcciones_auditoria';
 import * as migration_20261207_173820_correcciones_negocio from './20261207_173820_correcciones_negocio';
+import * as migration_20261210_192757_motivo_de_la_perdida from './20261210_192757_motivo_de_la_perdida';
+import * as migration_20261210_192809_fuera_las_carpetas from './20261210_192809_fuera_las_carpetas';
 
 export const migrations = [
   {
@@ -166,6 +168,16 @@ export const migrations = [
   {
     up: migration_20261207_173820_correcciones_negocio.up,
     down: migration_20261207_173820_correcciones_negocio.down,
-    name: '20261207_173820_correcciones_negocio'
+    name: '20261207_173820_correcciones_negocio',
+  },
+  {
+    up: migration_20261210_192757_motivo_de_la_perdida.up,
+    down: migration_20261210_192757_motivo_de_la_perdida.down,
+    name: '20261210_192757_motivo_de_la_perdida',
+  },
+  {
+    up: migration_20261210_192809_fuera_las_carpetas.up,
+    down: migration_20261210_192809_fuera_las_carpetas.down,
+    name: '20261210_192809_fuera_las_carpetas'
   },
 ];

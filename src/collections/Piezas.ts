@@ -25,8 +25,6 @@ export const Piezas: CollectionConfig = {
     update: soloStaff,
     delete: soloStaff,
   },
-  // Pestana "Carpetas": cuadricula de miniaturas y boton para alternar vistas.
-  folders: true,
   /*
    * `maxPerDoc` porque sin techo esto crece para siempre: veintisiete
    * piezas ya habian generado ciento veintitres versiones y seiscientas

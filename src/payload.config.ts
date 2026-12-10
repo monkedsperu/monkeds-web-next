@@ -57,9 +57,6 @@ export default buildConfig({
   // herramientas internas y el sistema.
   collections: [Piezas, Solicitudes, Presupuestos, Cotizaciones, Pedidos, Resenas, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
   globals: [Portada, Precios, Costos, Escalas, Configuracion],
-  // Carpetas: anade a cada coleccion que las pide la pestana "Carpetas", con
-  // vista de cuadricula y miniaturas, y el boton de cambiar de vista.
-  folders: { collectionSpecific: true },
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

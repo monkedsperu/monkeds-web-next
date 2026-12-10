@@ -779,6 +779,57 @@ Por eso no se pueden sembrar reseñas falsas: para escribir una hace falta
 el codigo de un pedido que exista y este entregado, y solo se admite una
 por pedido.
 
+## 18 sexies. De donde vienen tus clientes
+
+No hay nada que encender: el formulario de la web ya venia guardando en
+cada solicitud la campaña o la pagina de la que llego el visitante. Lo que
+faltaba era mirarlo. Al final del tablero hay dos tablas nuevas.
+
+**De donde vienen tus clientes.** Por canal: consultas, cuantas llegaron a
+cotizarse, cuantas cerraron y **cuanto dinero te dejo cada uno**. Esta
+ordenada por dinero a proposito. El canal que mas te escribe casi nunca es
+el que mas te paga, y tu tiempo de publicar es lo unico que no se compra.
+
+Dos filas se leen distinto:
+
+- **Directo o WhatsApp** suele ser la mas gorda y no es un fallo: WhatsApp
+  borra de donde viene el enlace, asi que ahi cae todo lo que mandas tu y
+  todo el que escribio monkeds.com a mano.
+- **Sin pasar por la web** son las cotizaciones que escribiste tu sin que
+  la consulta pasara por el formulario.
+
+Para separar una campaña del resto, manda el enlace con la direccion
+`monkeds.com/cotizar?utm_source=instagram&utm_campaign=navidad` y saldra
+en su propia fila. El nombre que pongas en `utm_source` es el que veras.
+
+**Por que se te caen.** En cada cotizacion rechazada hay un desplegable
+nuevo, **Por que no cerro**, que solo aparece al marcarla como rechazada.
+Marcalo en ese momento, que en una semana ya no te acuerdas.
+
+Cada motivo apunta a un arreglo distinto, y confundirlos es caro:
+
+| Si manda | El problema esta en |
+| --- | --- |
+| Le parecio caro | El valor que enseñas antes del numero, no el numero |
+| Lo queria antes | La agenda: cuanto tardas en empezar |
+| Nunca respondio | Lo que tardas tu en contestar |
+| Se fue con otro | Lo que te diferencia, y que no se ve |
+
+El tablero te avisa de cuantas rechazadas tienes sin motivo y te lleva a
+ellas. Mientras la mitad este sin explicar, la tabla apunta al arreglo
+equivocado con mucha seguridad.
+
+## 18 septies. Las carpetas que ya no estan
+
+Piezas y Media tenian una pestaña **Carpetas** que no pedi ni use nadie:
+la active porque Payload la trae, no porque hiciera falta. Con un catalogo
+de decenas de piezas es una segunda forma de navegar que no ordena nada y
+que repite lo que ya hacen los filtros de obra y de tipo.
+
+Quitada. No habia ni una carpeta creada, asi que no se pierde nada. Si
+algun dia el catalogo crece hasta necesitarlas, la migracion
+`20261210_192809_fuera_las_carpetas` se deshace con su `down`.
+
 ## 19. Respaldos
 
 Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el

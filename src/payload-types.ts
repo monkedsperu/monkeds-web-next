@@ -82,7 +82,6 @@ export interface Config {
     users: User;
     intentos: Intento;
     'payload-kv': PayloadKv;
-    'payload-folders': FolderInterface;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
     'payload-migrations': PayloadMigration;
@@ -96,9 +95,6 @@ export interface Config {
     };
     cotizaciones: {
       pedidos: 'pedidos';
-    };
-    'payload-folders': {
-      documentsAndFolders: 'payload-folders' | 'piezas' | 'media';
     };
   };
   collectionsSelect: {
@@ -117,7 +113,6 @@ export interface Config {
     users: UsersSelect<false> | UsersSelect<true>;
     intentos: IntentosSelect<false> | IntentosSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
-    'payload-folders': PayloadFoldersSelect<false> | PayloadFoldersSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
     'payload-migrations': PayloadMigrationsSelect<false> | PayloadMigrationsSelect<true>;
@@ -256,7 +251,6 @@ export interface Pieza {
    * Se genera solo desde el titulo. Editalo solo si sabes lo que haces.
    */
   slug?: string | null;
-  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -272,7 +266,6 @@ export interface Media {
    */
   alt: string;
   credito?: string | null;
-  folder?: (number | null) | FolderInterface;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -310,36 +303,6 @@ export interface Media {
       filename?: string | null;
     };
   };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-folders".
- */
-export interface FolderInterface {
-  id: number;
-  name: string;
-  folder?: (number | null) | FolderInterface;
-  documentsAndFolders?: {
-    docs?: (
-      | {
-          relationTo?: 'payload-folders';
-          value: number | FolderInterface;
-        }
-      | {
-          relationTo?: 'piezas';
-          value: number | Pieza;
-        }
-      | {
-          relationTo?: 'media';
-          value: number | Media;
-        }
-    )[];
-    hasNextPage?: boolean;
-    totalDocs?: number;
-  };
-  folderType?: ('piezas' | 'media')[] | null;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Lo que te pide la gente desde la web. El precio que vieron es orientativo: lo saca una calculadora que no ha visto la pieza. Para responder en serio, haz un Presupuesto y de ahi una Cotizacion.
@@ -511,6 +474,10 @@ export interface Cotizacione {
   };
   etiqueta?: string | null;
   estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
+  /**
+   * Marcalo al cerrarla, que en una semana ya no te acuerdas. El tablero las cuenta.
+   */
+  motivo?: ('precio' | 'plazo' | 'no_respondio' | 'otro_taller' | 'preguntando' | 'otro') | null;
   /**
    * Lo pone el boton "Acepto esta cotizacion" de la pagina del cliente. Vacio = la acepto por WhatsApp o todavia no.
    */
@@ -1048,10 +1015,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'intentos';
         value: number | Intento;
-      } | null)
-    | ({
-        relationTo: 'payload-folders';
-        value: number | FolderInterface;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1133,7 +1096,6 @@ export interface PiezasSelect<T extends boolean = true> {
   metaTitulo?: T;
   metaDescripcion?: T;
   slug?: T;
-  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -1248,6 +1210,7 @@ export interface CotizacionesSelect<T extends boolean = true> {
   pedidos?: T;
   etiqueta?: T;
   estado?: T;
+  motivo?: T;
   aceptadaEl?: T;
   total?: T;
   token?: T;
@@ -1471,7 +1434,6 @@ export interface AvisoSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   credito?: T;
-  folder?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -1560,18 +1522,6 @@ export interface IntentosSelect<T extends boolean = true> {
 export interface PayloadKvSelect<T extends boolean = true> {
   key?: T;
   data?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payload-folders_select".
- */
-export interface PayloadFoldersSelect<T extends boolean = true> {
-  name?: T;
-  folder?: T;
-  documentsAndFolders?: T;
-  folderType?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

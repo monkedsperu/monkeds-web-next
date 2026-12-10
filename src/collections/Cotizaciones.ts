@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 import { soloStaff, soloSuperadmin } from '@/access'
 import { dia, rotulo } from '@/lib/etiqueta'
 import { nuevoCodigo } from '@/lib/codigo'
+import { MOTIVOS } from '@/lib/embudo'
 
 /**
  * La cotizacion: el documento que se le manda al cliente.
@@ -244,6 +245,27 @@ export const Cotizaciones: CollectionConfig = {
         { label: 'Aceptada', value: 'aceptada' },
         { label: 'Rechazada', value: 'rechazada' },
       ],
+    },
+    {
+      /*
+       * Una palabra sobre cada perdida.
+       *
+       * Sin esto, "rechazada" solo dice que no se vendio, y veinte
+       * rechazadas no dicen nada mas que veinte veces lo mismo. Con el
+       * motivo, esas veinte dicen si hay que bajar el precio, acortar el
+       * plazo o contestar mas rapido, que son tres arreglos distintos y
+       * caros de confundir.
+       */
+      name: 'motivo',
+      type: 'select',
+      label: 'Por qué no cerró',
+      admin: {
+        position: 'sidebar',
+        condition: (data) => data?.estado === 'rechazada',
+        description:
+          'Márcalo al cerrarla, que en una semana ya no te acuerdas. El tablero las cuenta.',
+      },
+      options: Object.entries(MOTIVOS).map(([value, label]) => ({ label, value })),
     },
     {
       name: 'aceptadaEl',

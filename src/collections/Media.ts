@@ -11,9 +11,6 @@ export const Media: CollectionConfig = {
     // De diez en diez eran 18 paginas. En cuadricula caben muchas mas.
     pagination: { defaultLimit: 60, limits: [20, 60, 120, 300] },
   },
-  // Con cientos de imagenes la tabla no sirve para buscar. La pestana
-  // "Carpetas" las muestra en cuadricula y recuerda que vista elegiste.
-  folders: true,
   access: { read: publico, create: soloStaff, update: soloStaff, delete: soloStaff },
   upload: {
     mimeTypes: ['image/*'],

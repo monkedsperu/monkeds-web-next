@@ -17,7 +17,7 @@
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed": "payload run src/seed.ts",
     "clave": "payload run src/cambiar-clave.ts",
-    "check": "node tests/esquema.check.mjs && node tests/cotizacion.check.mjs && node tests/estilos.check.mjs && npx tsx src/lib/codigo.test.ts && npx tsx tests/hooks-parciales.check.ts && npx tsx src/lib/agenda.test.ts",
+    "check": "node tests/esquema.check.mjs && node tests/cotizacion.check.mjs && node tests/estilos.check.mjs && npx tsx src/lib/codigo.test.ts && npx tsx tests/hooks-parciales.check.ts && npx tsx src/lib/agenda.test.ts && npx tsx src/lib/embudo.test.ts",
     "demo": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build && cross-env NODE_OPTIONS=--no-deprecation PORT=3100 next start",
     "compartir": "cloudflared tunnel --url http://localhost:3100",
     "fotos:preparar": "python tools/manifiesto.py fotos-origen fotos-origen/_listas fotos-origen/manifiesto.json",

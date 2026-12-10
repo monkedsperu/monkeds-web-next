@@ -3,6 +3,14 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { pagadoDe, resumirPedidos, type PedidoMin } from '@/lib/tablero'
 import { cargaPorSemana, primerHueco, semanasPasadas, type TrabajoMin } from '@/lib/agenda'
+import {
+  A_MANO,
+  SIN_ORIGEN,
+  embudoPorCanal,
+  motivosContados,
+  type CotizacionMin,
+  type SolicitudMin,
+} from '@/lib/embudo'
 import { waLink } from '@/lib/whatsapp'
 import { conGuion } from '@/lib/codigo'
 
@@ -33,24 +41,54 @@ export async function Tablero() {
   const payload = await getPayload({ config })
   const hoy = new Date()
 
-  const [pedidos, solicitudes, enviadas, aceptadas, cfg] = await Promise.all([
+  /*
+   * Una consulta por coleccion y todo lo demas se cuenta aqui.
+   *
+   * Antes eran cuatro: un count de las nuevas, otro de las aceptadas y un
+   * find de las enviadas. Ahora el embudo necesita las cotizaciones
+   * completas de todos modos, y dos consultas con limites distintos sobre
+   * la misma tabla acaban dandose numeros que no cuadran entre si. Un
+   * tablero que se contradice es un tablero que no se mira.
+   *
+   * `select` deja fuera las lineas, las referencias y el detalle: de 5000
+   * cotizaciones esto trae nueve columnas.
+   */
+  const [pedidos, solicitudes, cotizaciones, cfg] = await Promise.all([
     // depth 2: el pedido trae su cotizacion y, dentro, su presupuesto,
     // que es donde esta el coste de produccion y las horas.
     payload.find({ collection: 'pedidos', limit: 500, depth: 2, overrideAccess: true }),
-    payload.count({ collection: 'solicitudes', where: { estado: { equals: 'nueva' } } }),
-    /* Las enviadas enteras y no un count: hacen falta sus datos para la
-       lista de dormidas, y de paso el total sale de aqui mismo. */
     payload.find({
-      collection: 'cotizaciones',
-      where: { estado: { equals: 'enviada' } },
-      sort: 'updatedAt',
-      limit: 200,
+      collection: 'solicitudes',
+      limit: 5000,
       depth: 0,
       overrideAccess: true,
+      select: { origen: true, estado: true },
     }),
-    payload.count({ collection: 'cotizaciones', where: { estado: { equals: 'aceptada' } } }),
+    payload.find({
+      collection: 'cotizaciones',
+      // Ascendente: la dormida mas vieja sale arriba de la lista.
+      sort: 'updatedAt',
+      limit: 5000,
+      depth: 0,
+      overrideAccess: true,
+      select: {
+        cliente: true,
+        clienteWhatsapp: true,
+        titulo: true,
+        token: true,
+        total: true,
+        estado: true,
+        updatedAt: true,
+        solicitud: true,
+        motivo: true,
+      },
+    }),
     payload.findGlobal({ slug: 'configuracion', depth: 0 }),
   ])
+
+  const sinResponder = solicitudes.docs.filter((s) => s.estado === 'nueva').length
+  const enviadas = cotizaciones.docs.filter((c) => c.estado === 'enviada')
+  const aceptadas = cotizaciones.docs.filter((c) => c.estado === 'aceptada')
 
   const filas: (PedidoMin & TrabajoMin & { cliente: string; pieza: string })[] = pedidos.docs.map(
     (p) => {
@@ -99,14 +137,24 @@ export async function Tablero() {
   const techoMaq = Math.max(cap.maquina, ...semanas.map((s) => s.maquina))
 
   // ── Cotizaciones dormidas ──────────────────────────────────────────────
-  const dormidas = enviadas.docs
+  const dormidas = enviadas
     .map((c) => ({ ...c, dias: diasDesde(c.updatedAt as string, hoy) }))
     .filter((c) => c.dias >= DIAS_DORMIDA)
 
   /* De las que llegaron a salir, cuantas cerraron. Las que siguen en
      borrador no cuentan: todavia no se le pregunto a nadie. */
-  const decididas = aceptadas.totalDocs + enviadas.totalDocs
-  const cierre = decididas ? Math.round((aceptadas.totalDocs / decididas) * 100) : null
+  const decididas = aceptadas.length + enviadas.length
+  const cierre = decididas ? Math.round((aceptadas.length / decididas) * 100) : null
+
+  // ── De donde vienen ────────────────────────────────────────────────────
+  const embudo = embudoPorCanal(
+    solicitudes.docs as SolicitudMin[],
+    cotizaciones.docs as CotizacionMin[],
+  )
+  const motivos = motivosContados(cotizaciones.docs as CotizacionMin[])
+  /* Las barras se miden contra el canal que mas vendio. El max(1) es para
+     no dividir por cero cuando todavia no vendiste nada por la web. */
+  const topCanal = Math.max(1, ...embudo.map((f) => f.vendido))
 
   const dato = (k: string, v: string, nota?: string) => (
     <div className="mk-tablero__dato" key={k}>
@@ -121,10 +169,10 @@ export async function Tablero() {
       <h2>Te está esperando</h2>
       <div className="mk-tablero__fila">
         <Link href="/admin/collections/solicitudes?where[estado][equals]=nueva">
-          {dato('Peticiones sin responder', String(solicitudes.totalDocs))}
+          {dato('Peticiones sin responder', String(sinResponder))}
         </Link>
         <Link href="/admin/collections/cotizaciones?where[estado][equals]=enviada">
-          {dato('Cotizaciones sin respuesta', String(enviadas.totalDocs))}
+          {dato('Cotizaciones sin respuesta', String(enviadas.length))}
         </Link>
         <Link href="/admin/collections/pedidos">{dato('Piezas en el taller', String(r.enTaller))}</Link>
         <Link href="/admin/collections/pedidos">
@@ -310,6 +358,100 @@ export async function Tablero() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {embudo.length > 0 && (
+        <>
+          <h2>De dónde vienen tus clientes</h2>
+          <p className="mk-tablero__pie">
+            Cada consulta de la web guarda la campaña o la página de la que llegó, y esto la
+            sigue hasta el final. <b>Mira la última columna, no la primera:</b> el canal que te
+            manda más mensajes casi nunca es el que te deja más soles, y tu tiempo es lo único
+            que no puedes comprar.
+          </p>
+          <table className="mk-tablero__tabla">
+            <thead>
+              <tr>
+                <th>Canal</th>
+                <th>Consultas</th>
+                <th>Cotizadas</th>
+                <th>Cerradas</th>
+                <th>Cierra</th>
+                <th>Te dejó</th>
+              </tr>
+            </thead>
+            <tbody>
+              {embudo.map((f) => (
+                <tr key={f.canal}>
+                  <td>{f.canal}</td>
+                  <td>{f.consultas || '—'}</td>
+                  <td>{f.cotizadas}</td>
+                  <td>{f.cerradas}</td>
+                  <td>{f.cierre === null ? '—' : f.cierre + '%'}</td>
+                  <td>
+                    {soles(f.vendido)}
+                    {embudo.length > 1 && (
+                      <div className="mk-tablero__barra">
+                        <div style={{ width: `${(f.vendido / topCanal) * 100}%` }} />
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mk-tablero__pie">
+            <b>{SIN_ORIGEN}</b> suele ser la fila más gorda y no es un fallo: WhatsApp borra de
+            dónde viene el enlace. <b>{A_MANO}</b> son las que escribiste tú sin que la consulta
+            pasara por el formulario. Para separar una campaña del resto, mándala con la
+            dirección <code>monkeds.com/cotizar?utm_source=instagram&amp;utm_campaign=navidad</code>{' '}
+            y aparecerá sola en esta tabla.
+          </p>
+        </>
+      )}
+
+      {(motivos.filas.length > 0 || motivos.sinMotivo > 0) && (
+        <>
+          <h2>Por qué se te caen</h2>
+          {motivos.filas.length > 0 && (
+            <table className="mk-tablero__tabla">
+              <thead>
+                <tr>
+                  <th>Motivo</th>
+                  <th>Veces</th>
+                  <th>Dejaste de vender</th>
+                </tr>
+              </thead>
+              <tbody>
+                {motivos.filas.map((f) => (
+                  <tr key={f.motivo}>
+                    <td>{f.motivo}</td>
+                    <td>{f.cuantas}</td>
+                    <td>{soles(f.perdido)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mk-tablero__pie">
+            Cada motivo apunta a un arreglo distinto: si manda <b>le pareció caro</b>, el
+            problema es el valor que enseñas antes del número; si manda <b>lo quería antes</b>,
+            es la agenda de arriba; si manda <b>nunca respondió</b>, es lo que tardas en
+            contestar.
+            {motivos.sinMotivo > 0 && (
+              <>
+                {' '}
+                Hay{' '}
+                <Link href="/admin/collections/cotizaciones?where[estado][equals]=rechazada">
+                  {motivos.sinMotivo}{' '}
+                  {motivos.sinMotivo === 1 ? 'rechazada sin motivo' : 'rechazadas sin motivo'}
+                </Link>
+                : marcarlo es un clic en la cotización, y con la mitad de las pérdidas sin
+                explicar esta tabla apunta al arreglo equivocado.
+              </>
+            )}
+          </p>
+        </>
       )}
     </div>
   )

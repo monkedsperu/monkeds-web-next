@@ -598,6 +598,48 @@
       font-weight: 600;
     }
   }
+
+  /* La barra bajo el dinero de cada canal. La tabla ya trae los numeros;
+     esto es para que la comparacion se vea sin leerlos. Crece hacia la
+     izquierda porque la columna esta alineada a la derecha. */
+  &__barra {
+    margin-top: 5px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--theme-elevation-100);
+
+    /* Casi negro sobre casi blanco, y al reves en modo oscuro. Con el gris
+       intermedio de las barras de la agenda esto no se distinguia del
+       carril: una barra que no se compara de un vistazo no sirve de nada,
+       que para leer el numero ya esta el numero. */
+    > div {
+      height: 100%;
+      min-width: 2px;
+      margin-left: auto;
+      border-radius: 2px;
+      background: var(--theme-elevation-800);
+    }
+
+    /* Cero es cero: carril vacio, sin la rayita del min-width. */
+    > div[style*='width: 0%'] {
+      min-width: 0;
+    }
+  }
+
+  /* La direccion de ejemplo del utm. En su propia linea porque dentro del
+     parrafo se partia a mitad de palabra ("navida / d"), y es una
+     direccion para copiar, no para leer. */
+  &__pie code {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin: 5px 0;
+    padding: 3px 7px;
+    border-radius: 3px;
+    background: var(--theme-elevation-100);
+    font-size: 10.5px;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ── La agenda del taller ──────────────────────────────────────────────
