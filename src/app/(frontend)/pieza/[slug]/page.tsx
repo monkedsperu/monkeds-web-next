@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { RichText } from '@payloadcms/richtext-lexical/react'
-import { getConfiguracion, getPieza, getPiezas, getSlugsPiezas } from '@/lib/datos'
+import { getConfiguracion, getEsperando, getPieza, getPiezas, getSlugsPiezas } from '@/lib/datos'
 import { SITIO } from '@/lib/sitio'
 import { descuento, disponibilidad, galeriaDe, imagen, plazoDe, soles } from '@/lib/formato'
 import { mensajePieza, waLink } from '@/lib/whatsapp'
@@ -11,6 +11,7 @@ import { PiezaCard } from '@/components/PiezaCard'
 import { Cabecera, CierreWhatsapp } from '@/components/Secciones'
 import { Icono } from '@/components/Iconos'
 import { PiezaJson } from '@/components/Estructurado'
+import { Avisame } from '@/components/Avisame'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -46,6 +47,12 @@ export default async function FichaPieza({ params }: Props) {
   const wa = waLink(config.whatsapp, mensajePieza(pieza, SITIO))
 
   const relacionadas = (await getPiezas({ limite: 5 })).docs.filter((p) => p.id !== pieza.id).slice(0, 4)
+
+  /* La lista de espera se ofrece cuando la pieza no se puede llevar hoy:
+     a cotizar, por encargo, o en stock pero sin unidades. Para lo que esta
+     en la estanteria no tiene sentido apuntarse a nada. */
+  const hayQueEsperar = pieza.modoVenta !== 'stock' || (pieza.stock ?? 0) <= 0
+  const esperando = hayQueEsperar ? await getEsperando(pieza.id) : 0
 
   const incluye = [
     'Pieza montada y sellada con barniz mate',
@@ -134,6 +141,8 @@ export default async function FichaPieza({ params }: Props) {
                 Adelanto 50% para empezar, o 30% en piezas sobre S/ 1000. Yape o transferencia.
                 Emitimos boleta y factura.
               </p>
+
+              {hayQueEsperar && <Avisame pieza={pieza.id} esperando={esperando} />}
             </div>
           </div>
         </div>

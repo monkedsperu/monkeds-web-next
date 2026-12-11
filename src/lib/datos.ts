@@ -244,6 +244,26 @@ export async function getSlugsPiezas(): Promise<string[]> {
   return res.docs.map((d) => d.slug).filter((s): s is string => Boolean(s))
 }
 
+/**
+ * Cuantos pidieron aviso por esta pieza.
+ *
+ * Sale en la ficha, y es la unica prueba social que se puede dar de algo
+ * que todavia no existe: "tres personas la estan esperando" dice mas que
+ * cualquier adjetivo, y de paso empuja al cuarto.
+ *
+ * Se cuenta, no se traen las filas: en la pagina publica no tiene que
+ * aparecer de quien son esos numeros.
+ */
+export async function getEsperando(pieza: number): Promise<number> {
+  const payload = await payloadCliente()
+  const { totalDocs } = await payload.count({
+    collection: 'interesados',
+    where: { pieza: { equals: pieza } },
+    overrideAccess: true,
+  })
+  return totalDocs
+}
+
 /** Lo mismo para los modelos 3D activos. */
 export async function getSlugsModelos(): Promise<string[]> {
   const payload = await payloadCliente()

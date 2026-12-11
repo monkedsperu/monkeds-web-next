@@ -15,17 +15,23 @@ Payload CMS: `.claude/skills/payload/SKILL.md` para la referencia rápida,
 ## Lo que no se negocia
 
 **1. Ninguna colección abre `create` al público. Nunca.**
-Las escrituras públicas entran por exactamente tres puertas, y todas pasan por
+Las escrituras públicas entran por exactamente cuatro puertas, y todas pasan por
 `src/lib/puerta.ts` (honeypot → límite por IP → Turnstile):
 
 - `src/app/api/cotizar/route.ts`
+- `avisame` en `src/app/(frontend)/pieza/acciones.ts`
 - `dejarResena` en `src/app/(frontend)/seguimiento/acciones.ts`
 - `aceptarCotizacion` en `src/app/(frontend)/cotizacion/acciones.ts`
 
-Si añades una cuarta, pasa por los mismos tres filtros, en ese orden, y usa
+Si añades una quinta, pasa por los mismos filtros, en ese orden, y usa
 `overrideAccess: true` solo *después* de haberlos pasado. El dueño pidió esto
 textualmente: la web anterior se llenó de registros de bots porque sus
 formularios no validaban nada.
+
+Las dos primeras llevan los tres filtros. `dejarResena` y `aceptarCotizacion`
+se saltan Turnstile a propósito: exigen el código de un pedido o de una
+cotización, que es una credencial más fuerte que un captcha. Un formulario sin
+credencial lleva captcha siempre.
 
 **2. Nada de lo que llega de fuera se guarda tal cual.**
 Cada número contra un rango creíble, cada opción contra su propia lista, cada
@@ -78,8 +84,15 @@ del sitio son SCSS propio; los del panel están en
 
 **La lógica calculable va en `src/lib/`, pura y con su prueba al lado.**
 `embudo.ts` + `embudo.test.ts`, `agenda.ts` + `agenda.test.ts`,
-`costeo.ts` + `costeo.test.ts`. Los componentes y las colecciones llaman; no
-calculan.
+`costeo.ts` + `costeo.test.ts`, y lo mismo para `rinde`, `clientes` y
+`demanda`. Los componentes y las colecciones llaman; no calculan.
+
+**Un cliente se identifica por los últimos nueve dígitos de su WhatsApp.**
+`claveNumero()` en `src/lib/clientes.ts`. El mismo número llega guardado de
+tres formas según por dónde entró (`+51 933 005 573`, `933005573`,
+`51933005573`), así que cualquier cosa que agrupe o deduplique personas usa esa
+función y no una comparación de texto. Ya costó un duplicado en la lista de
+espera.
 
 ---
 

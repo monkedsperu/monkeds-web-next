@@ -40,6 +40,28 @@ export const Piezas: CollectionConfig = {
   hooks: {
     afterChange: [({ doc }) => void revalidar('/', `/pieza/${doc.slug}`)],
     afterDelete: [({ doc }) => void revalidar('/', `/pieza/${doc.slug}`)],
+    /*
+     * Al borrar la pieza se va su lista de espera.
+     *
+     * No es limpieza opcional: la clave ajena de `interesados.pieza` es
+     * ON DELETE set null sobre una columna NOT NULL -- es lo que genera
+     * Payload para una relacion obligatoria, y pasa igual en `licencias` --
+     * asi que sin esto Postgres rechaza el borrado y la pieza no se puede
+     * eliminar mientras alguien la espere.
+     *
+     * Y tiene sentido aparte de lo tecnico: una lista de espera de una
+     * pieza que ya no existe no sirve para nada.
+     */
+    beforeDelete: [
+      async ({ id, req }) => {
+        await req.payload.delete({
+          collection: 'interesados',
+          where: { pieza: { equals: id } },
+          overrideAccess: true,
+          req,
+        })
+      },
+    ],
   },
   fields: [
     {
@@ -171,6 +193,42 @@ export const Piezas: CollectionConfig = {
               },
             },
             {
+              /*
+               * La tirada numerada.
+               *
+               * Es lo que rompe el techo del taller. Hoy un personaje es una
+               * venta: se prepara el modelo, se imprime, se pinta y se cobra
+               * una vez, asi que el trabajo caro -- preparar el modelo -- lo
+               * paga un solo cliente. En tirada se prepara una vez y se cobra
+               * ocho, y lo que se repite por unidad es pintar, que es lo
+               * unico que no se puede delegar a la impresora.
+               *
+               * Numeradas porque es lo que el coleccionista compra: "3 de 8"
+               * vale mas que "una mas", y la lista de espera de la ficha es
+               * la que dice cuando hay gente suficiente para abrirla.
+               */
+              name: 'edicion',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Edicion numerada',
+              admin: {
+                description:
+                  'Una tanda corta y contada. La ficha dira "Edicion de 8, quedan 3" en vez de solo el precio.',
+              },
+            },
+            {
+              name: 'edicionTotal',
+              type: 'number',
+              min: 1,
+              max: 999,
+              label: 'Cuantas en la tirada',
+              admin: {
+                condition: (data) => data?.edicion === true,
+                description:
+                  'Las que vas a hacer en total. Las que quedan salen de "Unidades en stock".',
+              },
+            },
+            {
               type: 'row',
               admin: { condition: (data) => data?.modoVenta === 'encargo' },
               fields: [
@@ -281,5 +339,34 @@ export const Piezas: CollectionConfig = {
       ],
     },
     slugField('titulo'),
+    {
+      // Quien pidio aviso por esta pieza. Un `join` es virtual: no toca la
+      // base, solo pregunta quien apunta aqui.
+      name: 'interesados',
+      type: 'join',
+      collection: 'interesados',
+      on: 'pieza',
+      label: 'Lista de espera',
+      admin: {
+        position: 'sidebar',
+        // No se crean a mano: entran por la accion publica de la ficha.
+        allowCreate: false,
+      },
+    },
+    {
+      /*
+       * El enlace con la campaña dentro, para pegarlo en la publicacion.
+       *
+       * Va aqui y no en una pantalla aparte porque es donde se esta cuando
+       * se va a publicar una pieza: se sube la foto, se copia el enlace y se
+       * pega. Una herramienta a tres clics de distancia no se usa.
+       */
+      name: 'enlaceCampana',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '@/components/admin/EnlaceCampana#EnlaceCampana' },
+      },
+    },
   ],
 }

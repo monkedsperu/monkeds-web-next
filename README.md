@@ -57,7 +57,9 @@ Esto no es configuración: está decidido dentro del código y de los textos.
   documento y la razón social, y marca si ya se emitió en SUNAT.
 - **Compra como invitado.** No hay registro de clientes. Lo que identifica a un
   cliente es su número de WhatsApp y el código de su pedido.
-- **Nunca se dice "agotado".** Lo que no hay en stock se vende por encargo.
+- **Nunca se dice "agotado".** Lo que no hay en stock se vende por encargo. La
+  única excepción es una **tirada numerada**, que termina a propósito: ahí la
+  ficha dice "Edición completa" y ofrece avisar si se abre otra.
 - **Todo en español.** Un solo idioma, sin selector.
 
 ---
@@ -68,7 +70,7 @@ Esto no es configuración: está decidido dentro del código y de los textos.
 |---|---|
 | `/` | Portada: titular, piezas destacadas en rotación, garantías, proceso, reseñas, cierre a WhatsApp |
 | `/catalogo` | Catálogo con filtros por obra, tipo y escala, con contadores |
-| `/pieza/[slug]` | Ficha: galería, escala, plazo, disponibilidad, precio y botón de WhatsApp |
+| `/pieza/[slug]` | Ficha: galería, escala, plazo, disponibilidad, precio, botón de WhatsApp y, si no se puede llevar hoy, la lista de espera |
 | `/servicios` | Los cinco servicios con precios de referencia por escala |
 | `/cotizar` | **La calculadora.** El cliente arma su figura y ve el rango de precio antes de escribir |
 | `/modelos` y `/modelo/[slug]` | Los archivos STL a la venta (catálogo digital) |
@@ -123,6 +125,7 @@ Solicitud  →  Presupuesto  →  Cotización  →  Pedido  →  Reseña
 | **Cotizaciones** | El precio, hacia fuera | Tiene enlace propio con código. El cliente la abre, ve el desglose y **acepta desde ahí**. Si la rechaza se anota **por qué** |
 | **Pedidos** | La producción | Nueve etapas, pagos con voucher, fotos de avance, comprobante, plazo y saldo |
 | **Reseñas** | La prueba social | Solo se puede dejar desde el código de un pedido **entregado**. No se pueden sembrar |
+| **Lista de espera** | Quién quiere algo que aún no existe | Entra sola desde la ficha de la pieza. Cuando se juntan varias por la misma, hay tirada |
 
 Las nueve etapas del pedido: Cotizado → Esperando adelanto → En modelado →
 En impresión → Imprimado → En pintado → Listo (esperando saldo) → Enviado →
@@ -141,20 +144,65 @@ todo el taller sin tocar un solo presupuesto.
 
 ### El tablero (lo primero que se ve al entrar)
 
-Siete bloques, en el orden en que se usan:
+Diez bloques, en el orden en que se usan:
 
 1. **Te está esperando** — solicitudes sin responder, cotizaciones sin contestar, pedidos atrasados
 2. **Qué puedes prometer** — la **agenda**: horas ya comprometidas semana a semana contra la capacidad del taller, y el primer hueco real. Evita prometer una fecha que ya está vendida
 3. **Cotizaciones dormidas** — enviadas y sin respuesta, con el enlace para reescribir
-4. **El dinero** — cobrado, pendiente, tasa de cierre
-5. **Lo que tienes en marcha** — los pedidos abiertos con su etapa
-6. **De dónde vienen tus clientes** — por canal: consultas → cotizadas → cerradas → **cuánto dejó cada uno**, ordenado por dinero
-7. **Por qué se te caen** — las rechazadas agrupadas por motivo, y cuánto se dejó de vender en cada uno
+4. **Lo que te están pidiendo** — la lista de espera por pieza, y cuándo hay gente suficiente para abrir una tirada
+5. **El dinero** — cobrado, pendiente, tasa de cierre
+6. **Lo que tienes en marcha** — los pedidos abiertos con su etapa
+7. **Qué trabajo te paga mejor la hora** — los entregados ordenados por lo que quedó **por cada hora de tu mano**, no por el total
+8. **De dónde vienen tus clientes** — por canal: consultas → cotizadas → cerradas → **cuánto dejó cada uno**, ordenado por dinero
+9. **Por qué se te caen** — las rechazadas agrupadas por motivo, y cuánto se dejó de vender en cada uno
+10. **Tus clientes** — quién ya compró, cuánto dejó y cuánto hace que no vuelve, con el botón para escribirle
+
+El bloque 7 es el que decide a qué trabajo decir que sí: el cuello de botella
+del taller son las horas de mano (unas 25 por semana) frente a las de impresora
+(unas 100), así que el encargo que deja más dinero no siempre es el que
+conviene. Descuenta el coste y los impuestos, igual que el bloque 6, y usa la
+mediana en vez del promedio para que un encargo redondo no haga creer que el
+taller entero rinde así.
 
 La capacidad del taller (horas de mano y de máquina por semana) se pone en
 **Configuración → Taller**.
 
 ---
+
+## 4 bis. Las tiradas numeradas
+
+El techo del taller no es la resina: es que **un personaje era una venta**. Se
+prepara el modelo, se imprime, se pinta y se cobra una vez, así que el trabajo
+caro —preparar el modelo— lo paga un solo cliente.
+
+En la ficha de cualquier pieza que no se pueda llevar hoy sale el botón
+**"Avísame si la hacen en tirada"**. Pide el WhatsApp y nada más. Cuando varias
+personas piden la misma, el tablero lo avisa y se abre una tanda corta: el
+modelo se prepara una vez y se cobra varias. La impresora, que es la capacidad
+que sobra, trabaja de noche; las manos, que son las que faltan, solo pintan.
+
+Para abrirla: marcar **Edición numerada** en la pieza y poner cuántas van. La
+ficha pasa a decir "3 de 8" en vez de solo el precio, que es lo que compra un
+coleccionista.
+
+Encaja con no tener pasarela de pago, que es lo que mata este modelo en otras
+tiendas: aquí el compromiso es un mensaje de WhatsApp, no un cargo a una
+tarjeta. No hace falta cobrar para medir la demanda, hace falta saber a quién
+escribirle.
+
+### De dónde vino cada visita
+
+El origen de una consulta (la campaña, o la página de la que saltó) se anota en
+la **primera** página de la visita y vive en `sessionStorage` hasta que se envía
+el formulario. Antes se leía solo en la página del formulario, así que quien
+entraba por un enlace a una pieza y luego iba a `/cotizar` se guardaba como
+"Directo o WhatsApp": todos los enlaces de campaña contaban mal salvo que el
+visitante aterrizara justo en `/cotizar` y enviara sin moverse de ahí.
+
+En el panel, cada pieza trae un **generador de enlaces**: se elige la red, se
+escribe un nombre de campaña y sale la dirección lista para pegar en la
+publicación. Los nombres que pone son los que el embudo ya reconoce, así que la
+campaña aparece junto a su red en la tabla.
 
 ## 5. Los códigos y los enlaces
 
@@ -184,9 +232,9 @@ validaban nada. Aquí no puede pasar, y no por una sola medida:
 - **Todas las colecciones tienen `create` cerrado.** La API REST de Payload no
   acepta altas anónimas. No hay forma de escribir en la base desde fuera salvo
   por las tres puertas de abajo.
-- **Tres puertas, y solo tres:** `/api/cotizar` (el formulario), `dejarResena` y
-  `aceptarCotizacion` (acciones de servidor). Están en `src/lib/puerta.ts` para
-  que el día que haya una cuarta pase por los mismos filtros.
+- **Cuatro puertas, y solo cuatro:** `/api/cotizar` (el formulario), `avisame`
+  (la lista de espera de una pieza), `dejarResena` y `aceptarCotizacion`. Los
+  filtros están en `src/lib/puerta.ts` para que una quinta pase por los mismos.
 - Cada una pasa por: **honeypot** (un campo oculto que solo rellena un bot),
   **límite por IP** (5 envíos por hora, 10 búsquedas) y **Turnstile** de
   Cloudflare.
@@ -276,7 +324,7 @@ PC y en el servidor igual.
 
 ### Las comprobaciones
 
-`npm run check` corre siete, cada una sobre algo que puede romperse en silencio:
+`npm run check` corre diez, cada una sobre algo que puede romperse en silencio:
 
 | | Qué vigila |
 |---|---|
@@ -287,6 +335,9 @@ PC y en el servidor igual.
 | `hooks-parciales.check.ts` | Que un guardado parcial no borre campos |
 | `agenda.test.ts` | La carga por semana y el primer hueco |
 | `embudo.test.ts` | Los canales de origen y los motivos de pérdida |
+| `rinde.test.ts` | Los soles por hora de mano, con los impuestos fuera |
+| `clientes.test.ts` | Que el mismo número escrito de tres formas sea una persona |
+| `demanda.test.ts` | La lista de espera agrupada y el umbral de la tirada |
 
 Aparte, `migraciones:probar` levanta un Postgres desechable en el puerto 5499,
 aplica la cadena de migraciones completa desde cero y compara el resultado con

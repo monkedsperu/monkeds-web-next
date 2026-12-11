@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     piezas: Pieza;
+    interesados: Interesado;
     solicitudes: Solicitude;
     presupuestos: Presupuesto;
     cotizaciones: Cotizacione;
@@ -87,6 +88,9 @@ export interface Config {
     'payload-migrations': PayloadMigration;
   };
   collectionsJoins: {
+    piezas: {
+      interesados: 'interesados';
+    };
     solicitudes: {
       presupuestos: 'presupuestos';
     };
@@ -99,6 +103,7 @@ export interface Config {
   };
   collectionsSelect: {
     piezas: PiezasSelect<false> | PiezasSelect<true>;
+    interesados: InteresadosSelect<false> | InteresadosSelect<true>;
     solicitudes: SolicitudesSelect<false> | SolicitudesSelect<true>;
     presupuestos: PresupuestosSelect<false> | PresupuestosSelect<true>;
     cotizaciones: CotizacionesSelect<false> | CotizacionesSelect<true>;
@@ -215,6 +220,14 @@ export interface Pieza {
    */
   stock?: number | null;
   /**
+   * Una tanda corta y contada. La ficha dira "Edicion de 8, quedan 3" en vez de solo el precio.
+   */
+  edicion?: boolean | null;
+  /**
+   * Las que vas a hacer en total. Las que quedan salen de "Unidades en stock".
+   */
+  edicionTotal?: number | null;
+  /**
    * Cuanto tardas contando desde que el cliente deja el adelanto.
    */
   plazoSemanas?: number | null;
@@ -251,6 +264,11 @@ export interface Pieza {
    * Se genera solo desde el titulo. Editalo solo si sabes lo que haces.
    */
   slug?: string | null;
+  interesados?: {
+    docs?: (number | Interesado)[];
+    hasNextPage?: boolean;
+    totalDocs?: number;
+  };
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -303,6 +321,28 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * Gente que pidió aviso para una pieza del catálogo. Cuando se juntan varias por la misma, hay tirada.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interesados".
+ */
+export interface Interesado {
+  id: number;
+  pieza: number | Pieza;
+  /**
+   * Solo dígitos, como lo manda el formulario.
+   */
+  whatsapp: string;
+  nombre?: string | null;
+  /**
+   * Márcalo al escribirle, o volverás a escribirle dos veces.
+   */
+  avisado?: boolean | null;
+  notasInternas?: string | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Lo que te pide la gente desde la web. El precio que vieron es orientativo: lo saca una calculadora que no ha visto la pieza. Para responder en serio, haz un Presupuesto y de ahi una Cotizacion.
@@ -475,7 +515,7 @@ export interface Cotizacione {
   etiqueta?: string | null;
   estado: 'borrador' | 'enviada' | 'aceptada' | 'rechazada';
   /**
-   * Marcalo al cerrarla, que en una semana ya no te acuerdas. El tablero las cuenta.
+   * Márcalo al cerrarla, que en una semana ya no te acuerdas. El tablero las cuenta.
    */
   motivo?: ('precio' | 'plazo' | 'no_respondio' | 'otro_taller' | 'preguntando' | 'otro') | null;
   /**
@@ -965,6 +1005,10 @@ export interface PayloadLockedDocument {
         value: number | Pieza;
       } | null)
     | ({
+        relationTo: 'interesados';
+        value: number | Interesado;
+      } | null)
+    | ({
         relationTo: 'solicitudes';
         value: number | Solicitude;
       } | null)
@@ -1074,6 +1118,8 @@ export interface PiezasSelect<T extends boolean = true> {
   precio?: T;
   precioAntes?: T;
   stock?: T;
+  edicion?: T;
+  edicionTotal?: T;
   plazoSemanas?: T;
   fechaEntrega?: T;
   destacada?: T;
@@ -1096,9 +1142,23 @@ export interface PiezasSelect<T extends boolean = true> {
   metaTitulo?: T;
   metaDescripcion?: T;
   slug?: T;
+  interesados?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "interesados_select".
+ */
+export interface InteresadosSelect<T extends boolean = true> {
+  pieza?: T;
+  whatsapp?: T;
+  nombre?: T;
+  avisado?: T;
+  notasInternas?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

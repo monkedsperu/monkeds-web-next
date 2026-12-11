@@ -830,6 +830,115 @@ Quitada. No habia ni una carpeta creada, asi que no se pierde nada. Si
 algun dia el catalogo crece hasta necesitarlas, la migracion
 `20261210_192809_fuera_las_carpetas` se deshace con su `down`.
 
+## 18 octies. Que trabajo te paga mejor la hora
+
+En el tablero, debajo de "Lo que tienes en marcha".
+
+Tu cuello de botella no es la resina ni la impresora: son tus horas. La
+impresora da unas cien horas por semana y tus manos veinticinco, asi que esas
+veinticinco son todo lo que tienes para vender. Por eso la tabla ordena por
+**soles por hora de mano** y no por el total: ordenar por el total premia a la
+pieza grande que te comio tres semanas.
+
+Lo que se cuenta es lo que te quedo de verdad -- se le restan el coste de
+produccion, el IGV y la renta, igual que en "Lo que tienes en marcha", porque
+los impuestos se cobran al cliente y se le entregan a SUNAT.
+
+Solo salen los **entregados**: el trabajo esta hecho y el dinero entro, asi que
+no hay nada que estimar.
+
+Debajo de la tabla sale la **mediana**, no el promedio. Un encargo redondo con
+pocas horas levanta el promedio y hace creer que el taller entero rinde asi; la
+mediana es lo que pasa en un trabajo normal. Al lado va lo que tienes
+configurado en Costos como pago por hora, para comparar: eso es lo que *metes*
+en el presupuesto, y la columna dice lo que de verdad te queda encima.
+
+Un pedido escrito a mano, sin presupuesto detras, no tiene horas ni coste y no
+se puede medir. No desaparece: se cuenta al pie, para que la tabla no parezca
+mejor de lo que es.
+
+**Para que sirve:** lo de arriba se busca mas; lo de abajo se cotiza mas caro o
+se deja ir. No es que el diorama sea mal negocio, es que al precio de hoy te
+paga la mitad por hora que un busto.
+
+---
+
+## 18 nonies. La lista de espera y las tiradas numeradas
+
+En el tablero, debajo de "Cotizaciones dormidas".
+
+### Que cambia
+
+Hoy un personaje es una venta: preparas el modelo, lo imprimes, lo pintas y lo
+cobras una vez. El trabajo caro -- preparar el modelo -- lo paga un solo
+cliente.
+
+En la ficha de cualquier pieza que **no se pueda llevar hoy** (a cotizar, por
+encargo, o en stock sin unidades) sale el boton "Avisame si la hacen en
+tirada". Pide el WhatsApp y nada mas.
+
+Cuando varias personas piden la misma pieza, el tablero lo dice. A partir de
+**cuatro** una tanda corta se paga sola aunque la mitad se arrepienta: el
+modelo se prepara una vez y se cobra varias. La impresora, que es la capacidad
+que te sobra, trabaja de noche; tus manos solo pintan.
+
+### Como abrir una tirada
+
+1. En la pieza, pestaña **Venta**, marca **Edicion numerada**.
+2. Pon **cuantas en la tirada** (las que vas a hacer en total).
+3. Si las vas a tener hechas, pon el modo de venta en "En stock" y el numero de
+   unidades: la ficha dira "3 de 8" en vez de solo el precio.
+4. Escribele a la lista **antes de empezar**. Estan en Ventas -> Lista de
+   espera, o con el boton "Ver quienes" del tablero.
+5. Segun les escribes, marca **Ya le escribi** en cada uno, o les escribiras
+   dos veces.
+
+Cuando se acaban, la ficha dice "Edicion completa". No dice "agotado": una
+tirada termina a proposito, y lo que sigue abierto es que te avisen si abres
+otra.
+
+### Por que no hay que cobrar nada por adelantado
+
+Es lo que mata este modelo en otras tiendas: piden tarjeta para reservar y no
+se apunta nadie. Aqui el compromiso es un mensaje de WhatsApp. No necesitas
+cobrar para medir la demanda, necesitas saber a quien escribirle.
+
+Si borras una pieza, su lista de espera se borra con ella.
+
+---
+
+## 18 decies. Tus clientes, y de donde vino cada visita
+
+### Tus clientes
+
+Al final del tablero. Junta los pedidos por numero de WhatsApp y dice quien
+compro, cuanto te dejo y **cuanto hace que no vuelve**, con un boton para
+escribirle.
+
+La segunda venta es la barata: a esa gente ya no hay que convencerla de que
+pagar por una figura hecha a mano tiene sentido. El que compro hace ocho meses
+no se fue enojado, se fue y nadie le volvio a escribir.
+
+"Te dejo" es la suma de sus pagos -- lo que de verdad entro --, no lo que decia
+el pedido. Se agrupan por los nueve digitos finales del numero, asi que el
+mismo cliente guardado como "+51 933 005 573" y como "933005573" es uno solo.
+
+### El enlace para publicar
+
+En cada pieza del panel, en la barra lateral: eliges la red, escribes un nombre
+de campaña y sale la direccion lista para copiar.
+
+Un nombre distinto por publicacion y el tablero deja de decirte "Instagram, 40
+consultas" para decirte **cual** de tus publicaciones te trajo clientes. Eso es
+la diferencia entre repetir el reel que funciono y repetir los otros nueve.
+
+El visitante que entra por ese enlace queda marcado el resto de su visita,
+aunque despues se de una vuelta por el catalogo. Antes no era asi: solo contaba si
+enviaba el formulario sin moverse de la pagina a la que cayo, que casi nadie
+hace, y por eso la fila "Directo o WhatsApp" del embudo salia tan gorda.
+
+---
+
 ## 19. Respaldos
 
 Lo más importante de este manual. Si pierdes el disco de la instancia, pierdes el

@@ -16,6 +16,7 @@ import { Pedidos } from './collections/Pedidos'
 import { Resenas } from './collections/Resenas'
 import { Solicitudes } from './collections/Solicitudes'
 import { Cotizaciones } from './collections/Cotizaciones'
+import { Interesados } from './collections/Interesados'
 import { Intentos } from './collections/Intentos'
 import { Presupuestos } from './collections/Presupuestos'
 import { ArchivosModelo, Licencias, Modelos } from './collections/Modelos'
@@ -55,7 +56,7 @@ export default buildConfig({
   // orden en que aparece su primera coleccion. Primero el dia a dia
   // (catalogo y ventas), luego lo digital, el contenido, y al final las
   // herramientas internas y el sistema.
-  collections: [Piezas, Solicitudes, Presupuestos, Cotizaciones, Pedidos, Resenas, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
+  collections: [Piezas, Interesados, Solicitudes, Presupuestos, Cotizaciones, Pedidos, Resenas, Modelos, Licencias, ArchivosModelo, Paginas, Avisos, Media, Users, Intentos],
   globals: [Portada, Precios, Costos, Escalas, Configuracion],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',

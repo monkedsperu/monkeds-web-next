@@ -11,6 +11,9 @@ import {
   type CotizacionMin,
   type SolicitudMin,
 } from '@/lib/embudo'
+import { rindePorTrabajo, type TrabajoRinde } from '@/lib/rinde'
+import { agruparClientes, type PedidoCliente } from '@/lib/clientes'
+import { demandaPorPieza, PARA_TIRADA, type InteresMin } from '@/lib/demanda'
 import { waLink } from '@/lib/whatsapp'
 import { conGuion } from '@/lib/codigo'
 
@@ -53,7 +56,7 @@ export async function Tablero() {
    * `select` deja fuera las lineas, las referencias y el detalle: de 5000
    * cotizaciones esto trae nueve columnas.
    */
-  const [pedidos, solicitudes, cotizaciones, cfg] = await Promise.all([
+  const [pedidos, solicitudes, cotizaciones, interesados, cfg, costos] = await Promise.all([
     // depth 2: el pedido trae su cotizacion y, dentro, su presupuesto,
     // que es donde esta el coste de produccion y las horas.
     payload.find({ collection: 'pedidos', limit: 500, depth: 2, overrideAccess: true }),
@@ -83,14 +86,31 @@ export async function Tablero() {
         motivo: true,
       },
     }),
+    /* depth 1 para que venga el titulo de la pieza y no un numero suelto.
+       Es la unica consulta del tablero que necesita poblar algo. */
+    payload.find({
+      collection: 'interesados',
+      limit: 2000,
+      depth: 1,
+      overrideAccess: true,
+      select: { pieza: true, avisado: true },
+    }),
     payload.findGlobal({ slug: 'configuracion', depth: 0 }),
+    payload.findGlobal({ slug: 'costos', depth: 0 }),
   ])
 
   const sinResponder = solicitudes.docs.filter((s) => s.estado === 'nueva').length
   const enviadas = cotizaciones.docs.filter((c) => c.estado === 'enviada')
   const aceptadas = cotizaciones.docs.filter((c) => c.estado === 'aceptada')
 
-  const filas: (PedidoMin & TrabajoMin & { cliente: string; pieza: string })[] = pedidos.docs.map(
+  const filas: (PedidoMin &
+    TrabajoMin &
+    Pick<TrabajoRinde, 'tamano' | 'trabajo'> & {
+      cliente: string
+      pieza: string
+      whatsapp?: string | null
+      creado?: string | null
+    })[] = pedidos.docs.map(
     (p) => {
       const cot = typeof p.cotizacion === 'object' ? p.cotizacion : null
       const presu = cot && typeof cot.presupuesto === 'object' ? cot.presupuesto : null
@@ -105,6 +125,13 @@ export async function Tablero() {
         pieza: p.items?.[0]?.descripcion ?? 'Sin detalle',
         etiqueta: `MK-${String(p.id).padStart(4, '0')} · ${cliente}`,
         estado: p.estado,
+        whatsapp: p.clienteWhatsapp,
+        creado: p.createdAt,
+        /* Del presupuesto: con que se compara el rinde de una hora. Sin
+           presupuesto detras no hay ni horas ni coste, asi que el pedido
+           no se puede medir y la tabla lo dice en vez de omitirlo. */
+        tamano: presu?.tamano,
+        trabajo: presu?.trabajo,
         total: p.total,
         pagos: p.pagos,
         fechaEntrega: p.fechaEntrega,
@@ -155,6 +182,35 @@ export async function Tablero() {
   /* Las barras se miden contra el canal que mas vendio. El max(1) es para
      no dividir por cero cuando todavia no vendiste nada por la web. */
   const topCanal = Math.max(1, ...embudo.map((f) => f.vendido))
+
+  // ── Que trabajo te paga mejor la hora ──────────────────────────────────
+  const rinde = rindePorTrabajo(filas as TrabajoRinde[])
+  /* Lo que tienes configurado que vale tu hora, para comparar. Es un coste
+     de entrada en el presupuesto, no un resultado: la tabla dice si de
+     verdad la estas cobrando. */
+  const tuHora = costos.pagoPorHora ?? null
+  const topHora = Math.max(1, ...rinde.filas.map((f) => f.porHora))
+
+  // ── Quien ya te compro ─────────────────────────────────────────────────
+  const clientes = agruparClientes(
+    filas.map(
+      (f): PedidoCliente => ({
+        whatsapp: f.whatsapp,
+        nombre: f.cliente,
+        estado: f.estado,
+        pagado: pagadoDe(f),
+        creado: f.creado,
+      }),
+    ),
+    hoy,
+  )
+  /* Los de arriba por lo que dejaron. Doce caben de un vistazo; con la
+     lista entera esto deja de ser una lista de a quien escribirle hoy y
+     se convierte en otro archivador. */
+  const recompra = clientes.filas.slice(0, 12)
+
+  // ── Lo que te estan pidiendo ───────────────────────────────────────────
+  const demanda = demandaPorPieza(interesados.docs as InteresMin[])
 
   const dato = (k: string, v: string, nota?: string) => (
     <div className="mk-tablero__dato" key={k}>
@@ -311,6 +367,69 @@ export async function Tablero() {
         </>
       )}
 
+      {demanda.filas.length > 0 && (
+        <>
+          <h2>Lo que te están pidiendo</h2>
+          <p className="mk-tablero__pie">
+            Gente que dejó su WhatsApp en una pieza que todavía no existe. Preparar el modelo
+            cuesta lo mismo para uno que para ocho, así que a partir de <b>{PARA_TIRADA}</b> una
+            tirada corta se paga sola aunque la mitad se arrepienta: el modelo se prepara una vez
+            y se cobra varias.
+          </p>
+          <table className="mk-tablero__tabla">
+            <thead>
+              <tr>
+                <th>Pieza</th>
+                <th>Esperando</th>
+                <th>Sin avisar</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {demanda.filas.map((f) => (
+                <tr key={f.pieza}>
+                  <td>
+                    <Link href={`/admin/collections/piezas/${f.pieza}`}>{f.titulo}</Link>
+                    {f.lista && <small>ya hay para tirada</small>}
+                  </td>
+                  <td>{f.cuantos}</td>
+                  <td>{f.sinAvisar || '—'}</td>
+                  <td>
+                    <Link
+                      href={`/admin/collections/interesados?where[pieza][equals]=${f.pieza}`}
+                      className="btn btn--style-secondary btn--size-small"
+                      style={{ margin: 0, whiteSpace: 'nowrap' }}
+                    >
+                      Ver quiénes
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mk-tablero__pie">
+            {demanda.listas > 0 ? (
+              <>
+                <b>
+                  {demanda.listas === 1
+                    ? 'Una pieza ya tiene cola suficiente'
+                    : `${demanda.listas} piezas ya tienen cola suficiente`}
+                  .
+                </b>{' '}
+                Para abrirla: marca <b>Edición numerada</b> en la pieza, pon cuántas vas a hacer,
+                y escríbele a la lista antes de empezar.
+              </>
+            ) : (
+              <>
+                Todavía ninguna junta {PARA_TIRADA}. El botón sale solo en las piezas que no se
+                pueden llevar hoy —a cotizar, por encargo, o en stock sin unidades—, así que
+                cuantas más fichas tengas publicadas, más rápido se llena esto.
+              </>
+            )}
+          </p>
+        </>
+      )}
+
       <h2>El dinero</h2>
       <div className="mk-tablero__fila">
         {dato('Cobrado en ' + mes, soles(r.cobradoMes))}
@@ -358,6 +477,84 @@ export async function Tablero() {
             ))}
           </tbody>
         </table>
+      )}
+
+      {(rinde.filas.length > 0 || rinde.sinMedir > 0) && (
+        <>
+          <h2>Qué trabajo te paga mejor la hora</h2>
+          <p className="mk-tablero__pie">
+            De los entregados, lo que quedó en tu bolsillo por cada hora de <b>tu</b> mano. La
+            impresora te da cien horas por semana y tus manos veinticinco: esas veinticinco son
+            todo lo que tienes para vender, así que lo que importa no es qué encargo te dejó más
+            dinero, sino cuál te lo dejó más rápido.
+          </p>
+          {rinde.filas.length > 0 && (
+            <table className="mk-tablero__tabla">
+              <thead>
+                <tr>
+                  <th>Pedido</th>
+                  <th>Qué fue</th>
+                  <th>Tus horas</th>
+                  <th>Te quedó</th>
+                  <th>Por hora</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rinde.filas.map((f) => (
+                  <tr key={f.id}>
+                    <td>
+                      <Link href={`/admin/collections/pedidos/${f.id}`}>{f.etiqueta}</Link>
+                      <small>{f.pieza}</small>
+                    </td>
+                    <td>{f.que}</td>
+                    <td>{horas(f.horasMano)}</td>
+                    <td>{soles(f.quedo)}</td>
+                    <td>
+                      {soles(f.porHora)}
+                      {rinde.filas.length > 1 && (
+                        <div className="mk-tablero__barra">
+                          {/* En negativo no hay barra que dibujar: ese trabajo
+                              no te pago la hora, te la costo. */}
+                          <div
+                            style={{ width: `${Math.max(0, (f.porHora / topHora) * 100)}%` }}
+                          />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <p className="mk-tablero__pie">
+            {rinde.mediana !== null && (
+              <>
+                En un trabajo normal te quedan <b>{soles(rinde.mediana)}</b> por hora.
+                {tuHora !== null && (
+                  <>
+                    {' '}
+                    Tienes configurado que tu hora cuesta {soles(tuHora)}, que es lo que metes en
+                    el presupuesto;{' '}
+                    {rinde.mediana >= tuHora
+                      ? `esta columna dice lo que de verdad te queda encima de eso.`
+                      : `por debajo de eso el taller te está saliendo más caro de lo que cobras.`}
+                  </>
+                )}{' '}
+              </>
+            )}
+            Es la mediana y no el promedio a propósito: un encargo redondo levanta el promedio y
+            hace creer que el taller entero rinde así.
+            {rinde.sinMedir > 0 && (
+              <>
+                {' '}
+                Hay {rinde.sinMedir}{' '}
+                {rinde.sinMedir === 1 ? 'entregado que no se puede medir' : 'entregados que no se pueden medir'}
+                : sin presupuesto detrás no hay horas ni coste, y sin eso no se sabe si valió la
+                pena.
+              </>
+            )}
+          </p>
+        </>
       )}
 
       {embudo.length > 0 && (
@@ -450,6 +647,80 @@ export async function Tablero() {
                 explicar esta tabla apunta al arreglo equivocado.
               </>
             )}
+          </p>
+        </>
+      )}
+
+      {clientes.cuantos > 0 && (
+        <>
+          <h2>Tus clientes</h2>
+          <div className="mk-tablero__fila">
+            {dato('Te han comprado', String(clientes.cuantos), 'personas distintas')}
+            {dato(
+              'Volvieron',
+              `${clientes.repiten}`,
+              clientes.cuantos
+                ? `${Math.round((clientes.repiten / clientes.cuantos) * 100)}% de ellas`
+                : undefined,
+            )}
+          </div>
+          <p className="mk-tablero__pie">
+            La segunda venta es la barata: a esta gente ya no hay que convencerla de que pagar
+            por una figura hecha a mano tiene sentido, y ya sabe cómo trabajas.{' '}
+            <b>Mira la última columna:</b> el que compró hace ocho meses no se fue enojado, se
+            fue y nadie le volvió a escribir.
+          </p>
+          <table className="mk-tablero__tabla">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>Pedidos</th>
+                <th>Te dejó</th>
+                <th>Sin volver</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {recompra.map((f) => (
+                <tr key={f.clave}>
+                  <td>
+                    {f.nombre}
+                    {f.pedidos > 1 && <small>repitió {f.pedidos} veces</small>}
+                  </td>
+                  <td>{f.pedidos}</td>
+                  <td>{soles(f.gastado)}</td>
+                  <td>{f.diasSinVolver === null ? '—' : `${f.diasSinVolver} días`}</td>
+                  <td>
+                    {f.whatsapp && (
+                      <a
+                        href={waLink(
+                          f.whatsapp,
+                          `Hola${f.nombre !== 'Sin nombre' ? ` ${f.nombre}` : ''}, soy de Monkeds. ` +
+                            `¿Cómo quedó la pieza? Si estás pensando en la siguiente, escríbeme y la vemos.`,
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn btn--style-secondary btn--size-small"
+                        style={{ margin: 0, whiteSpace: 'nowrap' }}
+                      >
+                        Escríbele
+                      </a>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mk-tablero__pie">
+            Se agrupan por número de WhatsApp, que es lo único que identifica a un cliente aquí:
+            no hay cuentas ni registro, y no hacen falta. &quot;Te dejó&quot; es lo que de verdad
+            pagó —la suma de sus pagos—, no lo que decía el pedido.
+            {clientes.cuantos > recompra.length &&
+              ` Salen los ${recompra.length} que más te dejaron, de ${clientes.cuantos}.`}
+            {clientes.sinNumero > 0 &&
+              ` Hay ${clientes.sinNumero} ${
+                clientes.sinNumero === 1 ? 'pedido sin número' : 'pedidos sin número'
+              } de WhatsApp: esos no se pueden juntar con nadie.`}
           </p>
         </>
       )}

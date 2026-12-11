@@ -74,6 +74,23 @@ export function disponibilidad(p: Pieza) {
    * contador en cero -que es como nace- el catalogo seguia diciendo "por
    * encargo" por mucho que la hubieras puesto a la venta.
    */
+  /*
+   * Una tirada numerada se cuenta, no se describe.
+   *
+   * "Quedan 3 de 8" es lo que compra un coleccionista, y es lo unico que
+   * distingue una tanda corta de un encargo cualquiera: si no se dice
+   * cuantas hay, no hay edicion, hay una pieza mas.
+   *
+   * Agotada se dice "edicion completa" y no "agotado". No es un eufemismo:
+   * una tirada termina a proposito, y lo que sigue abierto es que te avisen
+   * si se abre otra, que es lo que ofrece el boton de debajo.
+   */
+  if (p.edicion && (p.edicionTotal ?? 0) > 0) {
+    const quedan = p.modoVenta === 'stock' ? (p.stock ?? 0) : (p.edicionTotal ?? 0)
+    return quedan > 0
+      ? { clase: 'sello--stock', texto: `${quedan} de ${p.edicionTotal}` }
+      : { clase: '', texto: 'Edición completa' }
+  }
   if (p.modoVenta === 'stock') {
     return { clase: 'sello--stock', texto: (p.stock ?? 0) > 1 ? `${p.stock} en stock` : 'En stock' }
   }

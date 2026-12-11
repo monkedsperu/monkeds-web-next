@@ -10,6 +10,7 @@ import { Icono } from '@/components/Iconos'
 import { AvisoEmergente } from '@/components/AvisoEmergente'
 import { menuVisible } from '@/lib/menu'
 import { datosAviso, vigente } from '@/lib/aviso'
+import { GUARDAR_ORIGEN } from '@/lib/origen'
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getConfiguracion()
@@ -57,6 +58,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             principio del <head>, y React termina comparando el nuestro contra el
             suyo. El contenido es una constante: no hay nada que verificar aqui. */}
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: SIN_PARPADEO }} />
+        {/* Anota de donde llego la visita en su primera pagina, que es la
+            unica que conoce el referrer y los parametros de campaña. Lo lee
+            el formulario de cotizacion. Ver src/lib/origen.ts. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: GUARDAR_ORIGEN }} />
       </head>
       <body>
         <a className="saltar" href="#principal">

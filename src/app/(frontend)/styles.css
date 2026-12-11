@@ -720,6 +720,43 @@
     .buscap__fila .btn { width: 100%; justify-content: center; }
   }
 
+  /* ── "Avisame cuando la hagas" ───────────────────────────────────────
+     En la ficha de una pieza por encargo, debajo del boton de WhatsApp.
+     Nace cerrado: un boton. Al pulsarlo aparecen los dos campos, para no
+     poner un formulario delante de quien solo venia a mirar la foto. */
+  .avisame { margin-top: 1.25rem; padding-top: 1.25rem;
+    border-top: 1px solid var(--borde); display: grid; gap: .75rem;
+    justify-items: start; }
+  .avisame .btn { width: 100%; justify-content: center; }
+  .avisame__bajada { margin: 0; font-size: var(--paso--1);
+    color: var(--texto-suave); max-width: 46ch; }
+  .avisame__cola { margin: 0; font-size: var(--paso--1); color: var(--texto-tenue); }
+  /* El honeypot: fuera de la vista y fuera del foco, pero no `display:
+     none`, que algunos bots sí miran. */
+  .avisame__trampa { position: absolute; left: -9999px; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none; }
+  .avisame__campos { display: grid; gap: .75rem; width: 100%;
+    grid-template-columns: 1fr 1fr; }
+  .avisame__campo { display: grid; gap: .3rem; min-width: 0; }
+  .avisame__etq { font-size: var(--paso--1); font-weight: 700; color: var(--texto-suave); }
+  .avisame__campo input { width: 100%; padding: .7rem .85rem; border: 2px solid var(--borde);
+    border-radius: var(--radio); background: var(--fondo); color: var(--texto);
+    font: inherit; font-size: var(--paso--1); }
+  .avisame__campo input:focus-visible { outline: none; border-color: var(--cat);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat) 35%, transparent); }
+  .avisame__error { display: flex; gap: .6em; align-items: flex-start; margin: 0;
+    padding: .85rem 1rem; border-radius: var(--radio); font-size: var(--paso--1);
+    background: color-mix(in oklab, #d93025 12%, var(--fondo));
+    color: color-mix(in oklab, #d93025 75%, var(--texto)); }
+  .avisame__error svg { flex: 0 0 auto; width: 1.2em; height: 1.2em; margin-top: .15em; }
+  .avisame--listo { display: flex; gap: .7em; align-items: flex-start; }
+  .avisame--listo svg { flex: 0 0 auto; width: 1.3em; height: 1.3em;
+    margin-top: .15em; color: var(--exito); }
+  .avisame--listo p { margin: 0; font-size: var(--paso--1); max-width: 46ch; }
+  @media (max-width: 30rem) {
+    .avisame__campos { grid-template-columns: 1fr; }
+  }
+
   /* ── Las reseñas: dejarla y leerlas ──────────────────────────────────
      El formulario sale en el seguimiento de un pedido entregado; la lista
      en la portada. Comparten las estrellas y poco mas. */
