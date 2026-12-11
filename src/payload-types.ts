@@ -772,14 +772,22 @@ export interface Modelo {
         id?: string | null;
       }[]
     | null;
-  archivos: {
-    archivo: number | ArchivosModelo;
-    /**
-     * Ej. Cuerpo, Base, Presupported
-     */
-    etiqueta?: string | null;
-    id?: string | null;
-  }[];
+  /**
+   * Lo que recibe el cliente, una linea por archivo. Es lo que sale en la ficha; el STL en si se lo mandas por WhatsApp.
+   */
+  archivos?:
+    | {
+        /**
+         * Ej. Cuerpo, Base, Presupported. Esto es lo que lee el cliente.
+         */
+        etiqueta?: string | null;
+        /**
+         * Solo para tenerlo guardado aqui. La web no lo ofrece: no hay descarga automatica.
+         */
+        archivo?: (number | null) | ArchivosModelo;
+        id?: string | null;
+      }[]
+    | null;
   precio: number;
   /**
    * Solo si esta en oferta: la web lo tacha y calcula el descuento.
@@ -1408,8 +1416,8 @@ export interface ModelosSelect<T extends boolean = true> {
   archivos?:
     | T
     | {
-        archivo?: T;
         etiqueta?: T;
+        archivo?: T;
         id?: T;
       };
   precio?: T;

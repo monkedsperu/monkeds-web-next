@@ -68,14 +68,46 @@ export const Modelos: CollectionConfig = {
       fields: [{ name: 'imagen', type: 'upload', relationTo: 'media', required: true }],
     },
     {
+      /*
+       * Que trae el pack, no el pack.
+       *
+       * De esta lista, al visitante solo le llega la etiqueta: la web
+       * enseña "Cuerpo, Base, Presupported" y cuenta cuantos son. El
+       * archivo subido no se sirve en ninguna parte, porque no hay ruta de
+       * descarga -- el STL se cobra y se manda por WhatsApp a mano.
+       *
+       * Por eso no se obliga a subirlo. Obligar a adjuntar un STL de cien
+       * megas para poder publicar la ficha es pedir trabajo por un archivo
+       * que nadie va a bajar de aqui. Subirlo sigue valiendo para tenerlo
+       * guardado en un sitio, pero es una comodidad, no un requisito.
+       *
+       * Si algun dia existe la tienda con descarga automatica, lo que
+       * vuelve a ser obligatorio es el archivo, y entonces tendra sentido.
+       */
       name: 'archivos',
       type: 'array',
-      required: true,
-      minRows: 1,
       label: 'Archivos incluidos',
+      admin: {
+        description:
+          'Lo que recibe el cliente, una linea por archivo. Es lo que sale en la ficha; el STL en si se lo mandas por WhatsApp.',
+      },
       fields: [
-        { name: 'archivo', type: 'upload', relationTo: 'archivos-modelo', required: true },
-        { name: 'etiqueta', type: 'text', label: 'Etiqueta', admin: { description: 'Ej. Cuerpo, Base, Presupported' } },
+        {
+          name: 'etiqueta',
+          type: 'text',
+          label: 'Que es',
+          admin: { description: 'Ej. Cuerpo, Base, Presupported. Esto es lo que lee el cliente.' },
+        },
+        {
+          name: 'archivo',
+          type: 'upload',
+          relationTo: 'archivos-modelo',
+          label: 'El STL (opcional)',
+          admin: {
+            description:
+              'Solo para tenerlo guardado aqui. La web no lo ofrece: no hay descarga automatica.',
+          },
+        },
       ],
     },
     {

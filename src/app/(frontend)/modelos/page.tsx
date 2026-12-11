@@ -83,9 +83,12 @@ export default async function Modelos() {
                     <span className="pieza__cuerpo">
                       <span className="pieza__titulo">{m.titulo}</span>
                       <span className="pieza__meta">
-                        {m.licencia === 'comercial' ? 'Licencia comercial' : 'Uso personal'} ·{' '}
-                        {m.archivos?.length ?? 1}{' '}
-                        {(m.archivos?.length ?? 1) === 1 ? 'archivo' : 'archivos'}
+                        {m.licencia === 'comercial' ? 'Licencia comercial' : 'Uso personal'}
+                        {/* El numero solo si se sabe: sin lineas en la lista
+                            esto decia "0 archivos". */}
+                        {m.archivos?.length
+                          ? ` · ${m.archivos.length} ${m.archivos.length === 1 ? 'archivo' : 'archivos'}`
+                          : ''}
                       </span>
                       <span className="pieza__fila">
                         <span className="pieza__precio">

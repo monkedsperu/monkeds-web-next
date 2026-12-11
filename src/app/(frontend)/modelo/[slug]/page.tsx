@@ -49,10 +49,16 @@ export default async function FichaModelo({ params }: Props) {
     `Hola Monkeds, quiero comprar el STL de ${modelo.titulo} — ${soles(modelo.precio)}${dto > 0 ? ` (−${dto}%)` : ''}.\n${SITIO}/modelo/${modelo.slug}`,
   )
 
+  /* Sin lineas en la lista no se dice un numero. El `?? 1` de antes no
+     cubria el caso: `0 ?? 1` es 0, asi que la ficha anunciaba "0 archivos
+     STL listos para cortar". */
+  const nArchivos = modelo.archivos?.length ?? 0
   const incluye = [
-    (modelo.archivos?.length ?? 1) === 1
-      ? '1 archivo STL listo para cortar'
-      : `${modelo.archivos?.length} archivos STL listos para cortar`,
+    nArchivos === 0
+      ? 'Los archivos STL listos para cortar'
+      : nArchivos === 1
+        ? '1 archivo STL listo para cortar'
+        : `${nArchivos} archivos STL listos para cortar`,
     modelo.licencia === 'comercial'
       ? 'Licencia comercial: puedes imprimir y vender las copias'
       : 'Licencia de uso personal: imprime las que quieras para ti, no para vender',

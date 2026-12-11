@@ -29,6 +29,7 @@ import * as migration_20261207_173820_correcciones_negocio from './20261207_1738
 import * as migration_20261210_192757_motivo_de_la_perdida from './20261210_192757_motivo_de_la_perdida';
 import * as migration_20261210_192809_fuera_las_carpetas from './20261210_192809_fuera_las_carpetas';
 import * as migration_20261211_003416_lista_de_espera_y_tiradas from './20261211_003416_lista_de_espera_y_tiradas';
+import * as migration_20261211_005939_el_stl_no_es_obligatorio from './20261211_005939_el_stl_no_es_obligatorio';
 
 export const migrations = [
   {
@@ -184,6 +185,11 @@ export const migrations = [
   {
     up: migration_20261211_003416_lista_de_espera_y_tiradas.up,
     down: migration_20261211_003416_lista_de_espera_y_tiradas.down,
-    name: '20261211_003416_lista_de_espera_y_tiradas'
+    name: '20261211_003416_lista_de_espera_y_tiradas',
+  },
+  {
+    up: migration_20261211_005939_el_stl_no_es_obligatorio.up,
+    down: migration_20261211_005939_el_stl_no_es_obligatorio.down,
+    name: '20261211_005939_el_stl_no_es_obligatorio'
   },
 ];
