@@ -1,67 +1,331 @@
-# Payload Blank Template
+# Monkeds
 
-This template comes configured with the bare minimum to get started on anything you need.
+Figuras de colección en resina: impresión 3D, pintado a mano y venta por encargo.
+Taller en Breña, Lima. Marca comercial de **Smart Craft S.A.C.**, RUC 20615909450.
 
-## Quick start
+Este repositorio es **una sola aplicación** que sirve dos cosas:
 
-This template can be deployed directly from our Cloud hosting and it will setup MongoDB and cloud S3 object storage for media.
+| | |
+|---|---|
+| **El sitio público** | `monkeds.com` — catálogo, servicios, calculadora de precios, seguimiento de pedidos |
+| **El panel del taller** | `monkeds.com/admin` — el sistema con el que se gestiona el negocio entero |
 
-## Quick Start - local setup
+No son dos proyectos ni dos servidores. Es un `next build`, un proceso de pm2 y
+una base de datos.
 
-To spin up this template locally, follow these steps:
+- Para **montar o actualizar el servidor**: [DESPLIEGUE.md](DESPLIEGUE.md).
+- Para **trabajar en el código con una IA**: [CLAUDE.md](CLAUDE.md).
 
-### Clone
+---
 
-After you click the `Deploy` button above, you'll want to have standalone copy of this repo on your machine. If you've already cloned this repo, skip to [Development](#development).
+## 1. Con qué está hecho
 
-### Development
+| Pieza | Versión | Por qué |
+|---|---|---|
+| Next.js (App Router) | 16.4.6 | El sitio se prerenderiza estático en el build: 48 páginas servidas sin tocar la base |
+| Payload CMS | 3.94.2 | El panel no se programó, se configuró. Las colecciones *son* el panel |
+| PostgreSQL | 17 (Docker) | El esquema se crea con migraciones versionadas, nunca a mano |
+| React | 19 | Server Components: casi nada se envía al navegador |
+| sharp | 0.35 | Miniaturas y la marca de agua |
+| pm2 | — | Mantiene el proceso vivo y lo reinicia si se cae |
+| nginx | — | HTTPS y proxy al puerto 3000 |
 
-1. First [clone the repo](#clone) if you have not done so already
-2. `cd my-project && cp .env.example .env` to copy the example environment variables. You'll need to add the `MONGODB_URL` from your Cloud project to your `.env` if you want to use S3 storage and the MongoDB database that was created for you.
+Sin Tailwind, sin librería de componentes, sin ORM aparte del de Payload.
+Los estilos son SCSS propio; la paleta es blanco humo, gris granito y amarillo
+Caterpillar (`--cat: #ffcd11`), en claro y en oscuro.
 
-3. `pnpm install && pnpm dev` to install dependencies and start the dev server
-4. open `http://localhost:3000` to open the app in your browser
+**Alojamiento:** AWS Lightsail, 2 GB de RAM. Varias decisiones del código salen
+de ese límite y no de una preferencia: la cola de la marca de agua, el
+`--max-old-space-size` del build, el swap.
 
-That's it! Changes made in `./src` will be reflected in your app. Follow the on-screen instructions to login and create your first admin user. Then check out [Production](#production) once you're ready to build and serve your app, and [Deployment](#deployment) when you're ready to go live.
+---
 
-#### Docker (Optional)
+## 2. Las reglas del negocio que el software da por ciertas
 
-If you prefer to use Docker for local development instead of a local MongoDB instance, the provided docker-compose.yml file can be used.
+Esto no es configuración: está decidido dentro del código y de los textos.
 
-To do so, follow these steps:
+- **No hay pasarela de pago.** Solo Yape y transferencia bancaria. No hay
+  carrito, no hay checkout, no hay tarjeta. El sitio no cobra: informa y lleva
+  la conversación a WhatsApp.
+- **WhatsApp es el único canal de venta.** +51 933 005 573. Cada botón del sitio
+  lleva el mensaje ya escrito, con el nombre de la pieza y su enlace dentro.
+  Nunca un "Hola" vacío.
+- **Adelanto del 50%**, o del 30% en piezas sobre S/ 1000. El saldo al entregar.
+- **Envíos:** Olva Courier (hoy S/ 20 Lima y S/ 40 provincia, editables en
+  Precios), Shalom, recojo en el taller o entrega en feria.
+- **Empresa formal:** se emite boleta (DNI) o factura (RUC). El pedido guarda el
+  documento y la razón social, y marca si ya se emitió en SUNAT.
+- **Compra como invitado.** No hay registro de clientes. Lo que identifica a un
+  cliente es su número de WhatsApp y el código de su pedido.
+- **Nunca se dice "agotado".** Lo que no hay en stock se vende por encargo.
+- **Todo en español.** Un solo idioma, sin selector.
 
-- Modify the `MONGODB_URL` in your `.env` file to `mongodb://127.0.0.1/<dbname>`
-- Modify the `docker-compose.yml` file's `MONGODB_URL` to match the above `<dbname>`
-- Run `docker-compose up` to start the database, optionally pass `-d` to run in the background.
+---
 
-## How it works
+## 3. El sitio público
 
-The Payload config is tailored specifically to the needs of most websites. It is pre-configured in the following ways:
+| Ruta | Qué es |
+|---|---|
+| `/` | Portada: titular, piezas destacadas en rotación, garantías, proceso, reseñas, cierre a WhatsApp |
+| `/catalogo` | Catálogo con filtros por obra, tipo y escala, con contadores |
+| `/pieza/[slug]` | Ficha: galería, escala, plazo, disponibilidad, precio y botón de WhatsApp |
+| `/servicios` | Los cinco servicios con precios de referencia por escala |
+| `/cotizar` | **La calculadora.** El cliente arma su figura y ve el rango de precio antes de escribir |
+| `/modelos` y `/modelo/[slug]` | Los archivos STL a la venta (catálogo digital) |
+| `/nosotros` | El taller |
+| `/seguimiento` | **Buscador por código:** el cliente teclea su código y entra a su pedido |
+| `/seguimiento/[token]` | Las etapas de su pieza, las fotos del taller, la fecha de entrega |
+| `/cotizacion/[token]` | Su cotización, con desglose, y el botón de **aceptar** |
+| `/presupuesto/[token]` | La versión interna, para imprimir |
+| `/legal/[pagina]` | Términos, privacidad, FAQ — se editan desde el panel |
+| `/foto/[nombre]` | Las imágenes con la marca de agua compuesta al servir |
+| `/sitemap.xml`, `/robots.txt` | Generados del contenido real |
 
-### Collections
+Lleva datos estructurados de Schema.org (`LocalBusiness`, `Product`,
+`AggregateRating`) para que Google entienda qué se vende y a cuánto.
 
-See the [Collections](https://payloadcms.com/docs/configuration/collections) docs for details on how to extend this functionality.
+### La calculadora de `/cotizar`
 
-- #### Users (Authentication)
+Pregunta escala, cuántos personajes, altura, piezas intercambiables, tipo de
+base, nivel de acabado y envío, y devuelve un rango. Dos razones para que exista:
 
-  Users are auth-enabled collections that have access to the admin panel.
+1. Filtra. Quien ve el rango y sigue adelante ya aceptó el orden de precio.
+2. Lo que marcó llega guardado en la solicitud, así que el presupuesto se arma
+   sabiendo lo que el cliente ya vio.
 
-  For additional help, see the official [Auth Example](https://github.com/payloadcms/payload/tree/3.x/examples/auth) or the [Authentication](https://payloadcms.com/docs/authentication/overview#authentication-overview) docs.
+---
 
-- #### Media
+## 4. El panel: cómo está organizado
 
-  This is the uploads enabled collection. It features pre-configured sizes, focal point and manual resizing to help you manage your pictures.
+La barra lateral sigue el orden del día a día:
 
-### Docker
+**Catálogo** · Piezas, Precios de referencia
+**Ventas** · Solicitudes, Presupuestos, Cotizaciones, Pedidos, Reseñas
+**Catálogo digital** · Modelos, Licencias, Archivos
+**Contenido** · Páginas, Aviso, Media, Inicio (cabecera)
+**Utilitarios** · Costos de producción, Calculador de escalas
+**Sistema** · Usuarios, Configuración del sitio, Intentos
 
-Alternatively, you can use [Docker](https://www.docker.com) to spin up this template locally. To do so, follow these steps:
+### La cadena de la venta
 
-1. Follow [steps 1 and 2 from above](#development), the docker-compose file will automatically use the `.env` file in your project root
-1. Next run `docker-compose up`
-1. Follow [steps 4 and 5 from above](#development) to login and create your first admin user
+Es una cadena de verdad: cada paso nace del anterior copiando sus datos, sin
+volver a teclear nada.
 
-That's it! The Docker instance will help you get up and running quickly while also standardizing the development environment across your teams.
+```
+Solicitud  →  Presupuesto  →  Cotización  →  Pedido  →  Reseña
+(la web)      (tus costos)    (el cliente)   (taller)   (el cliente)
+```
 
-## Questions
+| Colección | Para qué | Lo que la hace distinta |
+|---|---|---|
+| **Solicitudes** | Lo que llega del formulario | Guarda lo que marcó en la calculadora, el rango que se le ofreció y **de dónde vino** (campaña o referente) |
+| **Presupuestos** | El costo real, hacia dentro | Calcula resina, filamento, luz, depreciación, horas, pinturas, fallas, ganancia e impuestos. Es lo único que dice si el precio deja dinero |
+| **Cotizaciones** | El precio, hacia fuera | Tiene enlace propio con código. El cliente la abre, ve el desglose y **acepta desde ahí**. Si la rechaza se anota **por qué** |
+| **Pedidos** | La producción | Nueve etapas, pagos con voucher, fotos de avance, comprobante, plazo y saldo |
+| **Reseñas** | La prueba social | Solo se puede dejar desde el código de un pedido **entregado**. No se pueden sembrar |
 
-If you have any issues or questions, reach out to us on [Discord](https://discord.com/invite/payload) or start a [GitHub discussion](https://github.com/payloadcms/payload/discussions).
+Las nueve etapas del pedido: Cotizado → Esperando adelanto → En modelado →
+En impresión → Imprimado → En pintado → Listo (esperando saldo) → Enviado →
+Entregado. (Y Cancelado.)
+
+### El motor de costos
+
+En **Utilitarios → Costos de producción** se configuran una vez: tipo de cambio,
+precio del kilo de resina y de filamento, depreciación y luz por hora de cada
+máquina, pago por hora de trabajo, pinturas y empaque por tamaño, insumos,
+porcentaje de fallas, de ganancia, IGV e impuesto a la renta.
+
+Cada presupuesto mide lo suyo (gramos, horas de máquina, horas de mano) y sale
+el costo desglosado con el precio final. Cambiar el tipo de cambio reprecia
+todo el taller sin tocar un solo presupuesto.
+
+### El tablero (lo primero que se ve al entrar)
+
+Siete bloques, en el orden en que se usan:
+
+1. **Te está esperando** — solicitudes sin responder, cotizaciones sin contestar, pedidos atrasados
+2. **Qué puedes prometer** — la **agenda**: horas ya comprometidas semana a semana contra la capacidad del taller, y el primer hueco real. Evita prometer una fecha que ya está vendida
+3. **Cotizaciones dormidas** — enviadas y sin respuesta, con el enlace para reescribir
+4. **El dinero** — cobrado, pendiente, tasa de cierre
+5. **Lo que tienes en marcha** — los pedidos abiertos con su etapa
+6. **De dónde vienen tus clientes** — por canal: consultas → cotizadas → cerradas → **cuánto dejó cada uno**, ordenado por dinero
+7. **Por qué se te caen** — las rechazadas agrupadas por motivo, y cuánto se dejó de vender en cada uno
+
+La capacidad del taller (horas de mano y de máquina por semana) se pone en
+**Configuración → Taller**.
+
+---
+
+## 5. Los códigos y los enlaces
+
+Cada cotización y cada pedido tiene un código de **8 caracteres** en alfabeto
+Crockford base32 — el de siempre menos la I, la L, la O y la U. Las tres
+primeras porque se confunden con el 1 y el 0 en la pantalla de un teléfono, y la
+U para que no salga ninguna palabrota por accidente.
+
+Son 32⁸ ≈ 1,1 billones de combinaciones. Que sea corto no rebaja la seguridad:
+el buscador público solo admite **diez intentos por hora y por IP**, así que
+adivinar uno a ciegas tardaría del orden de mil millones de años.
+
+El código se escribe a mano, con guión al leerlo (`7F3K-2QXR`), y el buscador
+perdona las equivocaciones típicas: pone mayúsculas, la I y la L valen 1, la O
+vale 0, y quita el `MK-` que alguno escribe por costumbre.
+
+Los enlaces largos de antes (UUID de 32 o 36 caracteres) **siguen funcionando**:
+están en el WhatsApp de clientes reales y se reconocen por la forma.
+
+---
+
+## 6. Los bots
+
+La web anterior recogió cientos de registros de bots porque sus formularios no
+validaban nada. Aquí no puede pasar, y no por una sola medida:
+
+- **Todas las colecciones tienen `create` cerrado.** La API REST de Payload no
+  acepta altas anónimas. No hay forma de escribir en la base desde fuera salvo
+  por las tres puertas de abajo.
+- **Tres puertas, y solo tres:** `/api/cotizar` (el formulario), `dejarResena` y
+  `aceptarCotizacion` (acciones de servidor). Están en `src/lib/puerta.ts` para
+  que el día que haya una cuarta pase por los mismos filtros.
+- Cada una pasa por: **honeypot** (un campo oculto que solo rellena un bot),
+  **límite por IP** (5 envíos por hora, 10 búsquedas) y **Turnstile** de
+  Cloudflare.
+- **Sin clave de Turnstile, en producción se rechaza.** En desarrollo deja pasar
+  para poder probar. Un error de configuración no se salda dejando la puerta
+  abierta: eso es exactamente por donde entraron la vez pasada.
+- **Nada de lo que llega se guarda tal cual.** Cada número se valida contra un
+  rango creíble, cada opción contra su propia lista, y el texto se recorta.
+- **El panel solo contesta desde los dominios de `ADMIN_HOSTS`.** Desde
+  cualquier otro host, `/admin` devuelve 404 — ni admite que exista.
+- Las reseñas nacen **sin publicar**, y solo se pueden dejar con el código de un
+  pedido entregado.
+
+Los intentos bloqueados se ven en **Sistema → Intentos**. La tabla se limpia
+sola: nunca guarda más de la última hora.
+
+---
+
+## 7. Las fotos
+
+Se suben al panel y Payload genera tres tamaños en WebP (`thumb` 400,
+`card` 800, `full` 1600).
+
+La **marca de agua** se compone al servir, en `/foto/[nombre]`, no al subir. Así
+valió para las 700 fotos que ya estaban sin tocar ninguna, y si un día la marca
+queda fea se cambia un número y se borra la caché, en vez de haber quemado los
+originales sin vuelta atrás. Cada foto se procesa una sola vez y queda en
+`.cache/marcas`.
+
+Las composiciones van en cola: sharp descomprime la imagen entera en memoria, y
+un rastreador entrando en frío sobre las 700 fotos tumbaba el servidor de 2 GB.
+
+---
+
+## 8. Lo demás
+
+**Correo.** Solo para avisar al taller de que entró una solicitud. A los
+clientes no se les escribe desde aquí: para eso está WhatsApp. Sin `SMTP_HOST`
+los correos se escriben en la consola y el sitio funciona igual — si Brevo falla
+se pierde el aviso, nunca la solicitud.
+
+**Revalidación.** Al guardar en el panel se refresca sola la página afectada.
+Editar una pieza refresca `/` y `/pieza/su-slug`; tocar Configuración refresca
+el sitio entero.
+
+**Avisos emergentes.** Un aviso con fechas de inicio y fin, retraso en segundos,
+y elección de si sale solo en la portada o en todas. Se apaga con un clic.
+
+**La versión del pie.** `v143 · 24f6fba`: la cuenta de commits y el hash.
+Se calcula al compilar. Sirve para saber si el servidor tiene lo último.
+
+**Analítica.** Cloudflare Web Analytics, sin cookies y sin banner de
+consentimiento. Vacío el token, no se carga nada.
+
+---
+
+## 9. Trabajar en local
+
+```bash
+cp .env.example .env     # y rellenar
+docker compose up -d     # solo Postgres, en el 5433
+npm install
+npm run payload migrate  # crea las tablas
+npm run dev              # http://localhost:3000
+```
+
+La aplicación corre **fuera** de Docker. Docker es solo la base de datos, en tu
+PC y en el servidor igual.
+
+### Los comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` / `start` | Compilar y servir en producción |
+| `npm run check` | **Los siete bloques de comprobación.** Esto es lo que se corre antes de commitear |
+| `npm run migraciones:probar` | Reconstruye el esquema desde cero en una base desechable y lo compara con el real |
+| `npm run test` | Vitest (integración) y Playwright (e2e) |
+| `npm run payload migrate:create -- lo-que-cambiaste` | Crear una migración tras tocar una colección |
+| `npm run generate:types` | Regenerar `src/payload-types.ts` |
+| `npm run generate:importmap` | Tras añadir o quitar un componente del panel |
+| `npm run seed` | Datos de ejemplo |
+| `npm run clave` | Cambiar la contraseña de un usuario |
+| `npm run fotos:preparar` / `fotos:importar` | Importar fotos en lote |
+| `npm run codigos:acortar` | Ver qué códigos largos se acortarían (añadir `:hacerlo` para aplicarlo) |
+| `npm run lint` | ESLint |
+
+### Las comprobaciones
+
+`npm run check` corre siete, cada una sobre algo que puede romperse en silencio:
+
+| | Qué vigila |
+|---|---|
+| `esquema.check.mjs` | Que las colecciones y el esquema no se hayan desincronizado |
+| `cotizacion.check.mjs` | El cálculo de la cotización |
+| `estilos.check.mjs` | Que no haya clases de SCSS huérfanas |
+| `codigo.test.ts` | Generación y normalización de códigos |
+| `hooks-parciales.check.ts` | Que un guardado parcial no borre campos |
+| `agenda.test.ts` | La carga por semana y el primer hueco |
+| `embudo.test.ts` | Los canales de origen y los motivos de pérdida |
+
+Aparte, `migraciones:probar` levanta un Postgres desechable en el puerto 5499,
+aplica la cadena de migraciones completa desde cero y compara el resultado con
+la base real, columna por columna. Es lo que caza una migración que funciona en
+una base que ya existe pero no sabe reconstruirse.
+
+---
+
+## 10. La base de datos
+
+El esquema **solo** se cambia con migraciones (`src/migrations/`). En desarrollo
+Payload empuja los cambios solo; en producción no lo hace a propósito.
+
+Tras tocar una colección o un campo:
+
+```bash
+npm run payload migrate:create -- lo-que-cambiaste   # aquí
+npm run payload migrate                              # en el servidor (lo hace desplegar.sh)
+```
+
+**Dos tablas no se llaman como su colección**, por herencia del esquema viejo:
+
+| Colección | Tabla real |
+|---|---|
+| `solicitudes` | `cotizaciones` |
+| `cotizaciones` | `cotizaciones_oficiales` |
+
+Escribir SQL a mano contra este proyecto sin mirar esta tabla es la forma más
+rápida de tocar la colección equivocada.
+
+---
+
+## 11. Publicar un cambio
+
+```bash
+git push                                              # aquí
+cd ~/monkeds-web-next && ./despliegue/desplegar.sh    # en el servidor
+```
+
+El script trae el código, instala, **corre las migraciones**, compila y recarga
+pm2 sin cortar el servicio. Todo lo demás —HTTPS, nginx, respaldos, mover el
+dominio, qué hacer cuando algo falla— está en [DESPLIEGUE.md](DESPLIEGUE.md).
